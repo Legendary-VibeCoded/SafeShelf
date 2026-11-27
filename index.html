@@ -45,6 +45,9 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .nav{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
 .nav:hover{background:var(--hov)}.nav[aria-current=true]{background:var(--hov);font-weight:600}
 .nav svg{flex:none;width:18px;height:18px}.nav span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav.st svg{width:22px;height:22px;padding:2px;border-radius:50%;margin:-2px}.nav.st-ok svg{color:var(--ok)}.nav.st-chk svg{color:var(--chk)}.nav.st-bad svg{color:var(--bad)}
+.nav.st.on svg{color:#fff}.nav.st-ok.on svg{background:var(--ok)}.nav.st-chk.on svg{background:var(--chk)}.nav.st-bad.on svg{background:var(--bad)}
+.nav .n.g{color:var(--ok);font-weight:700}
 .nav .n{flex:none;font-size:13px;color:var(--mut);font-weight:400}.nav .n.r{color:var(--bad);font-weight:700}.nav .n.a{color:var(--chk);font-weight:700}
 .side details{margin-top:12px}.side summary{list-style:none;cursor:pointer;font-size:13px;color:var(--mut);padding:6px 10px;display:flex;align-items:center;gap:4px;min-height:32px}
 .side summary::-webkit-details-marker{display:none}.side summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:4px}
@@ -62,7 +65,18 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
  .topbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--band);font-weight:800;position:sticky;top:0;z-index:10}
  .topbar button{border:0;background:none;color:var(--ink);width:44px;height:44px;border-radius:10px;cursor:pointer}}
 .search{width:100%;margin:12px 0 0}
-.gbar{position:sticky;top:0;z-index:25;background:var(--bg);padding:10px max(4vw,16px);border-bottom:1px solid var(--line)}.gwrap{max-width:1240px;margin:0 auto}
+.gbar{position:sticky;top:0;z-index:25;background:var(--bg);padding:10px max(4vw,16px);border-bottom:1px solid var(--line)}.gin{max-width:1240px;margin:0 auto;display:flex;gap:10px;align-items:center}.gwrap{flex:1}
+.bellw{position:relative;flex:none}
+.bell{position:relative;width:52px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.bell svg{width:24px;height:24px}.bell:hover{background:var(--hov)}
+.bell.has-bad{color:var(--bad);border-color:var(--bad)}.bell.has-chk{color:var(--chk);border-color:var(--chk)}
+.bdot{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--bad);color:#fff;font:700 12px/22px Figtree,system-ui,sans-serif;text-align:center;border:2px solid var(--bg)}
+.bdot.chk{background:var(--chk)}
+.bellp{position:absolute;right:0;top:calc(100% + 8px);width:min(380px,calc(100vw - 32px));max-height:min(480px,70vh);overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.18);padding:8px;z-index:40}
+.bellp h4{margin:8px 10px 6px;font-size:13px;color:var(--mut);font-weight:600}
+.bitem{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:10px;padding:8px 10px;cursor:pointer}
+.bitem:hover{background:var(--hov)}.bitem b{display:block;font-size:15px}.bitem small{display:block;font-size:13px}.bitem .r{color:var(--bad)}.bitem .a{color:var(--chk)}
+.bellp .empty{padding:14px 10px;color:var(--mut);font-size:15px}
 .kbd{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:600 13px/1 Figtree,system-ui,sans-serif;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--card);pointer-events:none}
 .gwrap input:focus~.kbd,.gwrap input:not(:placeholder-shown)~.kbd{display:none}
 .gwrap input{padding-right:48px}
@@ -161,7 +175,7 @@ footer textarea{min-height:70px;font-size:14px}
 <div class="scrim" data-act="menu"></div>
 <div>
 <div class="topbar"><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>Safe Shelf</div>
-<div class="gbar"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search any product: brand, name or barcode (e.g. Andrélon zilvershampoo, zonnebrand, Red Bull)"><kbd class="kbd" title="Press / to search">/</kbd></div></div>
+<div class="gbar"><div class="gin"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search any product: brand, name or barcode (e.g. Andrélon zilvershampoo, zonnebrand, Red Bull)"><kbd class="kbd" title="Press / to search">/</kbd></div><div class="bellw"><button id="bell" class="bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bdot" id="bdot" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div></div></div>
 <header class="band" id="top"><div class="wrap">
   <h1>Safe Shelf</h1>
   <p class="lede">Your favourite products, checked against your own list of ingredients to avoid, comparing every source we have so a reformulation can't slip through.</p>
@@ -315,17 +329,28 @@ const SECT={};
 function renderSide(){
   const ps=products();const A=ps.map(p=>({p,a:analyze(p)}));const cnt=f=>A.filter(r=>passes(f,r.p,r.a)).length;
   const isF=f=>ui.view==='product'&&ui.filter===f;
-  const nav=(act,icon,label,n,cls,current)=>`<button class="nav" data-act="${act}" ${current?'aria-current="true"':''}>${ic(icon)}<span>${esc(label)}</span>${n!=null?`<b class="n ${cls||''}">${n}</b>`:''}</button>`;
+  const nav=(act,icon,label,n,cls,current,bcls)=>`<button class="nav ${bcls||''}" data-act="${act}" ${current?'aria-current="true"':''}>${ic(icon)}<span>${esc(label)}</span>${n!=null?`<b class="n ${cls||''}">${n}</b>`:''}</button>`;
   const sec=(k,title,body)=>`<details data-sec="${k}" ${SECT[k]===false?'':'open'}><summary>${esc(title)}</summary>${body}</details>`;
   const nb=cnt('bad'),na=cnt('attn');
   const recent=[...ps].map(p=>({p,d:(p.sources||[]).reduce((m,s)=>s.date>m?s.date:m,'')})).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5);
   $('#side').innerHTML=`<a class="brand" href="./" data-act="home">${ic('shield')}Safe Shelf</a>
    ${nav('search','search','Search products')}${nav('addp','plus','Add manually',null,'',ui.adding)}${nav('avoid','shield','Avoid list',S.allergens.length||'add',S.allergens.length?'':'a',ui.view==='avoid')}
-   ${sec('w','Watchlist',nav('f:all','list','All products',cnt('all'),'',isF('all'))+nav('f:bad','x','Not safe',nb,nb?'r':'',isF('bad'))+nav('f:attn','alert','Needs a look',na,na?'a':'',isF('attn'))+nav('f:ok','check','Looks fine',cnt('ok'),'',isF('ok')))}
+   ${sec('w','Watchlist',nav('f:all','list','All products',cnt('all'),'',isF('all'))+(()=>{const no=cnt('ok');return nav('f:ok','check','Looks fine',no,no?'g':'',isF('ok'),'st st-ok'+(no?' on':''))+nav('f:attn','alert','Needs a look',na,na?'a':'',isF('attn'),'st st-chk'+(na?' on':''))+nav('f:bad','x','Not safe',nb,nb?'r':'',isF('bad'),'st st-bad'+(nb?' on':''))})())}
    ${sec('c','Categories',nav('f:all','list','Show all',cnt('all'))+nav('f:cat:skin','drop','Skin & body',cnt('cat:skin'),'',isF('cat:skin'))+nav('f:cat:hair','hair','Hair',cnt('cat:hair'),'',isF('cat:hair'))+nav('f:cat:food','basket','Food & drink',cnt('cat:food'),'',isF('cat:food')))}
    ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
    ${sec('r','Recent',recent.map(({p})=>{const a=A.find(r=>r.p===p).a;return`<button class="nav" data-act="sel:${esc(p.id)}" ${ui.view==='product'&&S.sel===p.id?'aria-current="true"':''}><i class="rdot s-${a.status}"></i><span>${esc(p.name)}</span></button>`}).join(''))}
    <div class="foot"><i></i><span id="sync">${esc(syncText)}</span></div>`}
+function renderBell(){const btn=$('#bell'),dot=$('#bdot');if(!btn)return;
+  const A=S.products.map(p=>({p,a:analyze(p)}));const bad=A.filter(r=>r.a.status==='bad'),chk=A.filter(r=>r.a.status==='check'||r.a.status==='empty');
+  const noAvoid=!S.allergens.length&&S.products.length>0;const n=noAvoid?1:bad.length+chk.length;
+  btn.classList.toggle('has-bad',!noAvoid&&bad.length>0);btn.classList.toggle('has-chk',noAvoid||(!bad.length&&chk.length>0));
+  dot.hidden=!n;dot.textContent=n>99?'99+':String(n);dot.classList.toggle('chk',noAvoid||!bad.length);
+  btn.setAttribute('aria-label',n?`Notifications: ${noAvoid?'avoid list is empty':bad.length+' not safe, '+chk.length+' need a look'}`:'Notifications: nothing needs attention');
+  const item=(r,cls)=>`<button class="bitem" data-act="sel:${esc(r.p.id)}">${thumb(r.p,40)}<span><b>${esc(r.p.name)}</b><small class="${cls}">${esc(r.a.short)}</small></span></button>`;
+  $('#bellp').innerHTML=noAvoid?`<button class="bitem" data-act="avoid"><span><b>Your avoid list is empty</b><small class="a">Add what you react to, so your products can be checked</small></span></button>`
+    :n?(bad.length?`<h4>Not safe for you (${bad.length})</h4>${bad.map(r=>item(r,'r')).join('')}`:'')+(chk.length?`<h4>Needs a look (${chk.length})</h4>${chk.map(r=>item(r,'a')).join('')}`:'')
+    :'<p class="empty">All good: nothing on your watchlist needs your attention.</p>'}
+function toggleBell(open){const p=$('#bellp'),b=$('#bell');if(!p)return;const o=open===undefined?p.hidden:open;p.hidden=!o;b.setAttribute('aria-expanded',String(o));if(o)wireImgs(p)}
 function renderAllergens(){const el=$('#al');if(!el)return;
   el.innerHTML=S.allergens.length?S.allergens.map(x=>{const g=x.type==='group'&&GROUPS[x.key];
     return`<div class="arow"><div><b>${esc(allergenLabel(x))}</b><small>${esc(g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):'Flags any ingredient containing “'+x.term+'”')}</small></div><button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></div>`}).join('')
@@ -433,7 +458,7 @@ function renderDetail(){
     ${p.quick&&p.sources.length?`<div class="row"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Start over</button></div>`:''}
     `}`}
 }
-function render(){renderList();renderDetail();renderSide();renderAllergens();wireImgs($('#detail'))}
+function render(){renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
 
 /* ---------- storage ---------- */
 let syncText='Saved on this device.';
@@ -864,6 +889,8 @@ at.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if(
 $('#sug').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}})}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#fa'))closeSug()});
 document.addEventListener('keydown',e=>{if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;e.preventDefault();const g=$('#gs');g.focus();g.select()});
+document.addEventListener('click',e=>{if(e.target.closest('#bell')){toggleBell();return}if(!e.target.closest('#bellp')||e.target.closest('[data-act]'))toggleBell(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleBell(false)});
 const closeMenu=()=>$('#app').classList.remove('open');
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sec)SECT[d.dataset.sec]=d.open},true);
 document.addEventListener('change',async e=>{

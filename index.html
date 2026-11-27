@@ -106,6 +106,10 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .sbtn{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .sbtn svg{width:18px;height:18px}.sbtn.txt{width:auto;padding:0 12px 0 9px;gap:6px;display:inline-flex;align-items:center;font:600 13px/1 Figtree,system-ui,sans-serif;white-space:nowrap}.sbtn.txt svg{width:16px;height:16px}
 @media(max-width:700px){.sbtn.txt span{display:none}.sbtn.txt{width:36px;padding:0;justify-content:center}}.sbtn[data-b="forget"]{border-color:transparent;background:none;color:var(--mut);width:30px;height:30px}.sbtn[data-b="forget"] svg{width:15px;height:15px}.sbtn:hover{background:var(--hov)}.sbtn.add{color:var(--ok);border-color:var(--ok);background:var(--okbg)}.sbtn.del{color:var(--bad);border-color:var(--bad);background:var(--badbg)}
+.sbtn.avd{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:var(--card)}
+#ask{border:1px solid var(--line);border-radius:16px;padding:22px 24px;width:min(440px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+#ask::backdrop{background:rgba(20,12,15,.55)}#ask h3{margin:0 0 6px;font-size:18px;line-height:1.3}#ask p{margin:0 0 18px;color:var(--mut);line-height:1.45}
+.askb{display:flex;flex-direction:column;gap:8px}.askb .btn{width:100%;justify-content:center}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100vw - 32px);font-size:15px}
 .toast button{font:inherit;font-weight:700;background:none;border:0;color:var(--bg);text-decoration:underline;cursor:pointer;min-height:36px}
 .ibtn{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--bg);display:inline-grid;place-items:center;cursor:pointer;padding:0;vertical-align:middle;margin-left:6px}
@@ -324,17 +328,27 @@ function parseList(raw){
 let ALTMAP=null;
 function termAlts(a){if(!ALTMAP){ALTMAP={};CAT=CAT||catalog();CAT.forEach(c=>{if(c.kind!=='term')return;const ids=c.ids||[c.term],all=[...ids,...c.alts];ids.forEach(id=>ALTMAP[norm(id)]=all)})}
   const out=[],seen=new Set();[a.term,...(a.alts||[]),...(ALTMAP[norm(a.term)]||[])].forEach(x=>{const k=norm(x);if(k&&!seen.has(k)){seen.add(k);out.push(x)}});return out}
-function allergenLabel(a){return a.type==='group'?(GROUPS[a.key]?.label||a.key):a.term}
+function allergenLabel(a){return a.type==='group'?(GROUPS[a.key]?.label||a.key):a.type==='brand'?a.brand:a.type==='product'?a.name:a.term}
+// brands and products on the avoid list
+const ingAvoid=()=>S.allergens.filter(x=>x.type==='group'||x.type==='term');
+const sameProduct=(a,p)=>!!((a.code&&(p.ean===a.code||p.code===a.code))||(a.name&&norm(a.name)===norm(p.name||'')&&norm(a.brand||'')===norm(p.brand||'')));
+const avoidedBrand=b=>b?S.allergens.find(a=>a.type==='brand'&&norm(a.brand)===norm(b)):null;
+const avoidedProduct=x=>S.allergens.find(a=>a.type==='product'&&sameProduct(a,x));
+const avoidedBy=p=>p?(avoidedProduct(p)||avoidedBrand(p.brand)):null;
 function matchItem(it){
   let maybe=null;
   for(const a of S.allergens){
     if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
       if((g.hit.some(h=>it.full.includes(h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e)))return{level:'hit',label:g.label};
       if(!maybe&&g.maybe.some(m=>it.full.includes(m)))maybe={level:'maybe',label:g.label,why:g.why};
-    }else{if(termAlts(a).some(x=>{const t=norm(x);return t&&it.full.includes(t)}))return{level:'hit',label:a.term}}}
+    }else if(a.type==='term'){if(termAlts(a).some(x=>{const t=norm(x);return t&&it.full.includes(t)}))return{level:'hit',label:a.term}}}
   return maybe}
 
-function analyze(p){
+function analyze(p){const a=analyzeIng(p);const av=avoidedBy(p);if(!av)return a;
+  const b=av.type==='brand';
+  return{...a,status:'bad',tag:'On your avoid list',head:b?'You avoid '+av.brand:'You avoid this product',
+    why:[b?'Every product from '+av.brand+' is on your avoid list.':'This product is on your avoid list.',...(a.status==='bad'?[a.head+'.']:[])],short:b?av.brand+' is on your avoid list':'On your avoid list',avoided:av}}
+function analyzeIng(p){
   const now=Date.now();
   const src=(p.sources||[]).map(s=>{const items=parseList(s.raw);const ageM=(now-(Date.parse(s.date)||now))/2.63e9;
     const w=(TRUST[s.kind]||1)*(ageM<6?1:ageM<18?0.6:0.3);const hits=new Map();
@@ -356,7 +370,7 @@ function analyze(p){
   oldOnly.forEach((ss,n)=>why.push(`Only an older source lists ${n} (${ss.map(nm).join(', ')}).`));
   if(best.ageM>12)why.push(`The newest trustworthy source is from ${fmtD(best.date)}. Add a fresh one.`);
   if(src.length===1)why.push('Only one source so far. A second one would confirm it.');
-  if(!S.allergens.length)return{status:'empty',src,best,tag:'Avoid list is empty',head:'Add what you avoid to check this',why:['Type them in the search bar at the top and tap the green +.',...why.filter(w=>!/one source/.test(w))],short:'Avoid list is empty'};
+  if(!ingAvoid().length)return{status:'empty',src,best,tag:S.allergens.length?'No ingredients to check':'Avoid list is empty',head:'Add the ingredients you avoid to check this',why:['Search for them in the bar at the top and tap Add to avoid list.',...why.filter(w=>!/one source/.test(w))],short:S.allergens.length?'No ingredients on your avoid list':'Avoid list is empty'};
   const names=[...hard.keys()];
   if(names.length){const k=src.filter(s=>[...s.hits.values()].some(m=>m.level==='hit')).length;
     return{status:'bad',src,best,tag:`Not safe · ${k} of ${src.length} source${src.length>1?'s':''}`,head:'Contains '+names.map(codes).join(', '),why,short:'Contains '+names.slice(0,2).map(codes).join(', ')}}
@@ -372,7 +386,7 @@ const cur=()=>ui.view==='quick'?ui.quick:products().find(x=>x.id===S.sel);
 const RANK={bad:0,check:1,empty:2,ok:3};
 const FILTERS={all:'All products',attn:'Needs a look',bad:'Not safe for you',ok:'Looks fine','cat:skin':'Skin & body','cat:hair':'Hair','cat:food':'Food & drink'};
 const passes=(f,p,a)=>f==='all'||(f==='attn'&&(a.status==='check'||a.status==='empty'))||(f==='bad'&&a.status==='bad')||(f==='ok'&&a.status==='ok')||(f.startsWith('cat:')&&typeOf(p)===f.slice(4));
-const ICONS={plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+const ICONS={ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
  scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',
  list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',alert:'<path d="M12 3.5l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
  x:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
@@ -414,11 +428,11 @@ function renderBell(){const btn=$('#bell'),dot=$('#bdot');if(!btn)return;
     :n?(bad.length?`<h4>Not safe for you (${bad.length})</h4>${bad.map(r=>item(r,'r')).join('')}`:'')+(chk.length?`<h4>Needs a look (${chk.length})</h4>${chk.map(r=>item(r,'a')).join('')}`:'')
     :'<p class="empty">All good: nothing on your watchlist needs your attention.</p>'}
 function toggleBell(open){const p=$('#bellp'),b=$('#bell');if(!p)return;const o=open===undefined?p.hidden:open;p.hidden=!o;b.setAttribute('aria-expanded',String(o));if(o)wireImgs(p)}
-function avoidKind(x){if(x.type==='group')return'group';if(eTerm(x.term)||ciTerm(x.term))return'enum';CAT=CAT||catalog();return CAT.some(c=>c.kind==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term)))?'ing':'own'}
+function avoidKind(x){if(x.type==='group'||x.type==='brand'||x.type==='product')return x.type;if(eTerm(x.term)||ciTerm(x.term))return'enum';CAT=CAT||catalog();return CAT.some(c=>c.kind==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term)))?'ing':'own'}
 function renderAllergens(){const el=$('#al');if(!el)return;
   const list=S.allergens.filter(x=>ui.afilt==='all'||avoidKind(x)===ui.afilt);
   el.innerHTML=S.allergens.length?(list.length?'':'<p class="note" style="margin:0">Nothing of this kind on your list.</p>')+list.map(x=>{const g=x.type==='group'&&GROUPS[x.key];
-    return`<div class="arow${x===S.allergens[S.allergens.length-1]&&ui.view==='avoid'&&ui.justAdded===x.id?' new':''}"><div><b>${esc(allergenLabel(x))}</b><small>${esc(g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):(termAlts(x).length>1?'Flags ingredients mentioning '+termAlts(x).join(', '):'Flags any ingredient containing “'+x.term+'”'))}</small></div><button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></div>`}).join('')
+    return`<div class="arow${x===S.allergens[S.allergens.length-1]&&ui.view==='avoid'&&ui.justAdded===x.id?' new':''}"><div><b>${esc(allergenLabel(x))}</b><small>${esc(x.type==='brand'?'Brand · every product from '+x.brand+' is marked Not safe':x.type==='product'?(x.brand?x.brand+' · ':'')+'Product · always marked Not safe':g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):(termAlts(x).length>1?'Flags ingredients mentioning '+termAlts(x).join(', '):'Flags any ingredient containing “'+x.term+'”'))}</small></div><button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></div>`}).join('')
     :'<p class="note" style="margin:0">Nothing on your list yet. Search above for what you react to.</p>'}
 const sug={items:[],i:0};
 function suggest(){const inp=$('#at');const q=norm(inp.value);CAT=CAT||catalog();
@@ -447,14 +461,14 @@ function renderList(){
   if(!ps.some(p=>p.id===S.sel))S.sel=ps[0]?.id;
   setTimeout(()=>wireImgs($('#list')),0);
   $('#ltitle').textContent=FILTERS[ui.filter]||'Watchlist';
-  $('#list').innerHTML=rows.map(({p,a})=>`<li><button class="pi" data-act="sel:${esc(p.id)}" aria-current="${p.id===S.sel}">${thumb(p,44)}<span><b>${esc(p.name)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${esc(a.short)}</small>${miniIcons(p,a)}</span><span class="dot s-${a.status}"></span></button></li>`).join('')||`<li class="note">${ui.q?'No products match that search.':ps.length?(ui.cat!=='all'?'No '+TYPES[ui.cat].toLowerCase()+' products here.':'Nothing here right now.'):'No products yet. Search above and tap the green + to add one.'}</li>`;
+  $('#list').innerHTML=rows.map(({p,a})=>`<li><button class="pi" data-act="sel:${esc(p.id)}" aria-current="${p.id===S.sel}">${thumb(p,44)}<span><b>${esc(p.name)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${esc(a.short)}</small>${miniIcons(p,a)}</span><span class="dot s-${a.status}"></span></button></li>`).join('')||`<li class="note">${ui.q?'No products match that search.':ps.length?(ui.cat!=='all'?'No '+TYPES[ui.cat].toLowerCase()+' products here.':'Nothing here right now.'):'No products yet. Search above and tap Add to watchlist to add one.'}</li>`;
 }
 let lastAnimKey='';
 function renderDetail(){
   const el=$('#detail');
   if(ui.view==='help'){el.innerHTML=`<div class="help"><h2>How it works</h2>
-    <ol><li><b>1. Set your avoid list.</b> Type what you react to in the search bar at the top, for example coconut, gluten or E471, and tap the green + under “Ingredients for your avoid list”. Groups such as Coconut, Dairy or Gluten know the Latin, English and Dutch names (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum and more). Something not in the list can be added as your own ingredient with “Avoid …”. Avoid list in the menu shows everything on your list.</li>
-    <li><b>2. Add your products.</b> Search the same bar for products by brand, name or barcode, in Dutch or English. Tap the green + to put a product on your watchlist, or open it to see its info first.</li>
+    <ol><li><b>1. Set your avoid list.</b> Type what you react to in the search bar at the top, for example coconut, gluten or E471, and tap Add to avoid list. You can also avoid whole brands or single products. Groups such as Coconut, Dairy or Gluten know the Latin, English and Dutch names (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum and more). Something not in the list can be added as your own ingredient with “Avoid …”. Avoid list in the menu shows everything on your list.</li>
+    <li><b>2. Add your products.</b> Search the same bar for products by brand, name or barcode, in Dutch or English. Tap Add to watchlist to put a product on your watchlist, or open it to see its info first.</li>
     <li><b>Watchlist.</b> Add each product you buy regularly.</li>
     <li><b>Sources.</b> For each product, paste the ingredient list from a shop page or the brand's site, or upload a photo of the label. More sources make the check stronger.</li>
     <li><b>Verdict.</b> Red means a recent source lists something you avoid, even if other sources don't. Amber means sources disagree, the information is old, or an ingredient is often coconut-derived. Green means all sources agree and nothing is flagged.</li>
@@ -470,9 +484,9 @@ function renderDetail(){
     <div class="row" style="margin:0"><button class="btn" type="submit">Add to watchlist</button><button class="btn quiet" type="button" data-act="home">Cancel</button></div></form>`;setupForm();return}
   if(ui.view==='avoid'){el.innerHTML=`<h2>Your avoid list</h2>
     <p style="margin:6px 0 14px;max-width:62ch">Everything you react to or want to stay away from. Every product on your watchlist, and everything you look up, is checked against this list.</p>
-    <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, type it in the search bar at the top and tap the green + under <b>Ingredients for your avoid list</b>.</span><button class="btn" data-act="search">Search to add</button></div>
-    <h3>On your list${S.allergens.length?' ('+S.allergens.length+')':''}</h3>${S.allergens.length?`<div class="chipf" role="group" aria-label="Kind of entry" style="margin:0 0 12px">${[['all','All'],['group','Groups'],['ing','Ingredients'],['enum','E & CI numbers'],['own','Your own']].map(([k,l])=>{const n=S.allergens.filter(x=>k==='all'||avoidKind(x)===k).length;return n||k==='all'?`<button type="button" data-act="af:${k}" aria-pressed="${ui.afilt===k}">${l}<b>${n}</b></button>`:''}).join('')}</div>`:''}<div class="alist" id="al"></div>
-    <h3>Good to know</h3><ul class="help" style="padding-left:20px;max-width:66ch"><li>Groups such as Coconut, Dairy or Gluten also catch the Latin, Dutch and English names and ingredients made from them (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum…).</li>
+    <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, search for it in the bar at the top and tap <b>Add to avoid list</b>. That works for ingredients, but also for whole brands and single products.</span><button class="btn" data-act="search">Search to add</button></div>
+    <h3>On your list${S.allergens.length?' ('+S.allergens.length+')':''}</h3>${S.allergens.length?`<div class="chipf" role="group" aria-label="Kind of entry" style="margin:0 0 12px">${[['all','All'],['group','Groups'],['ing','Ingredients'],['enum','E & CI numbers'],['own','Your own'],['brand','Brands'],['product','Products']].map(([k,l])=>{const n=S.allergens.filter(x=>k==='all'||avoidKind(x)===k).length;return n||k==='all'?`<button type="button" data-act="af:${k}" aria-pressed="${ui.afilt===k}">${l}<b>${n}</b></button>`:''}).join('')}</div>`:''}<div class="alist" id="al"></div>
+    <h3>Good to know</h3><ul class="help" style="padding-left:20px;max-width:66ch"><li>Brands and products on this list are always marked Not safe, whatever their ingredients, and never suggested as alternatives.</li><li>Groups such as Coconut, Dairy or Gluten also catch the Latin, Dutch and English names and ingredients made from them (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum…).</li>
     <li>Not in the suggestions? Choose “Avoid …” at the bottom of the ingredient suggestions: any ingredient containing that text will be flagged.</li><li>“Possibly related” (amber) means an ingredient is often, but not always, made from something on your list.</li></ul>`;return}
   if(ui.view==='backup'){el.innerHTML=`<h2>Backup and restore</h2><p class="note">Everything saves automatically. A backup is handy before big changes or for moving to another account.</p>
     <div class="row"><button class="btn quiet" data-act="copy">Copy my data</button><button class="btn quiet" data-act="restore">Restore from the box below</button><span class="note" style="margin:0">${esc(ui.bkmsg)}</span></div>
@@ -480,7 +494,7 @@ function renderDetail(){
   const p=cur();
   const akey=ui.view+':'+(p?p.id:'')+':'+(p&&p.quick?p.sources.length+':'+((p.sources[0]||{}).id||''):'');const anim=akey!==lastAnimKey;lastAnimKey=akey;
   if(!p){el.innerHTML=`<div class="vd s-empty"><div class="tag">Getting started</div><h2>${S.allergens.length?'Add your first product':'Set up your avoid list'}</h2><ul>
-    <li><b>Avoid list:</b> type what you react to in the search bar at the top (e.g. coconut, gluten, E471) and tap the green + next to it.</li><li><b>Watchlist:</b> search for the products you use and tap the green + to add them.</li><li>Safe Shelf then checks every product against your avoid list, and keeps an eye on changes.</li></ul>
+    <li><b>Avoid list:</b> type what you react to in the search bar at the top (e.g. coconut, gluten, E471, or a brand or product) and tap Add to avoid list next to it.</li><li><b>Watchlist:</b> search for the products you use and tap Add to watchlist.</li><li>Safe Shelf then checks every product against your avoid list, and keeps an eye on changes.</li></ul>
     <div class="row"><button class="btn" data-act="search">Start searching</button>${S.allergens.length?'':'<button class="btn ghost" data-act="avoid">What is the avoid list?</button>'}</div></div>`;return}
   const a=analyze(p);const d=ui.draft;
   let mx='';
@@ -629,7 +643,7 @@ let CATA=null,cataTried=false;const cataFiles={};
 async function loadCatalogue(){if(cataTried)return CATA;cataTried=true;
   try{const r=await fetch('catalogue/brands.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();if(!Array.isArray(j.brands))throw 0;
     const TY={s:'skin',h:'hair',f:'food'};
-    CATA={updated:String(j.updated||''),count:+j.count||0,brands:new Map(j.brands.filter(b=>Array.isArray(b)&&b[0]&&b[1]).map(([n,sl,c,t])=>[norm(String(n)),{label:String(n),slug:String(sl),n:+c||0,types:new Set(String(t||'').split('').map(x=>TY[x]).filter(Boolean))}]))};
+    CATA={updated:String(j.updated||''),count:+j.count||0,arr:j.brands,brands:new Map(j.brands.filter(b=>Array.isArray(b)&&b[0]&&b[1]).map(([n,sl,c,t])=>[norm(String(n)),{label:String(n),slug:String(sl),n:+c||0,types:new Set(String(t||'').split('').map(x=>TY[x]).filter(Boolean))}]))};
     const pb=$('#pb');if(pb&&document.activeElement===pb)pb.dispatchEvent(new Event('focus'))}
   catch(e){CATA=null}return CATA}
 async function cataBrand(brand){const c=CATA&&CATA.brands.get(norm(brand||''));if(!c)return null;if(cataFiles[c.slug])return cataFiles[c.slug];
@@ -741,7 +755,19 @@ function smartMatch(hay,q){if(!q)return true;hay=norm(hay);const ws=q.split(' ')
 function translateQuery(q){const ws=norm(q).split(' ').filter(Boolean);let changed=false;
   const out=ws.map(w=>{const g=w.length>=3&&(SYN.find(g=>g.includes(w))||(w.length>=5&&SYN.find(g=>g.some(t=>t.startsWith(w)))));if(g&&g[0]!==w){changed=true;return g[0]}return w});
   return changed?out.join(' '):null}
-function rank(list,q,get){if(!q)return list;return list.filter(x=>smartMatch(get(x),q)).sort((a,b)=>(norm(get(b)).startsWith(q)-norm(get(a)).startsWith(q))||(norm(get(b)).includes(q)-norm(get(a)).includes(q)))}
+// typing errors: edit distance from a typed word to the closest start of a word (ketchap ~ ketjap)
+function pdist(q,t){let prev=[];for(let j=0;j<=t.length;j++)prev[j]=j;
+  for(let i=1;i<=q.length;i++){const cur=[i];for(let j=1;j<=t.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(q[i-1]===t[j-1]?0:1));prev=cur}
+  return Math.min(...prev)}
+const maxTypos=l=>l>=6?2:l>=4?1:0;
+function fuzzyCost(hay,q){hay=norm(hay);const toks=hay.split(/[^a-z0-9]+/).filter(Boolean);let cost=0;
+  for(const w of q.split(' ').filter(Boolean)){if(hay.includes(w)||wordHits(hay,w))continue;const m=maxTypos(w.length);if(!m)return-1;
+    let best=9;for(const t of toks)if(t[0]===w[0]){const d=pdist(w,t);if(d<best)best=d;if(!best)break}
+    if(best>m)return-1;cost+=best}
+  return cost}
+function rank(list,q,get){if(!q)return list;
+  let rs=list.map(x=>{const h=get(x);return{x,h:norm(h),c:smartMatch(h,q)?0:-2}});if(!rs.some(r=>r.c===0))rs=rs.map(r=>({...r,c:fuzzyCost(r.h,q)}));
+  return rs.filter(r=>r.c>=0).sort((a,b)=>(a.c-b.c)||(b.h.startsWith(q)-a.h.startsWith(q))||(b.h.includes(q)-a.h.includes(q))).map(r=>r.x)}
 function combo(input,cfg){
   const ul=document.createElement('ul');ul.className='sugbox';ul.setAttribute('role','listbox');ul.hidden=true;ul.id=input.id+'-l';input.setAttribute('aria-controls',ul.id);input.after(ul);
   let items=[],i=-1;
@@ -773,7 +799,7 @@ function removeProduct(p){const i=S.products.indexOf(p);if(i<0)return;S.products
   toast('Removed “'+p.name+'” from your watchlist',()=>{S.products.splice(Math.min(i,S.products.length),0,p);touch(p.id);render()})}
 function avoidEntryFor(it){let maybe=null;for(const a of S.allergens){if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
     if((g.hit.some(h=>it.full.includes(h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e)))return a;if(!maybe&&g.maybe.some(m=>it.full.includes(m)))maybe=a}
-  else if(termAlts(a).some(x=>{const t=norm(x);return t&&it.full.includes(t)}))return a}return maybe}
+  else if(a.type==='term'&&termAlts(a).some(x=>{const t=norm(x);return t&&it.full.includes(t)}))return a}return maybe}
 function avoidBtn(it){const e=avoidEntryFor(it);return e?`<button type="button" class="ibtn del" data-act="avrm:${esc(e.id)}" title="Remove ${esc(allergenLabel(e))} from your avoid list" aria-label="Remove ${esc(allergenLabel(e))} from your avoid list">${ic('minus')}</button>`
   :`<button type="button" class="ibtn add" data-act="avadd:${esc(it.name)}" title="Add ${esc(it.name)} to your avoid list" aria-label="Add ${esc(it.name)} to your avoid list">${ic('plus')}</button>`}
 function ingList(raw){const items=parseList(raw);return`<ul class="ilist">${items.map(it=>{const m=matchItem(it);return`<li class="${m?(m.level==='hit'?'hr':'mr'):'okr'}"><span>${esc(cap(it.name))}</span>${avoidBtn(it)}</li>`}).join('')}</ul>`}
@@ -809,7 +835,7 @@ async function findAlternatives(p){const key=p.id;
   const seen=new Set();const out=[];
   for(const x of cands){const k=x.code||x.name;if(seen.has(k)||!x.ing||x.code===p.ean||norm(x.name)===norm(p.name||''))continue;seen.add(k);
     if((x.cat==='food')!==(p.cat==='food'))continue;
-    const st=analyze({cat:typeOf(x),tags:x.tags||[],sources:[{id:'t',kind:'database',where:x.src,date:x.date||today(),raw:x.ing}]}).status;
+    const st=analyze({name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:[{id:'t',kind:'database',where:x.src,date:x.date||today(),raw:x.ing}]}).status;
     if(st==='ok'||st==='check')out.push({x,st})}
   out.sort((a,b)=>((a.st==='ok')?0:1)-((b.st==='ok')?0:1)||((b.x.img?1:0)-(a.x.img?1:0))||((b.x.nl?1:0)-(a.x.nl?1:0)));
   ui.alt2[key]={items:out.slice(0,8),kw:kw.g,err:!out.length&&!live&&online===false?'Can\'t reach the product databases from here.':''};
@@ -823,43 +849,91 @@ function altPanel(p){const m=ui.alt2[p.id];if(!m&&!ui.alts)return'';let h='';
   return`<div class="card" style="margin-top:14px"><b>Alternatives</b>${h}</div>`}
 function openPreview(x){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;clearDraft();ui.draft.kind='label';runQuick(x);toDetail()}
 function openLookup(L){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:L.brand||'',name:L.name||'',ean:L.ean||''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;clearDraft();ui.draft.kind='label';render();toDetail();quickLookup()}
-function saveQuick(name,brand){const p=ui.quick;if(!p)return;
+function saveQuick(name,brand){const p=ui.quick;if(!p)return;guardWatch({name,brand,code:p.ean||''},()=>saveQuick2(name,brand,p))}
+function saveQuick2(name,brand,p){
   const np={id:uid(),name,brand,ean:p.ean||'',cat:p.matched?typeOf(p):typeOf({name,brand}),sources:p.sources,img:p.img||'',page:p.page||'',tags:p.tags||[],checked:p.ean?today():undefined,added:new Date().toISOString()};
   S.products.push(np);S.sel=np.id;ui.view='product';ui.filter='all';clearDraft();touch(np.id);render()}
 /* ---------- global product search ---------- */
-const GS={live:{},timer:null};let gsCombo=null;
-function brandIn(q){let best=null;brandList().forEach(b=>{const k=norm(b.label);if(k&&(q===k||q.startsWith(k+' '))&&(!best||k.length>norm(best.label).length))best=b});
+const GS={live:{},timer:null};
+// product-name index from the weekly catalogue: catalogue/n/<first 3 letters of a word>.json
+const NIDX={};
+function idxKeys(q){return[...new Set((q.match(/[a-z][a-z0-9]{2,}/g)||[]).sort((a,b)=>b.length-a.length).slice(0,2).map(w=>w.slice(0,3)))]}
+function idxLoad(k){if(NIDX[k]!==undefined)return NIDX[k];NIDX[k]=null;
+  (async()=>{try{await loadCatalogue();if(!CATA||!CATA.arr)throw 0;const r=await fetch('catalogue/n/'+k+'.json');if(!r.ok)throw 0;const j=await r.json();
+    NIDX[k]=(j.p||[]).filter(Array.isArray).map(([bi,code,name,t,f])=>{const b=CATA.arr[bi];if(!b)return null;
+      return{code:String(code||''),name:String(name||''),brand:String(b[0]),cat:t==='f'?'food':'cosmetic',cats:t==='h'?'hair-care':'',src:t==='f'?'Open Food Facts':'Open Beauty Facts',ing:(f&1)?'1':'',hasImg:!!(f&2),idx:true,nl:true,cata:true}}).filter(Boolean);
+    gsCombo&&gsCombo.redraw()}catch(e){NIDX[k]=[]}})();return null}
+function idxSearch(q){const ks=idxKeys(q);if(!ks.length)return[];const pool=new Map();
+  ks.forEach(k=>{const l=idxLoad(k);if(l)l.forEach(x=>pool.set(x.code||x.brand+'|'+x.name,x))});
+  let scored=[];for(const x of pool.values()){const h=x.name+' '+x.brand;if(smartMatch(h,q))scored.push({x,c:0,h:norm(x.name)})}
+  if(!scored.length)for(const x of pool.values()){const c=fuzzyCost(x.name+' '+x.brand,q);if(c>=0)scored.push({x,c,h:norm(x.name)})}
+  return scored.sort((a,b)=>(a.c-b.c)||(b.h.startsWith(q)-a.h.startsWith(q))||((b.x.ing?1:0)-(a.x.ing?1:0))||((b.x.hasImg?1:0)-(a.x.hasImg?1:0))||(a.h.length-b.h.length)).slice(0,10).map(r=>r.x)}let gsCombo=null;
+function brandIn(q){if(q.length<2)return null;let best=null;brandList().forEach(b=>{const k=norm(b.label);if(k&&(q===k||q.startsWith(k+' '))&&(!best||k.length>norm(best.label).length))best=b});
   return best?{b:best,rest:q.slice(norm(best.label).length).trim()}:null}
 const avoidOf=c=>S.allergens.find(x=>c.kind==='group'?x.type==='group'&&x.key===c.key:x.type==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term)));
+/* ---------- conflicts between the watchlist and the avoid list ---------- */
+function choose(title,text,opts){return new Promise(res=>{let d=$('#ask');if(!d){d=document.createElement('dialog');d.id='ask';document.body.appendChild(d)}
+  d.innerHTML=`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="askb">${opts.map((o,i)=>`<button type="button" class="btn quiet" value="${i}">${esc(o.label)}</button>`).join('')}<button type="button" class="btn ghost" value="">Cancel</button></div>`;
+  d.querySelectorAll('button').forEach(b=>b.onclick=()=>d.close(b.value));d.returnValue='';d.onclose=()=>{const v=d.returnValue;res(v===''?null:(opts[+v]||{}).id||null)};d.showModal();const f=d.querySelector('button');f&&f.focus()})}
+function dropAvoid(e){const i=S.allergens.indexOf(e);if(i>=0)S.allergens.splice(i,1);touch('settings')}
+const watchConflict=x=>avoidedProduct(x)||avoidedBrand(x.brand);
+async function okToWatch(x){const pa=avoidedProduct(x);
+  if(pa){const r=await choose('“'+x.name+'” is on your avoid list','You\'re adding it to your watchlist. Which list should it be on?',[{id:'move',label:'Move it to my watchlist'},{id:'keep',label:'Keep it on my avoid list'}]);if(r!=='move')return false;dropAvoid(pa)}
+  const ba=avoidedBrand(x.brand);
+  if(ba){const r=await choose('You avoid everything from '+ba.brand,'“'+x.name+'” is from '+ba.brand+', and that brand is on your avoid list. Which do you want to keep?',[{id:'move',label:'Stop avoiding '+ba.brand+' and add this product'},{id:'keep',label:'Keep avoiding '+ba.brand}]);if(r!=='move')return false;dropAvoid(ba)}
+  return true}
+function guardWatch(x,fn){if(!watchConflict(x))return fn();okToWatch(x).then(ok=>{if(ok)fn();else render()})}
+async function okToAvoidProduct(x){const p=onList(x);if(!p)return true;
+  const r=await choose('“'+x.name+'” is on your watchlist','You\'re adding it to your avoid list. Which list should it be on?',[{id:'move',label:'Move it to my avoid list'},{id:'keep',label:'Keep it on my watchlist'}]);
+  if(r!=='move')return false;removeProductSilent(p);return true}
+async function okToAvoidBrand(b){const ps=S.products.filter(p=>norm(p.brand||'')===norm(b));if(!ps.length)return true;const one=ps.length===1;
+  const r=await choose(one?'“'+ps[0].name+'” from '+b+' is on your watchlist':'You have '+ps.length+' products from '+b+' on your watchlist',(one?'It':'They')+' would be marked Not safe once you avoid '+b+'. What do you want to do?',
+    [{id:'move',label:'Avoid '+b+' and remove '+(one?'it':'them')+' from my watchlist'},{id:'keep',label:'Keep '+(one?'it':'them')+', don\'t avoid '+b}]);
+  if(r!=='move')return false;ps.forEach(p=>{const i=S.products.indexOf(p);if(i>=0)S.products.splice(i,1);touch(p.id);if(S.sel===p.id)S.sel=null});return true}
+function pushAvoid(e,label){S.allergens.push(e);ui.justAdded=e.id;setTimeout(()=>{if(ui.justAdded===e.id){ui.justAdded=null;renderAllergens()}},4000);touch('settings');ui.view='avoid';render();toDetail();
+  toast(label+' added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==e);touch('settings');render()})}
+function pullAvoid(e){if(!e)return;const i=S.allergens.indexOf(e);S.allergens.splice(i,1);touch('settings');render();
+  toast(allergenLabel(e)+' removed from your avoid list',()=>{S.allergens.splice(Math.min(i,S.allergens.length),0,e);touch('settings');render()})}
+function prodOf(it){if(it.kind==='mine')return{name:it.p.name,brand:it.p.brand||'',code:it.p.ean||''};if(it.kind==='db')return{name:it.x.db.name,brand:it.x.db.brand||'',code:it.x.db.code||''};return{name:it.label,brand:it.brand||''}}
+async function fullDb(x){if(!x||!x.idx)return x;const list=await cataBrand(x.brand);return(list&&list.find(y=>y.code===x.code))||x}
 function gsBtns(it){
-  if(it.kind==='ing')return[avoidOf(it.c)?{act:'avdel',icon:'minus',title:'Remove from your avoid list',text:'Remove from avoid list',cls:'del'}:{act:'avadd',icon:'plus',title:'Add to your avoid list',text:'Add to avoid list',cls:'add'}];const L={act:'look',icon:'search',title:'Look up product info'};
-  if(it.kind==='mine')return[L,{act:'del',icon:'minus',title:'Remove from watchlist',text:'Remove from watchlist',cls:'del'}];
-  if(it.kind==='db'){const on=onList(it.x.db);return[L,on?{act:'del',icon:'minus',title:'Remove from watchlist',text:'Remove from watchlist',cls:'del'}:{act:'add',icon:'plus',title:'Add to watchlist',text:'Add to watchlist',cls:'add'}]}
-  if(it.kind==='name'){const on=onList({name:it.label,brand:it.brand});return[L,on?{act:'del',icon:'minus',title:'Remove from watchlist',text:'Remove from watchlist',cls:'del'}:{act:'add',icon:'plus',title:'Add to watchlist',text:'Add to watchlist',cls:'add'}]}
+  const AV=on=>on?{act:'pavdel',icon:'minus',title:'Remove from your avoid list',text:'Remove from avoid list',cls:'del'}:{act:'pavadd',icon:'ban',title:'Add to your avoid list',text:'Add to avoid list',cls:'avd'};
+  const WL=on=>on?{act:'del',icon:'minus',title:'Remove from watchlist',text:'Remove from watchlist',cls:'del'}:{act:'add',icon:'plus',title:'Add to watchlist',text:'Add to watchlist',cls:'add'};
+  if(it.kind==='ing')return[avoidOf(it.c)?{act:'avdel',icon:'minus',title:'Remove from your avoid list',text:'Remove from avoid list',cls:'del'}:{act:'avadd',icon:'ban',title:'Add to your avoid list',text:'Add to avoid list',cls:'avd'}];
+  if(it.kind==='brand'){const on=avoidedBrand(it.b.label);return[on?{act:'bavdel',icon:'minus',title:'Stop avoiding this brand',text:'Remove from avoid list',cls:'del'}:{act:'bavadd',icon:'ban',title:'Avoid every product from this brand',text:'Add to avoid list',cls:'avd'}]}
+  const L={act:'look',icon:'search',title:'Look up product info'};
+  if(it.kind==='mine'||it.kind==='db'||it.kind==='name'){const x=prodOf(it);return[L,WL(it.kind==='mine'||!!onList(x)),AV(!!avoidedProduct(x))]}
   if(it.kind==='ean')return[L];return[]}
 function gsAction(it,act){
   if(act==='forget'){S.history=S.history.filter(h=>norm(h.t)!==norm(it.t));touch('settings');return true}
   if(act==='look'){remember($('#gs').value);$('#gs').value='';gsPick(it,$('#gs'));return false}
+  const close=()=>{remember($('#gs').value);const g=$('#gs');g.value='';g.blur()};
   if(it.kind==='ing'){const c=it.c;
-    if(act==='avadd'&&!avoidOf(c)){const e=c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]};S.allergens.push(e);ui.justAdded=e.id;setTimeout(()=>{if(ui.justAdded===e.id){ui.justAdded=null;renderAllergens()}},4000);touch('settings');remember($('#gs').value);const g=$('#gs');g.value='';g.blur();ui.view='avoid';render();toDetail();
-      toast(c.label+' added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==e);touch('settings');render()});return false}
-    if(act==='avdel'){const e=avoidOf(c);if(!e)return true;const i=S.allergens.indexOf(e);S.allergens.splice(i,1);touch('settings');render();
-      toast(c.label+' removed from your avoid list',()=>{S.allergens.splice(Math.min(i,S.allergens.length),0,e);touch('settings');render()});return true}
+    if(act==='avadd'&&!avoidOf(c)){close();pushAvoid(c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]},c.label);return false}
+    if(act==='avdel'){pullAvoid(avoidOf(c));return true}
     return true}
-  if(act==='add'){remember($('#gs').value);const np=it.kind==='db'?addFromData(it.x.db):addByName(it.label,it.brand);const g=$('#gs');g.value='';g.blur();
-    S.sel=np.id;ui.view='product';ui.filter='all';clearDraft();render();toDetail();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));autoRefresh(np);return false}
+  if(act==='bavadd'){const b=it.b.label;close();okToAvoidBrand(b).then(ok=>ok?pushAvoid({id:uid(),type:'brand',brand:b},b):render());return false}
+  if(act==='bavdel'){pullAvoid(avoidedBrand(it.b.label));return true}
+  if(act==='pavadd'){const x=prodOf(it);close();okToAvoidProduct(x).then(ok=>ok?pushAvoid({id:uid(),type:'product',name:x.name,brand:x.brand,code:x.code||''},x.name):render());return false}
+  if(act==='pavdel'){pullAvoid(avoidedProduct(prodOf(it)));return true}
+  if(act==='add'){const x=prodOf(it);close();
+    guardWatch(x,async()=>{const db=it.kind==='db'?await fullDb(it.x.db):null;const np=db?addFromData(db):addByName(it.label,it.brand);
+      S.sel=np.id;ui.view='product';ui.filter='all';clearDraft();render();toDetail();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));autoRefresh(np)});return false}
   if(act==='del'){const p=it.kind==='mine'?it.p:onList(it.kind==='db'?it.x.db:{name:it.label,brand:it.brand});if(p)removeProduct(p);return true}
   return false}
 function removeProductSilent(p){const i=S.products.indexOf(p);if(i<0)return;S.products.splice(i,1);touch(p.id);if(S.sel===p.id)S.sel=null;render()}
 function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');
+  if(q.length<2){const bs=brandList().filter(b=>norm(b.label).startsWith(q)).sort((a,b)=>b.n-a.n).slice(0,6).map(b=>({label:b.label,desc:'Brand'+(b.n?' · '+b.n+' products':''),kind:'brand',b}));
+    bs.forEach(o=>o.btns=gsBtns(o));return bs.length?[{header:true,label:'Brands'},...bs]:[]}
   if(/^\d{8,14}$/.test(ean))out.push({label:'Look up barcode '+ean,desc:'Find this product in the open databases',tag:'Barcode',kind:'ean',v:ean});
   S.products.filter(p=>smartMatch(p.name+' '+(p.brand||'')+' '+(p.ean||''),q)).slice(0,4).forEach(p=>out.push({label:p.name,desc:(p.brand?p.brand+' · ':'')+'on your watchlist',tag:'Yours',kind:'mine',p}));
   const bi=brandIn(q);
-  if(bi){loadBrand(bi.b.label,()=>gsCombo&&gsCombo.redraw());
+  if(bi){loadBrand(bi.b.label,()=>gsCombo&&gsCombo.redraw());if(!bi.rest)out.push({label:bi.b.label,desc:'Brand'+(bi.b.n?' · '+bi.b.n+(bi.b.cata?' products':' known products'):''),tag:'Brand',kind:'brand',b:bi.b});
     const nl=nameList(bi.b.label).filter(x=>!x.mine);const dbn=nl.filter(x=>x.db).map(x=>norm(x.name));
     rank(nl.filter(x=>x.db||!dbn.some(n=>n.includes(norm(x.name)))),bi.rest,x=>x.name).slice(0,8).forEach(x=>out.push({label:x.name,desc:bi.b.label+(x.db&&x.db.ing?' · has ingredient list':''),tag:x.db?'Product':'Suggestion',kind:x.db?'db':'name',x,brand:bi.b.label}))}
   else{rank(brandList(),q,x=>x.label).sort((a,b)=>(norm(b.label).startsWith(q)-norm(a.label).startsWith(q))||(b.n-a.n)).slice(0,4).forEach(b=>out.push({label:b.label,desc:'Brand'+(b.n?' · '+b.n+(b.cata?' products':' known products'):''),tag:'Brand',kind:'brand',b}));
     rank(nameList('').filter(x=>!x.mine),q,x=>x.name+' '+x.brand).slice(0,4).forEach(x=>out.push({label:x.name,desc:x.brand,tag:'Suggestion',kind:'name',x,brand:x.brand}))}
+  if(!bi)idxSearch(q).forEach(x=>{if(!out.some(o=>(o.x&&o.x.db&&o.x.db.code===x.code)||(norm(o.label)===norm(x.name)&&norm(o.brand||o.x&&o.x.brand||'')===norm(x.brand))))out.push({label:x.name,desc:x.brand+(x.ing?' · has ingredient list':''),tag:'Product',kind:'db',x:{db:x},brand:x.brand})});
   (GS.live[q]||[]).forEach(x=>{if(!out.some(o=>o.x&&o.x.db&&o.x.db.code===x.code))out.push({label:x.name,desc:(x.brand?x.brand+' · ':'')+x.src,tag:'Database',kind:'db',x:{db:x}})});
   const raw=$('#gs').value.trim();if(raw.length>=2&&!/^\d{8,14}$/.test(raw.replace(/\s/g,''))&&!eTerm(raw)&&!ciTerm(raw))out.push({label:'Not listed? Add “'+raw+'” yourself',desc:'Fill in brand and name, and add ingredients later',tag:'',kind:'manual',v:raw});
   // ingredients for the avoid list: only known ingredients and groups, never free text
@@ -876,7 +950,7 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');
   const strength=o=>{const l=norm(o.kind==='ing'?(o.c.label||o.label):o.label);if(l===q)return 3;if(l.startsWith(q))return 2;if(o.kind==='ing'&&new RegExp('(^|[^a-z0-9])'+esc_re(q)).test(l))return 1;return 0};
   let prod=res.filter(o=>o.kind!=='manual'),man=res.filter(o=>o.kind==='manual');
   const best=[...ings,...prod].filter(o=>o.kind!=='ean'&&!o.custom&&strength(o)>=2).sort((a,b)=>strength(b)-strength(a)).slice(0,3);
-  const looksLikeProduct=!!brandIn(q)||prod.some(o=>strength(o)>=2)||brandList().some(b=>norm(b.label).startsWith(q));
+  const looksLikeProduct=!!brandIn(q)||prod.some(o=>strength(o)>=2||o.kind==='db'||o.kind==='name')||brandList().some(b=>norm(b.label).startsWith(q));
   prod=prod.filter(o=>!best.includes(o)).slice(0,8);const ingRest=ings.filter(o=>!best.includes(o)&&!(o.custom&&looksLikeProduct));
   if(best.length)return[{header:true,label:'Best match'},...best,...(prod.length?[{header:true,label:'Products'},...prod]:[]),...(ingRest.length?[{header:true,label:'Ingredients for your avoid list'},...ingRest]:[]),...man];
   if(!ingRest.length)return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),...man];
@@ -898,7 +972,7 @@ function gsPick(it,gs){
   if(it.kind==='ing'){gs.value='';gs.blur();ui.view='avoid';render();toDetail();return}
   if(it.kind==='brand'){gs.value=it.b.label+' ';loadBrand(it.b.label,()=>gsCombo&&gsCombo.redraw());gs.focus();gs.dispatchEvent(new Event('input'));return}
   gs.value='';gs.blur();
-  if(it.kind==='db')return openPreview(it.x.db);
+  if(it.kind==='db'){fullDb(it.x.db).then(openPreview);return}
   if(it.kind==='name')return openLookup({brand:it.brand||'',name:it.label});
   if(it.kind==='ean')return openLookup({ean:it.v});
   if(it.kind==='manual'){const bi=brandIn(norm(it.v));ui.pf={...ui.pf,brand:bi?bi.b.label:'',name:bi?cap(bi.rest):it.v,ean:''};ui.view='new';render();toDetail();const n=$(bi?'#pn':'#pb');n&&n.focus()}}
@@ -1029,7 +1103,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();
   if(e.target.id==='fa'){if(!$('#sug').hidden)pick(sug.i)}
   if(e.target.id==='fp'){const name=$('#pn').value.trim();if(!name)return;const x=ui.pick&&norm(ui.pick.name)===norm(name)?ui.pick:null;
     const p={id:uid(),name,brand:$('#pb').value.trim(),ean:$('#pe').value.trim(),cat:ui.pf.filt&&ui.pf.filt!=='all'?ui.pf.filt:x?typeOf(x):(ui.pf.guess||typeOf({name,brand:$('#pb').value.trim()})),sources:x&&x.ing?[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'',raw:x.ing}]:[],img:x?x.img||'':'',page:x?pageUrl(x):'',tags:x&&x.tags||[],notFound:!x&&!!ui.pf.notFound&&ui.pf.ean===$('#pe').value.trim(),checked:(x||ui.pf.notFound)?today():undefined,added:new Date().toISOString()};
-    S.products.push(p);S.sel=p.id;ui.view='product';ui.alts=null;ui.pick=null;ui.pf={brand:'',name:'',ean:'',cat:'skin',filt:ui.pf.filt||'all',touched:false};touch(p.id);render();autoRefresh(p)}});
+    guardWatch({name:p.name,brand:p.brand,code:p.ean},()=>{S.products.push(p);S.sel=p.id;ui.view='product';ui.alts=null;ui.pick=null;ui.pf={brand:'',name:'',ean:'',cat:'skin',filt:ui.pf.filt||'all',touched:false};touch(p.id);render();autoRefresh(p)})}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;
   if(b.tagName==='A')e.preventDefault();const[act,arg]=b.dataset.act.split(/:(.*)/s);const p=cur();
   if(act!=='menu'&&b.closest('#side'))closeMenu();
@@ -1041,7 +1115,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   else if(act==='addp'){ui.pf={brand:'',name:'',ean:'',cat:'skin',filt:ui.pf.filt||'all',touched:false};ui.pick=null;ui.view='new';render();toDetail();const n=$('#pb');n&&n.focus()}
   else if(act==='usef'){const x=ui.found[+arg];if(!x)return;
     const np={id:uid(),name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:x.ing?[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'',raw:x.ing}]:[],img:x.img||'',page:pageUrl(x),checked:today(),added:new Date().toISOString()};
-    S.products.push(np);S.sel=np.id;ui.view='product';ui.adding=false;ui.found=[];ui.fmsg='';ui.fq='';resetDraft();touch(np.id);render()}
+    guardWatch({name:np.name,brand:np.brand,code:np.ean},()=>{S.products.push(np);S.sel=np.id;ui.view='product';ui.adding=false;ui.found=[];ui.fmsg='';ui.fq='';resetDraft();touch(np.id);render()})}
   else if(act==='filt'){const pb=$('#pb'),pn=$('#pn');if(pb)ui.pf={...ui.pf,brand:pb.value,name:pn.value,ean:$('#pe').value};ui.pf.filt=arg;if(arg!=='all'&&!ui.pf.touched)ui.pf.cat=arg;ui.found=[];ui.fmsg='';renderDetail();$('#pb').focus()}
   else if(act==='avadd'){const t=arg;if(!t)return;const e={id:uid(),type:'term',term:t};S.allergens.push(e);touch('settings');render();
     toast('“'+t+'” added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==e);touch('settings');render()})}
@@ -1085,7 +1159,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     await runClaude('Thinking of alternatives…',async()=>{const r=await sample.json(`Suggest up to 5 products widely sold in the Netherlands (Kruidvat, Etos, Albert Heijn, Douglas, bol) that could replace "${p.name}" by "${p.brand||'unknown brand'}" (${p.cat==='food'?'food or drink':typeOf(p)==='hair'?'hair care product':'skin or body care product'}) for someone who must avoid: ${avoid}. Return JSON {"suggestions":[{"name":string,"brand":string,"why":string}]}. Only name products you are fairly confident exist. Keep "why" under 15 words. Formulas change, so never claim a product is safe.`,{modelTier:'default'});
       ui.alts=(r&&Array.isArray(r.suggestions)?r.suggestions:[]).slice(0,5).map(x=>({name:String(x.name||''),brand:String(x.brand||''),why:String(x.why||'')})).filter(x=>x.name)})}
   else if(act==='watch'&&ui.alts){const x=ui.alts[+arg];if(!x)return;const np={id:uid(),name:x.name,brand:x.brand,ean:'',cat:p?typeOf(p):'skin',sources:[],added:new Date().toISOString()};
-    S.products.push(np);S.sel=np.id;ui.view='product';ui.alts=null;touch(np.id);render()}
+    guardWatch({name:np.name,brand:np.brand},()=>{S.products.push(np);S.sel=np.id;ui.view='product';ui.alts=null;touch(np.id);render()})}
   else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({allergens:S.allergens,products:S.products,history:S.history}));ui.bkmsg='Copied.'}catch(err){ui.bk=JSON.stringify({allergens:S.allergens,products:S.products,history:S.history});ui.bkmsg='Copy blocked here. The data is in the box below.'}renderDetail()}
   else if(act==='restore'){try{const v=JSON.parse(ui.bk);if(!Array.isArray(v.products)||!Array.isArray(v.allergens))throw 0;
       const old=S.products.map(x=>x.id);S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);S.sel=null;

@@ -49,8 +49,13 @@ jobs:
           rm -rf data
           du -sh catalogue
 
+      - name: Build product-name search index (if missing)
+        id: index
+        if: steps.build.outcome != 'success' && hashFiles('catalogue/brands.json') != '' && hashFiles('catalogue/n/*.json') == ''
+        run: python3 tools/build_catalogue.py --index-only catalogue
+
       - name: Save catalogue for the next deploys
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' || steps.index.outcome == 'success'
         uses: actions/cache/save@v4
         with:
           path: catalogue

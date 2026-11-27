@@ -6,11 +6,16 @@ or Etos) that have a name, a brand and a photo or ingredient list, and writes:
 
   <out>/brands.json          {"updated": "...", "count": N, "brands": [[name, slug, count, types], ...]}
   <out>/b/<slug>.json        {"brand": name, "products": [[code, name, type, qty, img, ingredients, tags, date], ...]}
+  <out>/n/<abc>.json         {"p": [[brand index in brands.json, code, name, type, flags], ...]}
+                             product-name search index: one file per first three letters of each word in a
+                             product name, so the app can search every product without loading every brand.
+                             flags: 1 = has ingredients, 2 = has photo.
 
 type: s = skin & body, h = hair, f = food & drink.
 tags use the same compact codes as the app: A:<allergen>, T:<trace>, L:<label>, X:<analysis>.
 
 Usage: build_catalogue.py dumpfile.jsonl.gz:b [dumpfile.jsonl.gz:f ...] outdir
+       build_catalogue.py --index-only outdir   (only rebuild the name index)
        (b = beauty dump, f = food dump)
 """
 import collections, datetime, gzip, json, os, re, shutil, sys, unicodedata
@@ -18,6 +23,8 @@ import collections, datetime, gzip, json, os, re, shutil, sys, unicodedata
 STORE_KEYS = (b"kruidvat", b"holland-and-barrett", b"holland-barrett", b"etos")
 STORE_TAGS = ("kruidvat", "holland-and-barrett", "holland-barrett", "etos")
 MAX_PER_BRAND = 4000
+WORD = re.compile(r"[a-z][a-z0-9]{2,}")
+STOP = {"and", "the", "with", "for", "van", "met", "voor", "een", "des", "aux", "les", "une", "avec", "pour", "und", "mit", "der", "die", "das", "von"}
 QTY = re.compile(r"\b\d+([.,]\d+)?\s*(ml|l|g|kg|cl|st|stuks|x)\b")
 
 HAIR = re.compile(r"(^|[^a-z])(haar|hair|shampo|shampoing|conditioner|cremespoeling|spoeling|droogshampoo|anti-roos|antiroos|dandruff|krul|curl|keratin|coloration|haarverf|dercos|elvive|fructis|taft|got2b|hair-care|shampoos|conditioners)")
@@ -94,7 +101,41 @@ def first(*vals):
     return ""
 
 
+def write_name_index(out, index, kept):
+    """Product-name search index: one file per first three letters of each word in a product name."""
+    shards = collections.defaultdict(list)
+    for i, (_, s, _, _) in enumerate(index):
+        for r in kept.get(s, []):
+            entry = [i, r[0], r[1], r[2], (1 if r[5] else 0) | (2 if r[4] else 0)]
+            for k in {w[:3] for w in WORD.findall(norm(r[1])) if w not in STOP}:
+                shards[k].append(entry)
+    if os.path.isdir(os.path.join(out, "n")):
+        shutil.rmtree(os.path.join(out, "n"))
+    os.makedirs(os.path.join(out, "n"), exist_ok=True)
+    for k, entries in shards.items():
+        with open(os.path.join(out, "n", k + ".json"), "w", encoding="utf-8") as fh:
+            json.dump({"p": entries}, fh, ensure_ascii=False, separators=(",", ":"))
+    print(f"Name index: {len(shards):,} files, {sum(len(v) for v in shards.values()):,} entries", flush=True)
+
+
+def index_only(out):
+    """Rebuild only the name index from an existing catalogue (brands.json + b/*.json)."""
+    with open(os.path.join(out, "brands.json"), encoding="utf-8") as fh:
+        index = json.load(fh)["brands"]
+    kept = {}
+    for _, s, _, _ in index:
+        try:
+            with open(os.path.join(out, "b", s + ".json"), encoding="utf-8") as fh:
+                kept[s] = json.load(fh)["products"]
+        except (OSError, ValueError, KeyError):
+            pass
+    write_name_index(out, index, kept)
+    return 0
+
+
 def main(argv):
+    if len(argv) == 3 and argv[1] == "--index-only":
+        return index_only(argv[2])
     if len(argv) < 3:
         print(__doc__)
         return 2
@@ -146,7 +187,7 @@ def main(argv):
     if os.path.isdir(os.path.join(out, "b")):
         shutil.rmtree(os.path.join(out, "b"))
     os.makedirs(os.path.join(out, "b"), exist_ok=True)
-    index, used = [], {}
+    index, used, kept = [], {}, {}
     for key, b in brands.items():
         display = b["names"].most_common(1)[0][0]
         s = slug(display)
@@ -173,7 +214,9 @@ def main(argv):
         with open(os.path.join(out, "b", s + ".json"), "w", encoding="utf-8") as fh:
             json.dump({"brand": display, "products": items}, fh, ensure_ascii=False, separators=(",", ":"))
         index.append([display, s, len(items), types])
+        kept[s] = items
     index.sort(key=lambda r: (-r[2], norm(r[0])))
+    write_name_index(out, index, kept)
     with open(os.path.join(out, "brands.json"), "w", encoding="utf-8") as fh:
         json.dump({"updated": datetime.date.today().isoformat(), "count": stats["kept"], "brands": index}, fh,
                   ensure_ascii=False, separators=(",", ":"))

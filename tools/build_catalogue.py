@@ -18,6 +18,7 @@ import collections, datetime, gzip, json, os, re, shutil, sys, unicodedata
 STORE_KEYS = (b"kruidvat", b"holland-and-barrett", b"holland-barrett", b"etos")
 STORE_TAGS = ("kruidvat", "holland-and-barrett", "holland-barrett", "etos")
 MAX_PER_BRAND = 4000
+QTY = re.compile(r"\b\d+([.,]\d+)?\s*(ml|l|g|kg|cl|st|stuks|x)\b")
 
 HAIR = re.compile(r"(^|[^a-z])(haar|hair|shampo|shampoing|conditioner|cremespoeling|spoeling|droogshampoo|anti-roos|antiroos|dandruff|krul|curl|keratin|coloration|haarverf|dercos|elvive|fructis|taft|got2b|hair-care|shampoos|conditioners)")
 
@@ -152,7 +153,22 @@ def main(argv):
         if s in used:
             s = f"{s}-{used[s]}"
         used[s] = used.get(s, 1) + 1
-        items = sorted(b["items"].values(), key=lambda r: r[7], reverse=True)[:MAX_PER_BRAND]
+        merged = {}
+        for r in sorted(b["items"].values(), key=lambda r: r[7], reverse=True):
+            k = QTY.sub("", norm(r[1])).strip()
+            k = re.sub(r"\s+", " ", k)
+            cur = merged.get(k)
+            if cur is None:
+                merged[k] = r
+                continue
+            # keep the most complete entry (ingredients, then photo); borrow a photo from a duplicate
+            if (bool(r[5]) * 2 + bool(r[4])) > (bool(cur[5]) * 2 + bool(cur[4])):
+                r, cur = cur, r
+                merged[k] = cur
+            if not cur[4] and r[4]:
+                cur[4] = r[4]
+            stats["merged"] += 1
+        items = list(merged.values())[:MAX_PER_BRAND]
         types = "".join(t for t in "shf" if any(r[2] == t for r in items))
         with open(os.path.join(out, "b", s + ".json"), "w", encoding="utf-8") as fh:
             json.dump({"brand": display, "products": items}, fh, ensure_ascii=False, separators=(",", ":"))
@@ -162,7 +178,7 @@ def main(argv):
         json.dump({"updated": datetime.date.today().isoformat(), "count": stats["kept"], "brands": index}, fh,
                   ensure_ascii=False, separators=(",", ":"))
     print(f"Done: {stats['kept']:,} products ({stats['with_image']:,} with photo, {stats['with_ingredients']:,} with ingredients) "
-          f"in {len(index):,} brands. Skipped {stats['skip_incomplete']:,} incomplete, {stats['skip_empty']:,} without photo or ingredients.")
+          f"in {len(index):,} brands ({stats['merged']:,} duplicates merged). Skipped {stats['skip_incomplete']:,} incomplete, {stats['skip_empty']:,} without photo or ingredients.")
     return 0
 
 

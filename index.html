@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safe Shelf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, low-effort, reassuring; one glance should be enough on a tired day
+   IDEA: a pharmacy shelf tag: each product gets one clear coloured verdict
+   PICTURE: the working watchlist and the verdict card, with the source comparison grid under it
+   COLOUR and TYPE: white ground, blush band, berry accent; red/amber/green kept only for verdicts; Figtree
+   LAYOUT: allergen band on top, list | detail; stacks on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141113);--ink:light-dark(#22181c,#f3ecee);--mut:light-dark(#6b5d62,#b8a9ae);
+--line:light-dark(#eadfe2,#3a2e33);--band:light-dark(#f6ddd5,#33201f);--card:light-dark(#fbf7f8,#1d181a);
+--brand:light-dark(#8c1d40,#f19ab6);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde8e6,#3d1715);
+--side:light-dark(#f8f6f4,#1a1517);--hov:light-dark(#efebe8,#2a2326);--chk:light-dark(#8a5300,#ffc163);--chkbg:light-dark(#fff1d6,#3a2a0e);--ok:light-dark(#22663f,#7fd6a0);--okbg:light-dark(#e3f4e9,#12301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,44px);font-weight:800}h2{font-size:26px;font-weight:800}h3{font-size:17px;font-weight:800;margin:28px 0 10px}
+.band{padding:clamp(22px,3.5vw,40px) max(4vw,16px);background:var(--band)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{margin:8px 0 18px;color:var(--mut);max-width:62ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 14px;font-weight:600}
+.chip button{border:0;background:none;color:var(--mut);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:18px}
+.chip button:hover{background:var(--card);color:var(--bad)}
+form.inl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{width:100%;min-height:120px;resize:vertical}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--brand);background:var(--brand);color:var(--bg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--brand)}.btn.quiet{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;padding:28px max(4vw,16px) 40px;max-width:1240px;margin:0 auto}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}}
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;padding:4px 10px 14px}
+.brand svg{color:var(--brand);width:24px;height:24px;flex:none}
+.nav{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.nav:hover{background:var(--hov)}.nav[aria-current=true]{background:var(--hov);font-weight:600}
+.nav svg{flex:none;width:18px;height:18px}.nav span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav .n{flex:none;font-size:13px;color:var(--mut);font-weight:400}.nav .n.r{color:var(--bad);font-weight:700}.nav .n.a{color:var(--chk);font-weight:700}
+.side details{margin-top:12px}.side summary{list-style:none;cursor:pointer;font-size:13px;color:var(--mut);padding:6px 10px;display:flex;align-items:center;gap:4px;min-height:32px}
+.side summary::-webkit-details-marker{display:none}.side summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:4px}
+.side details:not([open]) summary::after{transform:rotate(-45deg)}
+.side .rdot{width:8px;height:8px;border-radius:50%;flex:none;margin:0 5px;background:var(--line)}
+.side .rdot.s-bad{background:var(--bad)}.side .rdot.s-check{background:var(--chk)}.side .rdot.s-ok{background:var(--ok)}
+.side .foot{margin-top:auto;padding:12px 10px 4px;border-top:1px solid var(--line);font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:flex-start}
+.side .foot i{width:8px;height:8px;border-radius:50%;background:var(--ok);margin-top:6px;flex:none}
+.topbar{display:none}
+.scrim{display:none}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;left:0;top:0;width:280px;transform:translateX(-100%);transition:transform .2s}
+ .app.open .side{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}
+ .app.open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:15}
+ .topbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--band);font-weight:800;position:sticky;top:0;z-index:10}
+ .topbar button{border:0;background:none;color:var(--ink);width:44px;height:44px;border-radius:10px;cursor:pointer}}
+.search{width:100%;margin:12px 0 0}
+.combo{position:relative;max-width:720px}.ac{position:relative}.ac .sugbox{top:100%}.combo input{width:100%;padding-left:44px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23887' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px center}
+.sugbox{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;list-style:none;margin:0;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.14);max-height:min(420px,60vh);overflow-y:auto}
+.sugbox li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 12px;border-radius:8px;cursor:pointer}
+.sugbox li[aria-selected=true]{background:var(--hov)}.sugbox li b{font-weight:600}.sugbox li small{grid-column:1;color:var(--mut);font-size:14px}
+.sugbox li em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:13px;color:var(--brand);font-weight:600}
+.sugbox .hd{display:block;padding:8px 12px 4px;font-size:13px;color:var(--mut);cursor:default}
+.th{position:relative;flex:none;width:var(--s);height:var(--s);border-radius:10px;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;color:var(--mut)}
+.th svg{width:45%;height:45%}.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;opacity:0}.th.has img{opacity:1}.th.has svg{display:none}
+.pi{grid-template-columns:44px minmax(0,1fr) 14px!important}
+.phead{display:flex;gap:18px;align-items:flex-start}.phead .meta{flex:1}
+.plinks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.plinks a,.plinks label,.plinks button{color:var(--brand);font-weight:600;cursor:pointer;background:none;border:0;padding:0;font:inherit;font-size:14px;min-height:32px;display:inline-flex;align-items:center}
+@media(max-width:600px){.phead .th{--s:88px!important}}
+.help ol,.help ul{padding-left:20px}.help li{margin:6px 0}
+.x-tabs{display:flex;gap:6px;margin:12px 0}
+.tabs button{flex:1;font:inherit;font-weight:600;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pi{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;align-items:start;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.pi[aria-current=true]{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.pi b{display:block}.pi small{color:var(--mut);display:block;font-size:14px}
+.dot{width:14px;height:14px;border-radius:50%;margin-top:4px;background:var(--line)}
+.s-bad .dot,.dot.s-bad{background:var(--bad)}.dot.s-check{background:var(--chk)}.dot.s-ok{background:var(--ok)}
+.note{font-size:14px;color:var(--mut);margin:10px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+.vd{border-radius:16px;padding:22px 24px;margin-top:16px}
+.vd.s-bad{background:var(--badbg);color:var(--bad)}.vd.s-check{background:var(--chkbg);color:var(--chk)}
+.vd.s-ok{background:var(--okbg);color:var(--ok)}.vd.s-empty{background:var(--card);color:var(--mut)}
+.vd .tag{font-weight:800;font-size:14px}
+.vd h2{font-size:clamp(24px,3.4vw,32px);margin:4px 0 10px;color:inherit}
+.vd ul{margin:0;padding-left:20px;color:var(--ink)}
+.scroll{overflow-x:auto}
+table.mx{border-collapse:collapse;font-size:14px;width:100%}
+.mx th,.mx td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:center;white-space:nowrap}
+.mx th:first-child,.mx td:first-child{text-align:left;white-space:normal;min-width:170px}
+.mx th{font-weight:600;vertical-align:bottom}.mx th span,.mx th i{display:block;font-weight:400;color:var(--mut);font-style:normal;font-size:13px}
+.mx th em{display:block;font-style:normal;font-size:13px;color:var(--brand);font-weight:800}
+.mx tr.diff td{background:var(--card)}
+.mx td.h{color:var(--bad);font-weight:800}.mx td.m{color:var(--chk);font-weight:800}
+.mx tr.hr td:first-child{color:var(--bad);font-weight:800}.mx tr.mr td:first-child{color:var(--chk);font-weight:800}
+.srcs{display:grid;gap:8px}
+.src{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.src details{flex:1 1 260px}.src summary{cursor:pointer;font-weight:600;min-height:32px}
+.src p{margin:6px 0 0;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.alts{display:grid;gap:8px;margin-top:10px}
+.empty{padding:40px 0;color:var(--mut)}
+footer{padding:20px max(4vw,16px) 40px;max-width:1240px;margin:0 auto;color:var(--mut);font-size:14px}
+footer textarea{min-height:70px;font-size:14px}
+@media(max-width:600px){.vd{padding:18px}}
+@media(prefers-reduced-motion:no-preference){.vd{animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<aside class="side" id="side" aria-label="Menu"></aside>
+<div class="scrim" data-act="menu"></div>
+<div>
+<div class="topbar"><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>Safe Shelf</div>
+<header class="band" id="top"><div class="wrap">
+  <h1>Safe Shelf</h1>
+  <p class="lede">Your favourite products, checked against your own list of ingredients to avoid, comparing every source we have so a reformulation can't slip through.</p>
+  <h3 style="margin-top:0">Avoid list</h3>
+  <form class="combo" id="fa" autocomplete="off">
+    <input id="at" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" placeholder="Search allergies or ingredients, e.g. coconut, gluten, E471" aria-label="Search allergies or ingredients">
+    <ul id="sug" class="sugbox" role="listbox" hidden></ul>
+  </form>
+  <div class="chips" id="al" style="margin-top:12px"></div>
+</div></header>
+<main>
+  <section aria-label="Watchlist">
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <h2 id="ltitle">Watchlist</h2><button class="btn ghost" data-act="addp">+ Add product</button>
+    </div>
+    <div id="sbox"></div>
+    <div id="addp"></div>
+    <ul class="plist" id="list" style="margin-top:12px"></ul>
+  </section>
+  <section id="detail" aria-live="polite"></section>
+</main>
+<footer>
+  <p>This tool helps you decide what to double-check. It reads ingredient lists, but can't guarantee them: the packaging in your hand is always the final word.</p>
+</footer>
+</div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const uid=()=>Math.random().toString(36).slice(2,10);
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD=d=>{const m=/^(\d{4})-(\d{2})/.exec(d||'');return m?MON[+m[2]-1]+' '+m[1]:'no date'};
+const TRUST={label:4,brand:3,retailer:2,database:1};
+const KIND={label:'Label photo',brand:'Brand site',retailer:'Shop page',database:'Database'};
+const G=(label,desc,hit,o={})=>({label,desc,hit,exact:o.exact||[],maybe:o.maybe||[],why:o.why||'',alias:o.alias||''});
+const GROUPS={
+  coconut:G('Coconut + derivatives','Coconut oil and ingredients made from it',['coconut','cocos nucifera','kokos','coco-','coco ','cocoyl','cocamid','cocoate','cocoglyceride','cocamine'],{exact:['coco'],
+    maybe:['caprylic/capric triglyceride','caprylic capric triglyceride','lauric acid','glyceryl laurate','myristic acid','lauryl glucoside','decyl glucoside','sodium lauryl sulfate','sodium laureth sulfate'],why:'often made from coconut',alias:'kokos cocos'}),
+  dairy:G('Dairy / lactose','Milk, lactose, whey, casein and more',['milk','melk','lactose','lactis','whey','casein','lactalbumin','lactoglobulin','butterfat','buttermilk','karnemelk','roomboter','slagroom','yoghurt','yogurt','cheese','kaas','lactitol','e966'],{exact:['lac','wei','room','boter','cream','butter','butyrum','lait'],alias:'zuivel lactose melk milk'}),
+  gluten:G('Gluten','Wheat, barley, rye, spelt and malt',['wheat','tarwe','triticum','gluten','barley','gerst','hordeum','rye','rogge','secale','spelt','malt','mout'],{maybe:['oat','haver','avena'],why:'sometimes contaminated with gluten',alias:'tarwe wheat coeliac'}),
+  soy:G('Soy','Soy, soya and soy lecithin',['soy','soja','glycine soja','glycine max'],{maybe:['lecithin','lecithine','e322'],why:'often made from soy',alias:'soja'}),
+  nuts:G('Tree nuts','Almond, hazelnut, walnut, cashew and more',['almond','amandel','prunus amygdalus dulcis','hazelnut','hazelnoot','corylus','walnut','walnoot','juglans','cashew','anacardium','pistachio','pistacia','macadamia','pecan','carya illinoinensis','brazil nut','bertholletia','paranoot'],{maybe:['argania spinosa','argan','butyrospermum','shea'],why:'from a nut; some people with nut allergies react',alias:'noten nut'}),
+  peanut:G('Peanut','Peanut and arachis oil',['peanut','pinda','arachis'],{alias:'pinda'}),
+  egg:G('Egg','Egg, albumen, lysozyme',['egg ','eggs','eieren','eigeel','eiwit','ovum','albumen','ovalbumin','lysozyme'],{exact:['egg','ei'],alias:'ei'}),
+  sesame:G('Sesame','Sesame seeds and oil',['sesame','sesam','sesamum indicum']),
+  sulphites:G('Sulphites','Sulphur dioxide and E220–E228',['sulphite','sulfite','sulfiet','sulphur dioxide','sulfur dioxide','zwaveldioxide','e220','e221','e222','e223','e224','e225','e226','e227','e228'],{alias:'sulfites sulfieten'}),
+  fragrance:G('Fragrance','Parfum and the common fragrance allergens',['parfum','fragrance','perfume','aroma'],{maybe:['limonene','linalool','citral','geraniol','citronellol','eugenol','coumarin','benzyl alcohol','hexyl cinnamal','farnesol','benzyl benzoate','benzyl salicylate','cinnamal','hydroxycitronellal'],why:'a common fragrance allergen',alias:'parfum geur perfume'}),
+  mi:G('Isothiazolinones (MI/MCI)','Methylisothiazolinone and related preservatives',['methylisothiazolinone','methylchloroisothiazolinone','isothiazolinone'],{alias:'mi mci preservative'}),
+  formaldehyde:G('Formaldehyde releasers','DMDM hydantoin, quaternium-15 and others',['formaldehyde','dmdm hydantoin','imidazolidinyl urea','diazolidinyl urea','quaternium-15','bronopol','2-bromo-2-nitropropane-1,3-diol','sodium hydroxymethylglycinate'],{alias:'preservative'}),
+  parabens:G('Parabens','Methylparaben, propylparaben and others',['paraben']),
+  sulfates:G('Sulfates (SLS/SLES)','Sodium lauryl and laureth sulfate',['sodium lauryl sulfate','sodium laureth sulfate','ammonium lauryl sulfate','ammonium laureth sulfate'],{exact:['sls','sles'],alias:'sls sles'}),
+  lanolin:G('Lanolin','Wool wax and lanolin alcohol',['lanolin','adeps lanae','wool alcohol','wool wax']),
+  palm:G('Palm oil','Palm oil and palm kernel oil',['palm oil','palm kernel','elaeis guineensis','palmolie','palmpitolie'])
+};
+const SINGLES=[['E471','Mono- and diglycerides of fatty acids',['mono- and diglycerides','mono- en diglyceriden']],['E322','Lecithin',['lecithin','lecithine']],['E621','MSG (monosodium glutamate)',['monosodium glutamate','mononatriumglutamaat','msg']],
+ ['E211','Sodium benzoate',['sodium benzoate','natriumbenzoaat']],['E102','Tartrazine',['tartrazine']],['E110','Sunset yellow',['sunset yellow']],['E129','Allura red',['allura red']],['E120','Carmine',['carmine','karmijn','cochineal','ci 75470']],
+ ['E160b','Annatto',['annatto','bixin','norbixin']],['E407','Carrageenan',['carrageenan']],['E412','Guar gum',['guar gum']],['E415','Xanthan gum',['xanthan gum']],['E951','Aspartame',['aspartame']],['E950','Acesulfame K',['acesulfame']],['E171','Titanium dioxide',['titanium dioxide','ci 77891']],
+ ['Limonene','Fragrance allergen (citrus)',[]],['Linalool','Fragrance allergen (lavender)',[]],['Cocamidopropyl betaine','Mild cleanser from coconut',[]],['Propylene glycol','Humectant and solvent',[]],['Phenoxyethanol','Preservative',[]],
+ ['Benzyl alcohol','Preservative and fragrance',[]],['Alcohol denat.','Denatured alcohol',['alcohol denat']],['PEG','Polyethylene glycols',['peg-']],['Retinol','Vitamin A',['retinyl']],['Salicylic acid','BHA exfoliant',[]],
+ ['Niacinamide','Vitamin B3',[]],['Tea tree oil','Melaleuca alternifolia',['melaleuca alternifolia']],['Aloe vera','Aloe barbadensis',['aloe barbadensis']],['Beeswax','Cera alba',['cera alba']],['Chamomile','Chamomilla recutita / arnica family',['chamomilla','bisabolol']]];
+const catalog=()=>[...Object.entries(GROUPS).map(([k,g])=>({kind:'group',key:k,label:g.label,desc:g.desc,hay:norm(g.label+' '+g.desc+' '+g.alias+' '+g.hit.join(' '))})),
+  ...SINGLES.map(([t,d,alts])=>({kind:'term',term:t,desc:d,alts,label:t,hay:norm(t+' '+d+' '+alts.join(' '))}))];
+let CAT=null;
+const KEY='safeshelf-v1';
+
+let S={allergens:[],products:[],sel:null};
+try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;}}catch(e){}
+const ui={upd:{},allBusy:false,allMsg:'',pf:{brand:'',name:'',ean:'',cat:'cosmetic'},pick:null,fq:'',found:[],fmsg:'',finding:false,view:'product',q:'',searching:false,quick:null,bk:'',bkmsg:'',filter:'all',adding:false,busy:'',msg:'',alts:null,draft:{kind:'retailer',where:'',date:today(),url:'',raw:''}};
+let col=null,sample=null,imgOK=false;
+
+/* ---------- parsing and matching ---------- */
+function norm(s){return String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'')
+  .replace(/\be[\s-]?(\d{3,4}[a-z]?)\b/g,'e$1').replace(/\d+(?:[.,]\d+)?\s*%/g,'').replace(/[*†°]+/g,'')
+  .replace(/^\s*(\+\/-|±|may contain:?|kan sporen bevatten van:?|bevat:?)\s*/,'').replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ')
+  .replace(/^[\s.:,-]+|[\s.:,-]+$/g,'').trim()}
+const CANON={'water':'aqua','eau':'aqua','aqua/water':'aqua','water/aqua':'aqua','aqua/water/eau':'aqua','fragrance':'parfum','perfume':'parfum','parfum/fragrance':'parfum','fragrance/parfum':'parfum'};
+function parseList(raw){
+  let t=String(raw||'').replace(/\r/g,' ').replace(/^\s*(ingredients|ingredienten|ingrediënten|inci|composition|samenstelling)\s*[:：]/i,'');
+  t=t.replace(/[•·|\n\[\]]/g,',');
+  const out=[],seen=new Set();let depth=0,cur='';
+  const push=s=>{const full=norm(s);if(!full)return;let name=norm(full.replace(/\([^)]*\)?/g,' '));name=CANON[name]||name;
+    if(!name||seen.has(name))return;seen.add(name);
+    const inner=[...full.matchAll(/\(([^)]*)\)?/g)].flatMap(m=>(m[1]||'').split(',')).map(x=>norm(x)).filter(Boolean);
+    out.push({full,name,parts:[name,...inner]})};
+  for(const ch of t){if(ch==='(')depth++;if(ch===')')depth=Math.max(0,depth-1);
+    if((ch===','||ch===';')&&depth===0){push(cur);cur=''}else cur+=ch}
+  push(cur);return out}
+function allergenLabel(a){return a.type==='group'?(GROUPS[a.key]?.label||a.key):a.term}
+function matchItem(it){
+  let maybe=null;
+  for(const a of S.allergens){
+    if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
+      if(g.hit.some(h=>it.full.includes(h))||g.exact.some(e=>it.parts.includes(e)))return{level:'hit',label:g.label};
+      if(!maybe&&g.maybe.some(m=>it.full.includes(m)))maybe={level:'maybe',label:g.label,why:g.why};
+    }else{if([a.term,...(a.alts||[])].some(x=>{const t=norm(x);return t&&it.full.includes(t)}))return{level:'hit',label:a.term}}}
+  return maybe}
+
+function analyze(p){
+  const now=Date.now();
+  const src=(p.sources||[]).map(s=>{const items=parseList(s.raw);const ageM=(now-(Date.parse(s.date)||now))/2.63e9;
+    const w=(TRUST[s.kind]||1)*(ageM<6?1:ageM<18?0.6:0.3);const hits=new Map();
+    items.forEach(it=>{const m=matchItem(it);if(m)hits.set(it.name,m)});
+    return{...s,items,ageM,w,hits,set:new Set(items.map(i=>i.name))}}).filter(s=>s.items.length);
+  if(!src.length)return{status:'empty',src,tag:'Not checked yet',head:'No ingredient list yet',why:['Add a list from a shop page, the brand site or a photo of the label.'],short:'No ingredient list yet'};
+  const best=[...src].sort((a,b)=>b.w-a.w||String(b.date).localeCompare(String(a.date)))[0];
+  src.forEach(s=>{s.best=s===best;s.added=[...s.set].filter(n=>!best.set.has(n));s.removed=[...best.set].filter(n=>!s.set.has(n));s.differs=!s.best&&(s.added.length+s.removed.length)>0});
+  const nm=s=>`${s.where||KIND[s.kind]||'Source'}, ${fmtD(s.date)}`;
+  const why=[];const hard=new Map(),soft=new Map(),oldOnly=new Map();
+  src.forEach(s=>s.hits.forEach((m,n)=>{const recent=s.ageM<18||s.best;
+    if(m.level==='hit')(recent?hard:oldOnly).set(n,(recent?hard:oldOnly).get(n)||[]).get(n).push(s);
+    else (soft.get(n)||soft.set(n,[]).get(n)).push(s)}));
+  hard.forEach((ss,n)=>why.push(`${cap(n)} is listed by ${ss.map(nm).join(' and ')}.`));
+  const diffs=src.filter(s=>s.differs);
+  diffs.forEach(s=>{const parts=[];if(s.added.length)parts.push('also lists '+s.added.join(', '));if(s.removed.length)parts.push('doesn\'t list '+s.removed.join(', '));
+    why.push(`${nm(s)} ${parts.join(' and ')}${s.date<best.date?' (probably the old formula)':''}.`)});
+  soft.forEach((ss,n)=>{const m=ss[0].hits.get(n);why.push(`${cap(n)} is ${m.why||'possibly related to '+m.label}. Worth checking with the brand.`)});
+  oldOnly.forEach((ss,n)=>why.push(`Only an older source lists ${n} (${ss.map(nm).join(', ')}).`));
+  if(best.ageM>12)why.push(`The newest trustworthy source is from ${fmtD(best.date)}. Add a fresh one.`);
+  if(src.length===1)why.push('Only one source so far. A second one would confirm it.');
+  if(!S.allergens.length)return{status:'empty',src,best,tag:'Avoid list is empty',head:'Add what you avoid to check this',why:['Search for your allergies at the top of the page.',...why.filter(w=>!/one source/.test(w))],short:'Avoid list is empty'};
+  const names=[...hard.keys()];
+  if(names.length){const k=src.filter(s=>[...s.hits.values()].some(m=>m.level==='hit')).length;
+    return{status:'bad',src,best,tag:`Avoid · ${k} of ${src.length} source${src.length>1?'s':''}`,head:'Contains '+names.join(', '),why,short:'Contains '+names.slice(0,2).join(', ')}}
+  if(diffs.length||soft.size||oldOnly.size||best.ageM>12){
+    const head=diffs.length?'Sources disagree, check the label':soft.size?'Possibly related: '+[...soft.keys()].join(', '):oldOnly.size?'Flagged in an old source only':'Information is getting old';
+    return{status:'check',src,best,tag:'Needs a look',head,why,short:head}}
+  return{status:'ok',src,best,tag:`Looks fine · ${src.length} source${src.length>1?'s':''} agree${src.length>1?'':'s'}`,head:'Nothing from your list',why:why.length?why:['All sources agree and none lists anything on your avoid list.'],short:'Nothing from your list'}}
+
+/* ---------- rendering ---------- */
+const products=()=>S.products;
+const newQuick=()=>({id:'quick',quick:true,name:'Quick check',brand:'',cat:'cosmetic',ean:'',sources:[]});
+const cur=()=>ui.view==='quick'?ui.quick:products().find(x=>x.id===S.sel);
+const RANK={bad:0,check:1,empty:2,ok:3};
+const FILTERS={all:'All products',attn:'Needs a look',bad:'Avoid',ok:'Looks fine','cat:cosmetic':'Skin / hair / beauty','cat:food':'Food'};
+const passes=(f,p,a)=>f==='all'||(f==='attn'&&(a.status==='check'||a.status==='empty'))||(f==='bad'&&a.status==='bad')||(f==='ok'&&a.status==='ok')||(f==='cat:cosmetic'&&p.cat!=='food')||(f==='cat:food'&&p.cat==='food');
+const ICONS={plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+ scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',
+ list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',alert:'<path d="M12 3.5l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+ x:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
+ drop:'<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>',basket:'<path d="M4 9h16l-2 10H6z"/><path d="M9 9l3-5 3 5"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',
+ refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const SECT={};
+function renderSide(){
+  const ps=products();const A=ps.map(p=>({p,a:analyze(p)}));const cnt=f=>A.filter(r=>passes(f,r.p,r.a)).length;
+  const isF=f=>ui.view==='product'&&ui.filter===f;
+  const nav=(act,icon,label,n,cls,current)=>`<button class="nav" data-act="${act}" ${current?'aria-current="true"':''}>${ic(icon)}<span>${esc(label)}</span>${n!=null?`<b class="n ${cls||''}">${n}</b>`:''}</button>`;
+  const sec=(k,title,body)=>`<details data-sec="${k}" ${SECT[k]===false?'':'open'}><summary>${esc(title)}</summary>${body}</details>`;
+  const nb=cnt('bad'),na=cnt('attn');
+  const recent=[...ps].map(p=>({p,d:(p.sources||[]).reduce((m,s)=>s.date>m?s.date:m,'')})).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5);
+  $('#side').innerHTML=`<div class="brand">${ic('shield')}Safe Shelf</div>
+   ${nav('addp','plus','Add product')}${nav('search','search','Search',null,'',ui.searching)}${nav('quick','scan','Quick check',null,'',ui.view==='quick')}
+   ${sec('w','Watchlist',nav('f:all','list','All products',cnt('all'),'',isF('all'))+nav('f:bad','x','Avoid',nb,nb?'r':'',isF('bad'))+nav('f:attn','alert','Needs a look',na,na?'a':'',isF('attn'))+nav('f:ok','check','Looks fine',cnt('ok'),'',isF('ok')))}
+   ${sec('c','Categories',nav('f:cat:cosmetic','drop','Skin / hair / beauty',cnt('cat:cosmetic'),'',isF('cat:cosmetic'))+nav('f:cat:food','basket','Food',cnt('cat:food'),'',isF('cat:food')))}
+   ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('avoid','shield','Avoid list',S.allergens.length)+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
+   ${sec('r','Recent',recent.map(({p})=>{const a=A.find(r=>r.p===p).a;return`<button class="nav" data-act="sel:${esc(p.id)}" ${ui.view==='product'&&S.sel===p.id?'aria-current="true"':''}><i class="rdot s-${a.status}"></i><span>${esc(p.name)}</span></button>`}).join(''))}
+   <div class="foot"><i></i><span id="sync">${esc(syncText)}</span></div>`}
+function renderAllergens(){
+  $('#al').innerHTML=S.allergens.map(a=>`<span class="chip">${esc(allergenLabel(a))}<button data-act="rma:${esc(a.id)}" aria-label="Remove ${esc(allergenLabel(a))}">×</button></span>`).join('')||'<span class="note" style="margin:0">Nothing on your list yet. Search above for what you react to.</span>'}
+const sug={items:[],i:0};
+function suggest(){const inp=$('#at');const q=norm(inp.value);CAT=CAT||catalog();
+  const have=a=>S.allergens.some(x=>a.kind==='group'?x.key===a.key:x.type==='term'&&norm(x.term)===norm(a.term));
+  let items=CAT.filter(a=>!have(a));
+  if(q){const ws=q.split(' ');items=items.filter(a=>ws.every(w=>a.hay.includes(w))).sort((x,y)=>(norm(y.label).startsWith(q)-norm(x.label).startsWith(q))||(y.kind==='group')-(x.kind==='group')).slice(0,8);
+    if(!S.allergens.some(x=>x.type==='term'&&norm(x.term)===q)&&!items.some(a=>norm(a.label)===q))items.push({kind:'custom',term:inp.value.trim(),label:'Add “'+inp.value.trim()+'”',desc:'Flag any ingredient containing this text'})}
+  else items=items.filter(a=>a.kind==='group');
+  sug.items=items;sug.i=0;const ul=$('#sug');
+  ul.innerHTML=(q?'':'<span class="hd">Common groups (they know the Latin, English and Dutch names)</span>')+items.map((a,i)=>`<li role="option" id="sg${i}" data-i="${i}" aria-selected="${i===0}"><b>${esc(a.label)}</b><small>${esc(a.desc)}</small><em>${a.kind==='group'?'Group':a.kind==='custom'?'Custom':'Ingredient'}</em></li>`).join('');
+  ul.hidden=!items.length;inp.setAttribute('aria-expanded',String(!ul.hidden));if(items.length)inp.setAttribute('aria-activedescendant','sg0')}
+function pick(i){const a=sug.items[i];if(!a)return;
+  if(a.kind==='group')S.allergens.push({id:uid(),type:'group',key:a.key});
+  else S.allergens.push({id:uid(),type:'term',term:a.term,alts:a.alts||[]});
+  $('#at').value='';closeSug();touch('settings');render();$('#at').focus()}
+function closeSug(){const ul=$('#sug');ul.hidden=true;$('#at').setAttribute('aria-expanded','false')}
+function moveSug(d){if(!sug.items.length)return;sug.i=(sug.i+d+sug.items.length)%sug.items.length;
+  document.querySelectorAll('#sug li').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.i===sug.i)));
+  const li=$('#sg'+sug.i);if(li){li.scrollIntoView({block:'nearest'});$('#at').setAttribute('aria-activedescendant',li.id)}}
+function renderList(){
+  const ps=products();const q=norm(ui.q||'');const rows=ps.map(p=>({p,a:analyze(p)})).filter(r=>passes(ui.filter,r.p,r.a)&&(!q||norm(r.p.name+' '+(r.p.brand||'')+' '+(r.p.ean||'')).includes(q))).sort((x,y)=>RANK[x.a.status]-RANK[y.a.status]);
+  if(!ps.some(p=>p.id===S.sel))S.sel=ps[0]?.id;
+  setTimeout(()=>wireImgs($('#list')),0);
+  $('#ltitle').textContent=FILTERS[ui.filter]||'Watchlist';
+  if(ui.searching&&!$('#sq'))$('#sbox').innerHTML=`<input id="sq" class="search" type="search" placeholder="Search by name, brand or barcode" aria-label="Search products" value="${esc(ui.q)}">`;
+  if(!ui.searching)$('#sbox').innerHTML='';
+  $('#list').innerHTML=rows.map(({p,a})=>`<li><button class="pi" data-act="sel:${esc(p.id)}" aria-current="${p.id===S.sel}">${thumb(p,44)}<span><b>${esc(p.name)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${esc(a.short)}</small></span><span class="dot s-${a.status}"></span></button></li>`).join('')||`<li class="note">${ui.q?'No products match that search.':ps.length?'Nothing here right now.':'No products yet. Tap “+ Add product” to find your first one.'}</li>`;
+  $('#addp').innerHTML=ui.adding?`<form class="card" id="fp" style="margin:12px 0;display:grid;gap:10px">
+    <label class="ac">Brand<input id="pb" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Start typing, e.g. Andrélon" value="${esc(ui.pf.brand)}"></label>
+    <label class="ac">Product name<input id="pn" required autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="${ui.pf.brand?'Products from '+esc(ui.pf.brand):'Pick a brand first, or type any name'}" value="${esc(ui.pf.name)}"></label>
+    <div class="grid2"><label>Barcode (EAN)<input id="pe" inputmode="numeric" value="${esc(ui.pf.ean)}"></label><label>Type<select id="pc"><option value="cosmetic">Skin / hair / beauty</option><option value="food" ${ui.pf.cat==='food'?'selected':''}>Food</option></select></label></div>
+    <p class="note" style="margin:0">Suggestions come from a built-in list of Dutch brands and your own products${online===false?'':', plus the open product databases where they can be reached'}. You can always type your own.</p>
+    <div class="row" style="margin:0"><button class="btn" type="submit">Add to watchlist</button><button class="btn quiet" type="button" data-act="addp">Cancel</button></div></form>
+    <div class="card" style="margin:0 0 12px;display:grid;gap:10px"><p class="note" style="margin:0">Or find it by barcode or name in the open product databases</p>
+    <form id="ff" class="row" style="margin:0"><input id="pf" type="search" placeholder="Barcode or product name" aria-label="Find product by name or barcode" value="${esc(ui.fq)}" style="flex:1 1 180px"><button class="btn" type="submit" ${ui.finding?'disabled':''}>${ui.finding?'Searching…':'Find'}</button></form>
+    ${ui.fmsg?`<p class="note" style="margin:0">${esc(ui.fmsg)}</p>`:''}
+    ${ui.found.length?`<div class="srcs">${ui.found.map((x,i)=>`<div class="card src" style="background:var(--bg)">${thumb({img:x.img,cat:x.cat},56)}<div style="flex:1 1 140px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${esc(x.src)}${x.code?' · '+esc(x.code):''}<br>${x.ing?'Ingredient list from '+esc(fmtD(x.date)):'No ingredient list in the database yet'}</p></div><button class="btn quiet" data-act="usef:${i}">Add this</button></div>`).join('')}</div>`:''}
+    </div>`:'';
+  if(ui.adding){setupForm();wireImgs($('#addp'))}}
+function renderDetail(){
+  const el=$('#detail');
+  if(ui.view==='help'){el.innerHTML=`<div class="help"><h2>How it works</h2>
+    <ol><li><b>Avoid list.</b> Search for what you react to at the top. Groups such as Coconut, Dairy or Gluten know the Latin, English and Dutch names (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum and more). Anything not in the suggestions can be added as your own ingredient.</li>
+    <li><b>Watchlist.</b> Add each product you buy regularly.</li>
+    <li><b>Sources.</b> For each product, paste the ingredient list from a shop page or the brand's site, or upload a photo of the label. More sources make the check stronger.</li>
+    <li><b>Verdict.</b> Red means a recent source lists something you avoid, even if other sources don't. Amber means sources disagree, the information is old, or an ingredient is often coconut-derived. Green means all sources agree and nothing is flagged.</li>
+    <li><b>Updates.</b> Products with a barcode are checked against the open databases when you open them (at most once a week), or use “Check for updates” and “Check all for updates”. A changed ingredient list is added as a new dated source, so you see exactly what changed. This needs the self-hosted version.</li>
+    <li><b>Quick check.</b> In the shop, snap or paste a label to check it on the spot without saving it.</li></ol>
+    <p class="note">Your own label photo counts most, then the brand's site, then shop pages, then databases. Newer sources count more than old ones. The packaging in your hand is always the final word.</p></div>`;return}
+  if(ui.view==='backup'){el.innerHTML=`<h2>Backup and restore</h2><p class="note">Everything saves automatically. A backup is handy before big changes or for moving to another account.</p>
+    <div class="row"><button class="btn quiet" data-act="copy">Copy my data</button><button class="btn quiet" data-act="restore">Restore from the box below</button><span class="note" style="margin:0">${esc(ui.bkmsg)}</span></div>
+    <textarea id="bk" style="margin-top:12px" aria-label="Paste backup data here" placeholder="Paste backup data here to restore">${esc(ui.bk)}</textarea>`;return}
+  const p=cur();
+  if(!p){el.innerHTML=`<div class="vd s-empty"><div class="tag">Getting started</div><h2>Add your first product</h2><ul>
+    <li>Search for your allergies at the top of the page.</li><li>Add a product you buy often: search by name or barcode, or type it in.</li><li>Add ingredient lists from shop pages, the brand site or a label photo.</li></ul>
+    <div class="row"><button class="btn" data-act="addp">+ Add product</button><button class="btn ghost" data-act="quick">Quick check a label</button></div></div>`;return}
+  const a=analyze(p);const d=ui.draft;
+  let mx='';
+  if(a.src.length){const order=[];a.best.items.forEach(i=>order.push(i.name));a.src.forEach(s=>s.items.forEach(i=>{if(!order.includes(i.name))order.push(i.name)}));
+    mx=`<h3>Sources compared</h3><div class="scroll"><table class="mx"><thead><tr><th>Ingredient</th>${a.src.map(s=>`<th><span>${esc(KIND[s.kind]||'Source')}</span>${esc(s.where||'')}<i>${esc(fmtD(s.date))}</i>${s.best?'<em>main source</em>':''}</th>`).join('')}</tr></thead><tbody>${
+      order.map(n=>{const hs=a.src.map(s=>s.hits.get(n)).filter(Boolean);const lv=hs.some(m=>m.level==='hit')?'hr':hs.length?'mr':'';const diff=a.src.some(s=>!s.set.has(n));
+        return`<tr class="${lv} ${diff?'diff':''}"><td>${esc(cap(n))}</td>${a.src.map(s=>{if(!s.set.has(n))return'<td aria-label="not listed">–</td>';const m=s.hits.get(n);return`<td class="${m?(m.level==='hit'?'h':'m'):''}" aria-label="listed">●</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+      <p class="note">● listed · – not listed · red: on your list · amber: possibly related · shaded rows: the sources disagree</p>`}
+  const opts=Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${d.kind===k?'selected':''}>${v}</option>`).join('');
+  if(p.quick&&!p.sources.length){a.tag='Quick check';a.head='Check a product right now';a.why=['Paste an ingredient list or upload a label photo below. Nothing is saved unless you choose to.']}
+  el.innerHTML=p.quick?`<p class="note" style="margin:0">Not saved</p><h2>Quick check</h2><p style="margin:4px 0 0;color:var(--mut)">Check a label in the shop without adding it to the watchlist.</p>`+rest():`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(p.cat==='food'?'Food':'Skin / hair / beauty')}${p.ean?' · EAN '+esc(p.ean):''}</p>
+    <h2>${esc(p.name)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
+    <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}
+      <label>${p.photo?'Change your photo':'Add your own photo'}<input type="file" id="pphoto" accept="image/*" hidden></label>${p.photo?'<button data-act="rmphoto">Remove your photo</button>':''}
+      ${p.ean?`<button data-act="upd" ${ui.upd[p.id]==='busy'?'disabled':''}>${ui.upd[p.id]==='busy'?'Checking…':'Check for updates'}</button>`:''}</div>
+    <p class="note" style="margin:4px 0 0">${esc(updLine(p))}</p>
+    ${p.ean?'':`<form id="fean" class="row" style="margin:6px 0 0"><input id="pean" inputmode="numeric" placeholder="Barcode number from the pack" aria-label="Barcode" style="flex:1 1 180px"><button class="btn quiet" type="submit">Add barcode</button></form>`}
+    </div></div>${p.notFound&&p.ean?addCard(p):''}`+rest();
+  function rest(){return`
+    <div class="vd s-${a.status}"><div class="tag">${esc(a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
+    ${mx}
+    <h3>Sources</h3><div class="srcs">${(p.sources||[]).map(s=>`<div class="card src"><details><summary>${esc(KIND[s.kind]||'Source')}${s.where?' · '+esc(s.where):''} · ${esc(fmtD(s.date))}</summary><p>${esc(s.raw)}</p>${/^https:\/\//.test(s.url||'')?`<p><a href="${esc(s.url)}" target="_blank" rel="noopener">Open page</a></p>`:''}</details>${p.example?'':`<button class="btn quiet" data-act="rms:${esc(s.id)}">Remove</button>`}</div>`).join('')||`<p class="note">${p.quick?'Nothing checked yet.':'No sources yet.'}</p>`}</div>
+    ${p.example?'<p class="note">This is an example. Add one of your own products to start checking for real.</p>':`
+    <h3>Add a source</h3><div class="card" style="display:grid;gap:10px">
+      <div class="grid2"><label>Where from<select id="sk">${opts}</select></label><label>Name<input id="sw" value="${esc(d.where)}" placeholder="e.g. Kruidvat"></label><label>Date seen<input id="sd" type="date" value="${esc(d.date)}"></label></div>
+      <label>Link (optional)<input id="su" value="${esc(d.url)}" placeholder="https://"></label>
+      <label>Ingredient list<textarea id="sr" placeholder="Paste the ingredient list, or a whole messy page and tap 'Pick out the list'">${esc(d.raw)}</textarea></label>
+      <div class="row" style="margin:0"><button class="btn" data-act="adds">Add this list</button>
+        ${sample?`<button class="btn ghost" data-act="tidy" ${ui.busy?'disabled':''}>Pick out the list with Claude</button>`:''}
+        ${sample&&imgOK?`<label class="btn ghost" style="display:inline-flex;align-items:center;color:var(--brand)">Read a label photo<input type="file" id="sp" accept="image/*" hidden></label>`:''}
+        <span class="note" style="margin:0">${esc(ui.busy||ui.msg)}</span></div>
+    </div>
+    ${p.quick&&p.sources.length?`<div class="row"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Start over</button></div>`:''}
+    <div class="row">${sample?`<button class="btn ghost" data-act="alt" ${ui.busy?'disabled':''}>Suggest alternatives</button>`:''}${p.quick?'':'<button class="btn quiet" data-act="rmp">Remove product</button>'}</div>
+    ${ui.alts?`<div class="alts">${ui.alts.length?ui.alts.map((x,i)=>`<div class="card src"><div><b>${esc(x.name)}</b> · ${esc(x.brand)}<p>${esc(x.why)}</p></div><button class="btn quiet" data-act="watch:${i}">Watch and check</button></div>`).join(''):'<p class="note">No suggestions came back.</p>'}<p class="note">Ideas from Claude's general knowledge, which can be out of date. Add one to the watchlist and paste its current ingredient list to check it.</p></div>`:''}`}`}
+}
+function render(){renderAllergens();renderList();renderDetail();renderSide();wireImgs($('#detail'))}
+
+/* ---------- storage ---------- */
+let syncText='Saved on this device.';
+const sync=t=>{syncText=t;const e=$('#sync');if(e)e.textContent=t};
+const dirty=new Set();let flushing=false;
+function touch(...keys){try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products}))}catch(e){}
+  if(!col)return;keys.forEach(k=>dirty.add(k));flush()}
+async function flush(){if(flushing)return;flushing=true;let fails=0;
+  while(dirty.size&&col){const k=dirty.values().next().value;dirty.delete(k);
+    try{if(k==='settings')await col.doc('settings').set({allergens:S.allergens});
+      else{const p=S.products.find(x=>x.id===k);if(p)await col.doc('p-'+k).set({p:JSON.parse(JSON.stringify(p))});else await col.doc('p-'+k).delete()}
+      sync('Saved to your Claude account.')}
+    catch(e){if(e&&e.code==='invalid_argument'){col=null;sync('Saved on this device only: this link is view-only for you.')}
+      else if(++fails<3){dirty.add(k);sync('Saved on this device, retrying account sync…');await new Promise(r=>setTimeout(r,2000+Math.random()*2000))}
+      else{sync('Saved on this device. Account sync is unavailable right now.');break}}}
+  flushing=false}
+
+/* ---------- Claude helpers ---------- */
+const EXTRACT='Return JSON {"ingredients": string, "found": boolean}. "ingredients" is the full ingredient list (INCI or food) copied exactly as written, comma-separated, in the original order, including any "may contain" part. Never add, drop, translate or correct ingredients. If there is no ingredient list, return {"ingredients":"","found":false}.';
+async function runClaude(label,fn){ui.busy=label;ui.msg='';renderDetail();
+  try{await fn()}catch(e){ui.msg=e&&e.code==='rate_limited'?'Claude is busy, try again in a minute.':e&&e.code==='not_granted'?'Claude isn\'t available here.':'That didn\'t work. You can paste the list yourself.';if(e&&e.code==='not_granted')sample=null}
+  ui.busy='';renderDetail()}
+function readDraft(){const g=id=>{const e=$(id);return e?e.value:''};if(!$('#sk'))return;ui.draft={kind:g('#sk'),where:g('#sw'),date:g('#sd')||today(),url:g('#su'),raw:g('#sr')}}
+
+/* ---------- product pictures ---------- */
+const safeImg=u=>/^https:\/\/[^\s"'<>]+$/.test(String(u||''))?String(u):'';
+const pageUrl=x=>x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'';
+const picOf=p=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo||'')?p.photo:safeImg(p.img);
+const thumb=(p,size)=>{const src=picOf(p);return`<span class="th" style="--s:${size}px">${src?`<img src="${esc(src)}" alt="" loading="lazy" data-fb>`:''}${ic(p.cat==='food'?'basket':'drop')}</span>`};
+function wireImgs(root){root.querySelectorAll('img[data-fb]').forEach(im=>{const ok=()=>im.parentNode&&im.parentNode.classList.add('has');if(im.complete&&im.naturalWidth)ok();else{im.addEventListener('load',ok,{once:true});im.addEventListener('error',()=>{im.parentNode&&im.parentNode.classList.add('broken');im.remove()},{once:true})}})}
+function shrink(file,max=360){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.8))};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('image'))};im.src=url})}
+
+/* ---------- update checks ---------- */
+const fmtDay=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');return m?(+m[3])+' '+MON[+m[2]-1]+' '+m[1]:''};
+function updLine(p){const u=ui.upd[p.id];
+  if(u&&u!=='busy')return u;
+  if(!p.ean)return'Add the barcode to let Safe Shelf check the open databases for updates.';
+  return p.checked?'Last checked for updates on '+fmtDay(p.checked)+'.':'Not checked for updates yet.'}
+const addUrl=p=>(p.cat==='food'?'https://world.openfoodfacts.org':'https://world.openbeautyfacts.org')+'/cgi/product.pl?type=search_or_add&action=process&code='+encodeURIComponent(p.ean);
+const addCard=p=>`<div class="card" style="margin-top:14px"><b>Not in the open databases yet</b><p class="note" style="margin:4px 0 8px">Adding it means it can be found and checked for updates next time, by you and everyone else. The easiest way is their free phone app: scan the barcode and take photos of the front and the ingredient list. Or use the website:</p>
+  <a class="btn ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(addUrl(p))}" target="_blank" rel="noopener">Add it to ${p.cat==='food'?'Open Food Facts':'Open Beauty Facts'}</a></div>`;
+async function lookupEan(ean,cat){
+  const hosts=[['https://world.openbeautyfacts.org','cosmetic','Open Beauty Facts'],['https://world.openfoodfacts.org','food','Open Food Facts']].sort((a,b)=>(b[1]===cat)-(a[1]===cat));
+  const res=await Promise.allSettled(hosts.map(([h,c,src])=>offGet(`${h}/api/v2/product/${encodeURIComponent(ean)}.json?fields=${OFF_FIELDS}`,c,src).catch(e=>{if(String(e.message).includes('404'))return[];throw e})));
+  if(res.every(r=>r.status==='rejected')){online=false;throw new Error('unreachable')}
+  online=true;return res.flatMap(r=>r.status==='fulfilled'?r.value:[]).map(x=>({...x,code:x.code||ean}))}
+async function refresh(p,quiet){
+  if(!p||!p.ean||p.quick)return'skip';
+  ui.upd[p.id]='busy';if(!quiet)renderDetail();
+  let msg,changed=false;
+  try{const found=await lookupEan(p.ean,p.cat);const x=found.find(f=>f.ing)||found[0];
+    p.checked=today();
+    if(!x){p.notFound=true;msg='Not found in the open databases. You can add it there, see below.'}
+    else{p.notFound=false;if(!p.img&&x.img)p.img=x.img;if(!p.page)p.page=pageUrl(x);
+      if(!x.ing)msg='Found in '+x.src+', but there is no ingredient list there yet.';
+      else{const prev=[...(p.sources||[])].filter(s=>s.kind==='database'&&s.where===x.src).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+        const same=prev&&(()=>{const A=parseList(prev.raw).map(i=>i.name).join('|'),B=parseList(x.ing).map(i=>i.name).join('|');return A===B})();
+        if(same)msg='Checked today: '+x.src+' shows the same ingredients as before.';
+        else{p.sources=p.sources||[];p.sources.push({id:uid(),kind:'database',where:x.src,date:x.date||today(),url:pageUrl(x),raw:x.ing,fetched:today()});changed=true;
+          msg=prev?'New ingredient list found in '+x.src+' (updated '+fmtD(x.date)+'). Compare the sources below.':'Ingredient list added from '+x.src+'.'}}}
+    touch(p.id)}
+  catch(e){msg=online===false?'Can\'t reach the open databases from here. This works in the self-hosted version.':'The update check failed. Try again later.'}
+  ui.upd[p.id]=msg;render();return changed?'changed':'done'}
+const autoTried=new Set();
+function autoRefresh(p){if(!p||p.quick||!p.ean||online===false||autoTried.has(p.id))return;
+  const age=p.checked?(Date.now()-Date.parse(p.checked))/864e5:999;if(age<7)return;autoTried.add(p.id);refresh(p,true)}
+async function refreshAll(){if(ui.allBusy)return;const list=S.products.filter(p=>p.ean);ui.allBusy=true;let n=0,c=0;
+  for(const p of list){n++;ui.allMsg='Checking '+n+' of '+list.length+'…';renderSide();const r=await refresh(p,true);if(r==='changed')c++;if(online===false)break;await new Promise(r=>setTimeout(r,400))}
+  ui.allBusy=false;ui.allMsg=online===false?'Can\'t reach the databases from here.':list.length?(c?c+' product'+(c>1?'s':'')+' changed. ':'No changes. ')+'Checked '+n+'.':'Add barcodes to products to check them.';render()}
+
+/* ---------- Dutch brand catalogue ---------- */
+const BRANDS={};
+for(const l of "Andrélon|c|Zilvershampoo;Pink Big Volume Shampoo;Pink Big Volume Conditioner;Intense Repair Shampoo;Oil & Care Shampoo;Krul Shampoo\nZwitsal|c|Baby Shampoo;Baby Badschuim;Baby Bodylotion;Baby Billendoekjes;Baby Zinkzalf;Baby Olie\nNeutral|c|Douchegel 0%;Shampoo 0%;Bodylotion 0%;Deodorant Roller 0%;Handzeep 0%;Wasmiddel Vloeibaar 0%\nNivea|c|Creme;Soft;Q10 Anti-Rimpel Dagcrème;Body Milk Rich Nourishing;Lip Care Original;Sun Protect & Moisture SPF 30;Men Sensitive Scheergel;Deo Black & White Invisible\nDove|c|Original Beauty Cream Bar;Deeply Nourishing Douchegel;Original Deodorant Spray;Intensive Repair Shampoo;Intensive Repair Conditioner;Men+Care Clean Comfort Douchegel\nCeraVe|c|Hydrating Cleanser;Foaming Cleanser;Moisturising Cream;Moisturising Lotion;PM Facial Moisturising Lotion;AM Facial Moisturising Lotion SPF 30;SA Smoothing Cleanser;Hydrating Hyaluronic Acid Serum\nLa Roche-Posay|c|Effaclar Duo+;Effaclar Gel;Cicaplast Baume B5+;Lipikar Baume AP+M;Toleriane Double Repair;Anthelios UVMune 400 SPF50+;Toleriane Hydrating Gentle Cleanser\nEucerin|c|UreaRepair Plus Lotion 10% Urea;AtopiControl Lotion;Hyaluron-Filler Dagcrème SPF 30;Sun Oil Control SPF 50+;pH5 Douchegel;Aquaphor Herstellende Zalf\nBioderma|c|Sensibio H2O;Atoderm Crème;Atoderm Huile de Douche;Sebium H2O;Photoderm SPF 50+\nAvène|c|Thermaal Bronwater Spray;Tolérance Control Crème;Cicalfate+ Herstellende Crème;XeraCalm A.D Balsem\nVichy|c|Minéral 89;Liftactiv Supreme;Dercos Anti-Roos Shampoo;Normaderm\nSanex|c|Zero% Douchegel;Dermo Sensitive Douchegel;Zero% Deodorant Roller\nGarnier|c|Micellair Reinigingswater;SkinActive Vitamine C Serum;Fructis Hair Food Banaan Masker;Fructis Hair Food Aloë Vera Masker;Ambre Solaire SPF 30\nL'Oréal Paris|c|Elvive Extraordinary Oil Shampoo;Elvive Color-Vive Shampoo;Elvive Dream Lengths Shampoo;Revitalift Laser X3 Dagcrème;Revitalift Filler Serum\nGliss|c|Total Repair Shampoo;Ultimate Repair Shampoo;Ultimate Repair Conditioner\nSchwarzkopf|c|Taft Ultimate Haarlak;got2b Glued Gel\nHead & Shoulders|c|Classic Clean Shampoo;Citrus Fresh Shampoo;Supreme Shampoo\nPantene|c|Pro-V Repair & Protect Shampoo;Pro-V Repair & Protect Conditioner;Miracles Shampoo\nThe Ordinary|c|Niacinamide 10% + Zinc 1%;Hyaluronic Acid 2% + B5;Natural Moisturizing Factors + HA;Glycolic Acid 7% Toning Solution;Squalane Cleanser;Caffeine Solution 5% + EGCG\nRituals|c|The Ritual of Sakura Foaming Shower Gel;The Ritual of Karma Shower Foam;The Ritual of Ayurveda Body Cream\nWeleda|c|Skin Food;Calendula Baby Crème;Arnica Massage Olie\nNeutrogena|c|Noorse Formule Handcrème;Noorse Formule Bodylotion\nOlaz|c|Regenerist Dagcrème;Essentials Dagcrème\nProdent|c|Coolmint Tandpasta;Soft Mint Tandpasta\nZendium|c|Classic Tandpasta;Complete Protection Tandpasta\nSensodyne|c|Repair & Protect;Fluoride Tandpasta\nElmex|c|Anti-Cariës Tandpasta;Sensitive Tandpasta\nKruidvat|c|\nEtos|c|\nTreets|c|\nBiodermal|c|\nPhysiogel|c|Daily Moisture Therapy Crème\nCetaphil|c|Gentle Skin Cleanser;Moisturising Cream\nUriage|c|Eau Thermale Water Cream;Xémose Crème\nKneipp|c|\nRadox|c|\nPalmolive|c|\nFa|c|\nRexona|c|\nAxe|c|\nBatiste|c|Droogshampoo Original\nJohn Frieda|c|\nOGX|c|\nSyoss|c|\nGuhl|c|\nByoma|c|\nPaula's Choice|c|Skin Perfecting 2% BHA Liquid Exfoliant\nTypology|c|\nMaybelline|c|\nEssence|c|\nCatrice|c|\nRimmel|c|\nNYX|c|\nMax Factor|c|\nDr. Organic|c|\nLavera|c|\nSante|c|\nUrtekram|c|\nYves Rocher|c|\nLush|c|\nKiehl's|c|\nClinique|c|\nNuxe|c|Huile Prodigieuse\nCaudalie|c|\nMoroccanoil|c|Treatment\nOlaplex|c|No.3 Hair Perfector\nKérastase|c|\nRedken|c|\nDavines|c|\nHolland & Barrett|c|\nAlpro|f|Sojadrink Original;Haverdrink;Amandeldrink Ongezoet;Plantaardig Variatie Naturel;Barista Haver\nOatly|f|Haverdrink;Haverdrink Barista;Haver Vanille Custard\nCampina|f|Halfvolle Melk;Vla Vanille;Boerenyoghurt\nArla|f|Biologische Halfvolle Melk;Lactofree Halfvolle Melk\nOptimel|f|Drinkyoghurt Aardbei;Kwark Vanille\nMelkunie|f|Breaker;Halfvolle Melk\nBecel|f|Original;Pro-Activ;Plant\nBlue Band|f|Goede Start;Roomboter Smaak\nCalvé|f|Pindakaas;Mayonaise\nHellmann's|f|Real Mayonnaise\nRemia|f|Fritessaus;Salata\nUnox|f|Rookworst;Soep in Blik Erwten\nConimex|f|Boemboe Nasi;Sambal Oelek\nVerkade|f|Café Noir;Melkchocolade\nLu|f|Bastogne;Prince Chocolade;TUC Original\nPeijnenburg|f|Ontbijtkoek Naturel;Ontbijtkoek Zero\nBolletje|f|Beschuit;Kruidnoten;Knäckebröd\nWasa|f|Volkoren Knäckebröd\nLiga|f|Milkbreak;Evergreen\nSultana|f|Fruitbiscuit\nVenco|f|Schoolkrijt;Zoute Drop\nHaribo|f|Goudbeertjes;Kersen\nTony's Chocolonely|f|Melk 32%;Puur 70%;Karamel Zeezout\nCôte d'Or|f|Melk;Puur\nMilka|f|Alpenmelk\nDroste|f|Pastilles Puur\nDe Ruijter|f|Hagelslag Puur;Hagelslag Melk;Vlokken Melk;Muisjes Roze en Wit\nHak|f|Bruine Bonen;Rode Kool met Appeltjes\nBonne Maman|f|Aardbeienjam\nLay's|f|Naturel Chips;Paprika Chips\nCroky|f|Chips Paprika\nPringles|f|Original\nNutella|f|Hazelnootpasta\nDuo Penotti|f|Hazelnootpasta Duo\nQuaker|f|Havermout;Cruesli Chocolade\nBrinta|f|Original\nKellogg's|f|Corn Flakes;Special K\nLassie|f|Toverrijst\nHonig|f|Macaroni;Spaghetti\nKnorr|f|Wereldgerechten\nMaggi|f|Aroma\nDanone|f|Activia Naturel;Danio\nValess|f|Schnitzel\nVivera|f|Plantaardige Kipstuckjes\nGarden Gourmet|f|Sensational Burger\nThe Vegetarian Butcher|f|Kipstuckjes\nMora|f|Frikandellen\nIglo|f|Vissticks\nDr. Oetker|f|Ristorante Pizza Mozzarella\nZonnatura|f|\nAH|f|\nAH Biologisch|f|\nJumbo|f|\nPlus|f|".split('\n')){const[n,c,items]=l.split('|');BRANDS[n]={cat:c==='f'?'food':'cosmetic',items:(items||'').split(';').filter(Boolean)}}
+const bkey=b=>Object.keys(BRANDS).find(k=>norm(k)===norm(b||''));
+function brandList(){const m=new Map();Object.entries(BRANDS).forEach(([k,v])=>m.set(norm(k),{label:k,cat:v.cat,n:v.items.length}));
+  S.products.forEach(p=>{if(p.brand&&!m.has(norm(p.brand)))m.set(norm(p.brand),{label:p.brand,cat:p.cat,n:0,mine:true})});return[...m.values()]}
+function nameList(brand){const out=new Map();const add=(name,o)=>{const k=norm(name);if(k&&!out.has(k))out.set(k,{name,...o})};
+  S.products.forEach(p=>{if(!brand||norm(p.brand)===norm(brand))add(p.name,{brand:p.brand,mine:true})});
+  if(brand){const k=bkey(brand);if(k)BRANDS[k].items.forEach(n=>add(n,{brand:k}));(dbCache[norm(brand)]||[]).forEach(x=>add(x.name,{brand:x.brand||brand,db:x}))}
+  else Object.entries(BRANDS).forEach(([k,v])=>v.items.forEach(n=>add(n,{brand:k})));
+  return[...out.values()]}
+function rank(list,q,get){if(!q)return list;const ws=q.split(' ');return list.filter(x=>ws.every(w=>norm(get(x)).includes(w))).sort((a,b)=>norm(get(b)).startsWith(q)-norm(get(a)).startsWith(q))}
+function combo(input,cfg){
+  const ul=document.createElement('ul');ul.className='sugbox';ul.setAttribute('role','listbox');ul.hidden=true;ul.id=input.id+'-l';input.setAttribute('aria-controls',ul.id);input.after(ul);
+  let items=[],i=-1;
+  const close=()=>{ul.hidden=true;input.setAttribute('aria-expanded','false')};
+  const draw=()=>{items=cfg.items(norm(input.value)).slice(0,cfg.max||8);i=-1;
+    ul.innerHTML=(cfg.head?`<span class="hd">${esc(cfg.head())}</span>`:'')+items.map((x,j)=>`<li role="option" id="${ul.id}${j}" data-j="${j}" aria-selected="false"><b>${esc(x.label)}</b><small>${esc(x.desc||'')}</small>${x.tag?`<em>${esc(x.tag)}</em>`:''}</li>`).join('');
+    ul.hidden=!items.length;input.setAttribute('aria-expanded',String(!ul.hidden))};
+  const mark=()=>ul.querySelectorAll('li').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.j===i)));
+  const choose=j=>{const x=items[j];if(!x)return;close();cfg.pick(x)};
+  input.addEventListener('focus',draw);input.addEventListener('input',()=>{cfg.typed&&cfg.typed();draw()});
+  input.addEventListener('keydown',e=>{if(ul.hidden)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();i=(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;mark();const li=document.getElementById(ul.id+i);li&&li.scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'){e.preventDefault();if(i>=0)choose(i);else close()}else if(e.key==='Escape')close()});
+  input.addEventListener('blur',()=>setTimeout(close,120));
+  ul.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-j]');if(li){e.preventDefault();choose(+li.dataset.j)}});
+  return{redraw:()=>{if(document.activeElement===input)draw()}}}
+let online=null;const dbCache={};
+function setupForm(){const pb=$('#pb'),pn=$('#pn');if(!pb||pb.dataset.ok)return;pb.dataset.ok='1';
+  const syncPf=()=>{ui.pf={...ui.pf,brand:pb.value,name:pn.value,ean:$('#pe').value,cat:$('#pc').value}};
+  ['#pe','#pc'].forEach(id=>$(id).addEventListener('input',syncPf));$('#pc').addEventListener('change',syncPf);
+  let nameCombo;
+  combo(pb,{max:10,head:()=>pb.value?'Brands':'Popular Dutch brands',typed:syncPf,
+    items:q=>rank(brandList(),q,x=>x.label).map(x=>({label:x.label,desc:(x.cat==='food'?'Food':'Skin / hair / beauty')+(x.n?' · '+x.n+' known products':''),tag:x.mine?'Yours':'',x})),
+    pick:it=>{pb.value=it.label;$('#pc').value=it.x.cat;syncPf();pn.placeholder='Products from '+it.label;loadBrand(it.label,()=>nameCombo&&nameCombo.redraw());pn.focus()}});
+  nameCombo=combo(pn,{max:10,head:()=>pb.value.trim()?'Products from '+pb.value.trim():'Known products',typed:()=>{syncPf();ui.pick=null},
+    items:q=>rank(nameList(pb.value.trim()),q,x=>x.name+' '+(pb.value.trim()?'':x.brand)).map(x=>({label:x.name,desc:pb.value.trim()?(x.db?(x.db.ing?'Database · has ingredient list':'Database'):x.mine?'On your watchlist':''):x.brand,tag:x.db?'Database':x.mine?'Yours':'',x})),
+    pick:it=>{pn.value=it.label;if(!pb.value.trim()&&it.x.brand){pb.value=it.x.brand;const k=bkey(it.x.brand);if(k)$('#pc').value=BRANDS[k].cat}
+      ui.pick=it.x.db||null;if(ui.pick&&ui.pick.code)$('#pe').value=ui.pick.code;syncPf()}});
+  if(pb.value.trim())loadBrand(pb.value.trim(),()=>nameCombo.redraw())}
+async function loadBrand(brand,done){const k=norm(brand);if(online===false||dbCache[k])return;dbCache[k]=[];
+  const hosts=[['https://world.openbeautyfacts.org','cosmetic','Open Beauty Facts'],['https://world.openfoodfacts.org','food','Open Food Facts']];
+  const q=(nl)=>`&tagtype_0=brands&tag_contains_0=contains&tag_0=${encodeURIComponent(brand)}`+(nl?'&tagtype_1=countries&tag_contains_1=contains&tag_1=netherlands':'');
+  try{let list=[];
+    for(const nl of[true,false]){const res=await Promise.allSettled(hosts.map(([h,cat,src])=>offGet(`${h}/cgi/search.pl?action=process&json=1&page_size=100&sort_by=unique_scans_n&fields=${OFF_FIELDS}${q(nl)}`,cat,src)));
+      if(res.every(r=>r.status==='rejected')){online=false;return}online=true;list=res.flatMap(r=>r.status==='fulfilled'?r.value:[]);if(list.length)break}
+    dbCache[k]=list;done&&done()}catch(e){}}
+async function offGet(url,cat,src){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),10000);
+  try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error('http '+r.status);const j=await r.json();
+    const list=j.product?[j.product]:(Array.isArray(j.products)?j.products:[]);
+    return list.map(x=>({cat,src,code:String(x.code||''),name:String(x.product_name_nl||x.product_name||x.product_name_en||'').trim(),brand:String(x.brands||'').split(',')[0].trim(),qty:String(x.quantity||''),img:safeImg(x.image_front_small_url||x.image_front_url||x.image_url),nl:(x.countries_tags||[]).includes('en:netherlands'),
+      ing:String(x.ingredients_text_nl||x.ingredients_text||x.ingredients_text_en||'').trim(),date:x.last_modified_t?new Date(x.last_modified_t*1000).toISOString().slice(0,10):''})).filter(x=>x.name)}
+  finally{clearTimeout(t)}}
+
+/* ---------- product finder (Open Beauty Facts / Open Food Facts) ---------- */
+const OFF_FIELDS='code,product_name,product_name_nl,product_name_en,brands,quantity,ingredients_text,ingredients_text_nl,ingredients_text_en,last_modified_t,countries_tags,image_front_small_url,image_front_url,image_url';
+async function findProducts(q){
+  const ean=q.replace(/\s/g,'');const isEan=/^\d{8,14}$/.test(ean);
+  const hosts=[['https://world.openbeautyfacts.org','cosmetic','Open Beauty Facts'],['https://world.openfoodfacts.org','food','Open Food Facts']];
+  const res=await Promise.allSettled(hosts.map(async([h,cat,src])=>{
+    const url=isEan?`${h}/api/v2/product/${ean}.json?fields=${OFF_FIELDS}`:`${h}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=8&fields=${OFF_FIELDS}`;
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),12000);
+    try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok&&!(isEan&&r.status===404))throw new Error('http '+r.status);const j=r.ok?await r.json():{};
+      const list=isEan?(j.product?[{...j.product,code:j.product.code||ean}]:[]):(Array.isArray(j.products)?j.products:[]);
+      return list.map(x=>({cat,src,code:String(x.code||''),name:String(x.product_name_nl||x.product_name||x.product_name_en||'').trim(),brand:String(x.brands||'').split(',')[0].trim(),qty:String(x.quantity||''),
+        img:safeImg(x.image_front_small_url||x.image_front_url||x.image_url),nl:(x.countries_tags||[]).includes('en:netherlands'),ing:String(x.ingredients_text_nl||x.ingredients_text||x.ingredients_text_en||'').trim(),date:x.last_modified_t?new Date(x.last_modified_t*1000).toISOString().slice(0,10):''})).filter(x=>x.name)}
+    finally{clearTimeout(t)}}));
+  if(res.every(r=>r.status==='rejected'))throw new Error('unreachable');
+  online=true;return res.flatMap(r=>r.status==='fulfilled'?r.value:[]).map(x=>({...x,nl:(x.nl===undefined?false:x.nl)})).sort((a,b)=>(b.nl?1:0)-(a.nl?1:0)).slice(0,12)}
+
+/* ---------- events ---------- */
+document.addEventListener('input',e=>{if(e.target.id==='at'){suggest();return}if(e.target.id==='sq'){ui.q=e.target.value;renderList();return}if(e.target.id==='bk'){ui.bk=e.target.value;return}if(e.target.closest('#detail'))readDraft()});
+$('#at').addEventListener('focus',suggest);
+$('#at').addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if($('#sug').hidden)suggest();else moveSug(1)}else if(e.key==='ArrowUp'){e.preventDefault();moveSug(-1)}else if(e.key==='Escape')closeSug()});
+$('#sug').addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#fa'))closeSug()});
+const closeMenu=()=>$('#app').classList.remove('open');
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sec)SECT[d.dataset.sec]=d.open},true);
+document.addEventListener('change',async e=>{
+  if(e.target.id==='pphoto'&&e.target.files[0]){const p=cur();if(!p||p.quick)return;try{p.photo=await shrink(e.target.files[0]);touch(p.id);render()}catch(err){ui.msg='That photo couldn\'t be read.';renderDetail()}return}
+  if(e.target.id==='sk')readDraft();
+  if(e.target.id==='sp'&&e.target.files[0]){const f=e.target.files[0];readDraft();
+    await runClaude('Reading the label…',async()=>{const r=await sample.json('This photo shows a product label. '+EXTRACT,{images:[f],modelTier:'default'});
+      if(r&&r.found&&r.ingredients){ui.draft={...ui.draft,kind:'label',where:ui.draft.where||'Label photo',raw:String(r.ingredients)};ui.msg='Read it. Compare with the photo, then add.'}else ui.msg='No ingredient list found in that photo.'})}});
+document.addEventListener('submit',async e=>{e.preventDefault();
+  if(e.target.id==='ff'){const q=$('#pf').value.trim();ui.fq=q;if(!q)return;ui.finding=true;ui.found=[];ui.fmsg='';renderList();
+    try{ui.found=await findProducts(q);ui.fmsg=ui.found.length?'Found '+ui.found.length+'. Pick yours:':/^\d{8,14}$/.test(q.replace(/\s/g,''))?'This barcode isn\'t in the open databases yet. Fill in brand and name above (the barcode is kept), and you can add it to the databases from the product page.':'Nothing found in the open product databases. Fill in brand and name above instead.';if(!ui.found.length&&/^\d{8,14}$/.test(q.replace(/\s/g,''))){ui.pf.ean=q.replace(/\s/g,'');ui.pf.notFound=true}}
+    catch(err){online=false;ui.fmsg='Couldn\'t reach the product databases from here. Pages hosted inside Claude can\'t connect to other websites, so fill in brand and name above for now.'}
+    ui.finding=false;renderList();return}
+  if(e.target.id==='fean'){const p=cur();const v=($('#pean').value||'').replace(/\s/g,'');if(!p||!/^\d{8,14}$/.test(v)){ui.upd[p&&p.id]='That doesn\'t look like a barcode: it should be 8 to 14 digits.';renderDetail();return}p.ean=v;touch(p.id);render();refresh(p,false);return}
+  if(e.target.id==='fa'){if(!$('#sug').hidden)pick(sug.i)}
+  if(e.target.id==='fp'){const name=$('#pn').value.trim();if(!name)return;const x=ui.pick&&norm(ui.pick.name)===norm(name)?ui.pick:null;
+    const p={id:uid(),name,brand:$('#pb').value.trim(),ean:$('#pe').value.trim(),cat:$('#pc').value,sources:x&&x.ing?[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'',raw:x.ing}]:[],img:x?x.img||'':'',page:x?pageUrl(x):'',notFound:!x&&!!ui.pf.notFound&&ui.pf.ean===$('#pe').value.trim(),checked:ui.pf.notFound?today():undefined,added:new Date().toISOString()};
+    S.products.push(p);S.sel=p.id;ui.adding=false;ui.alts=null;ui.pick=null;ui.pf={brand:'',name:'',ean:'',cat:'cosmetic'};touch(p.id);render()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;
+  const[act,arg]=b.dataset.act.split(/:(.*)/s);const p=cur();
+  if(act!=='menu'&&b.closest('#side'))closeMenu();
+  const resetDraft=()=>{ui.alts=null;ui.msg='';ui.draft={kind:'retailer',where:'',date:today(),url:'',raw:''}};
+  if(act==='menu'){$('#app').classList.toggle('open')}
+  else if(act==='sel'){S.sel=arg;ui.view='product';resetDraft();render();autoRefresh(cur())}
+  else if(act==='f'){ui.filter=arg;if(ui.view!=='product'){ui.view='product';resetDraft()}render();if(innerWidth<=1100)$('#ltitle').scrollIntoView({behavior:'smooth'})}
+  else if(act==='addp'){ui.adding=b.closest('#side')||b.closest('#detail')?true:!ui.adding;if(!ui.adding){ui.found=[];ui.fmsg='';ui.fq='';ui.pf={brand:'',name:'',ean:'',cat:'cosmetic'};ui.pick=null}renderList();if(ui.adding){$('#pb').focus();$('#pb').scrollIntoView({block:'center'})}}
+  else if(act==='usef'){const x=ui.found[+arg];if(!x)return;
+    const np={id:uid(),name:x.name,brand:x.brand,ean:x.code,cat:x.cat,sources:x.ing?[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'',raw:x.ing}]:[],img:x.img||'',page:pageUrl(x),checked:today(),added:new Date().toISOString()};
+    S.products.push(np);S.sel=np.id;ui.view='product';ui.adding=false;ui.found=[];ui.fmsg='';ui.fq='';resetDraft();touch(np.id);render()}
+  else if(act==='upd'&&p){autoTried.add(p.id);refresh(p,false)}
+  else if(act==='refreshall'){refreshAll()}
+  else if(act==='rmphoto'&&p){delete p.photo;touch(p.id);render()}
+  else if(act==='search'){ui.searching=!ui.searching;if(!ui.searching)ui.q='';renderList();renderSide();if(ui.searching){$('#sq').focus();$('#sq').scrollIntoView({block:'center'})}}
+  else if(act==='quick'){ui.view='quick';ui.quick=newQuick();resetDraft();ui.draft.kind='label';ui.draft.where='In the shop';render();$('#detail').scrollIntoView({behavior:'smooth'})}
+  else if(act==='avoid'){$('#top').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#at').focus({preventScroll:true}),300)}
+  else if(act==='backup'||act==='help'){ui.view=act;render();$('#detail').scrollIntoView({behavior:'smooth'})}
+  else if(act==='qsave'&&p&&p.quick){const name=($('#qn').value||'').trim();if(!name){$('#qn').focus();return}
+    const np={id:uid(),name,brand:($('#qb').value||'').trim(),ean:'',cat:'cosmetic',sources:p.sources,added:new Date().toISOString()};
+    S.products.push(np);S.sel=np.id;ui.view='product';ui.filter='all';ui.searching=false;ui.q='';resetDraft();touch(np.id);render()}
+  else if(act==='rma'){S.allergens=S.allergens.filter(a=>a.id!==arg);touch('settings');render()}
+  else if(act==='adds'&&p&&!p.example){readDraft();const d=ui.draft;
+    if(!parseList(d.raw).length){ui.msg='Paste an ingredient list first.';renderDetail();return}
+    p.sources=p.sources||[];p.sources.push({id:uid(),kind:d.kind,where:d.where.trim(),date:d.date,url:d.url.trim(),raw:d.raw.trim()});
+    ui.draft={kind:d.kind,where:p.quick?d.where:'',date:today(),url:'',raw:''};ui.msg='';if(!p.quick)touch(p.id);render()}
+  else if(act==='rms'&&p){p.sources=p.sources.filter(s=>s.id!==arg);if(!p.quick)touch(p.id);render()}
+  else if(act==='rmp'&&p&&!p.example&&!p.quick){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to remove';return}
+    S.products=S.products.filter(x=>x.id!==p.id);S.sel=null;touch(p.id);render()}
+  else if(act==='tidy'&&sample){readDraft();if(!ui.draft.raw.trim()){ui.msg='Paste the page text first.';renderDetail();return}
+    await runClaude('Picking out the list…',async()=>{const r=await sample.json(EXTRACT+'\nText copied from a web page (may include menus and other noise):\n"""'+ui.draft.raw.slice(0,20000)+'"""',{modelTier:'quick'});
+      if(r&&r.found&&r.ingredients){ui.draft.raw=String(r.ingredients);ui.msg='Done. Check it against the page, then add.'}else ui.msg='No ingredient list found in that text.'})}
+  else if(act==='alt'&&sample&&p){const avoid=S.allergens.map(allergenLabel).join(', ')||'nothing specified';
+    await runClaude('Thinking of alternatives…',async()=>{const r=await sample.json(`Suggest up to 5 products widely sold in the Netherlands (Kruidvat, Etos, Albert Heijn, Douglas, bol) that could replace "${p.name}" by "${p.brand||'unknown brand'}" (${p.cat==='food'?'food':'skin/hair/beauty product'}) for someone who must avoid: ${avoid}. Return JSON {"suggestions":[{"name":string,"brand":string,"why":string}]}. Only name products you are fairly confident exist. Keep "why" under 15 words. Formulas change, so never claim a product is safe.`,{modelTier:'default'});
+      ui.alts=(r&&Array.isArray(r.suggestions)?r.suggestions:[]).slice(0,5).map(x=>({name:String(x.name||''),brand:String(x.brand||''),why:String(x.why||'')})).filter(x=>x.name)})}
+  else if(act==='watch'&&ui.alts){const x=ui.alts[+arg];if(!x)return;const np={id:uid(),name:x.name,brand:x.brand,ean:'',cat:p?.cat||'cosmetic',sources:[],added:new Date().toISOString()};
+    S.products.push(np);S.sel=np.id;ui.view='product';ui.alts=null;touch(np.id);render()}
+  else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({allergens:S.allergens,products:S.products}));ui.bkmsg='Copied.'}catch(err){ui.bk=JSON.stringify({allergens:S.allergens,products:S.products});ui.bkmsg='Copy blocked here. The data is in the box below.'}renderDetail()}
+  else if(act==='restore'){try{const v=JSON.parse(ui.bk);if(!Array.isArray(v.products)||!Array.isArray(v.allergens))throw 0;
+      const old=S.products.map(x=>x.id);S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);S.sel=null;
+      touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Restored.';ui.bk='';render()}catch(err){ui.bkmsg='That doesn\'t look like Safe Shelf data.';renderDetail()}}
+});
+render();autoRefresh(cur());
+
+/* ---------- capabilities ---------- */
+(async()=>{if(!window.claude||!window.claude.use){sync('Saved on this device.');return}
+  const timer=setTimeout(()=>sync('Can\'t reach your account yet. Showing what is saved on this device.'),10000);
+  try{
+    claude.use('sample').then(async sm=>{if(!sm)return;sample=sm;try{const l=sm.limits?await sm.limits():null;imgOK=!!(l&&l.images)}catch(e){}renderDetail()}).catch(()=>{});
+    const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);const id=u&&await u.id();
+    if(!d||!id){clearTimeout(timer);sync('Saved on this device only. Sign in to sync between devices.');return}
+    const c=d.collection('data/users/'+id);const snap=await c.get();clearTimeout(timer);col=c;
+    if(snap.empty){if(S.products.length){touch('settings',...S.products.map(x=>x.id))}sync('Ready. Changes save to your Claude account.')}
+    else{const ps=[];let al=null;
+      snap.docs.forEach(x=>{const v=x.data()||{};if(x.id==='settings'&&Array.isArray(v.allergens))al=JSON.parse(JSON.stringify(v.allergens));else if(x.id.startsWith('p-')&&v.p&&v.p.name)ps.push(JSON.parse(JSON.stringify(v.p)))});
+      if(al)S.allergens=al;S.products=ps.sort((a,b)=>String(a.added||'').localeCompare(String(b.added||'')));
+      try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products}))}catch(e){}
+      render();sync('Synced with your Claude account.');autoRefresh(cur())}
+  }catch(e){clearTimeout(timer);sync('Saved on this device only.')}
+})();
+}
+</script>
+</body>
+</html>

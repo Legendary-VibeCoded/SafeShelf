@@ -305,7 +305,7 @@ function moveSug(d){if(!sug.items.length)return;sug.i=(sug.i+d+sug.items.length)
   document.querySelectorAll('#sug li').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.i===sug.i)));
   const li=$('#sg'+sug.i);if(li){li.scrollIntoView({block:'nearest'});$('#at').setAttribute('aria-activedescendant',li.id)}}
 function renderList(){
-  const ps=products();const q=norm(ui.q||'');const rows=ps.map(p=>({p,a:analyze(p)})).filter(r=>passes(ui.filter,r.p,r.a)&&(!q||norm(r.p.name+' '+(r.p.brand||'')+' '+(r.p.ean||'')).includes(q))).sort((x,y)=>RANK[x.a.status]-RANK[y.a.status]);
+  const ps=products();const q=norm(ui.q||'');const rows=ps.map(p=>({p,a:analyze(p)})).filter(r=>passes(ui.filter,r.p,r.a)&&(!q||smartMatch(r.p.name+' '+(r.p.brand||'')+' '+(r.p.ean||''),q))).sort((x,y)=>RANK[x.a.status]-RANK[y.a.status]);
   if(!ps.some(p=>p.id===S.sel))S.sel=ps[0]?.id;
   setTimeout(()=>wireImgs($('#list')),0);
   $('#ltitle').textContent=FILTERS[ui.filter]||'Watchlist';
@@ -481,7 +481,24 @@ function nameList(brand){const out=new Map();const add=(name,o)=>{const k=norm(n
   if(brand){(dbCache[norm(brand)]||[]).forEach(x=>add(x.name,{brand:x.brand||brand,db:x}));const k=bkey(brand);if(k)BRANDS[k].items.forEach(n=>add(n,{brand:k}))}
   else Object.entries(BRANDS).forEach(([k,v])=>v.items.forEach(n=>add(n,{brand:k})));
   return[...out.values()]}
-function rank(list,q,get){if(!q)return list;const ws=q.split(' ');return list.filter(x=>ws.every(w=>norm(get(x)).includes(w))).sort((a,b)=>norm(get(b)).startsWith(q)-norm(get(a)).startsWith(q))}
+/* ---------- translations: Dutch / English / French / German product words ---------- */
+const SYN0=("sun;sunscreen;sun protect;sun cream;spf;zonnebrand;zonnebrandcreme;zonnebrandcrème;zonnecreme;zonnebescherming;zonnemelk;zonnespray;solaire;protection solaire;sonnenschutz;sonnencreme;uv\nafter sun;aftersun;after-sun;apres soleil;après-soleil;na het zonnen\nshampoo;shampoing;haarwas;haarshampoo\nconditioner;cremespoeling;crèmespoeling;creme spoeling;spoeling;apres-shampoing;après-shampooing;spulung\nhair mask;haarmasker;masker;mask;haarkuur;kuur;masque;haarmaske\nshower;shower gel;douchegel;douche;douchecreme;douchecrème;doucheschuim;body wash;gel douche;duschgel\nbath;bubble bath;badschuim;badolie;badzout;bain moussant;schaumbad\nbody lotion;bodylotion;lotion;body milk;bodymilk;lichaamsmelk;lichaamslotion;lait corps;korperlotion\nbody cream;bodycreme;bodycrème;body butter;lichaamscreme;huidcreme;huidcrème\nday cream;dagcreme;dagcrème;creme de jour;tagescreme\nnight cream;nachtcreme;nachtcrème;creme de nuit\nmoisturiser;moisturizer;face cream;gezichtscreme;gezichtscrème;hydraterende creme;vochtinbrengende creme;hydraterend;hydrating;hydratant;feuchtigkeitscreme;creme\ncleanser;cleansing;face wash;reiniging;reinigingsgel;reinigingsmelk;reinigingsschuim;gezichtsreiniger;nettoyant;reinigung\nmicellar;micellair;micellaire;micellairwater;reinigingswater;eau micellaire;mizellenwasser\ntoner;tonic;gezichtstonic;lotion tonique;gesichtswasser\nserum;sérum;siero\neye cream;oogcreme;oogcrème;ogen;contour des yeux;augencreme\nhand cream;handcreme;handcrème;handen;creme mains;handcreme\nfoot cream;voetcreme;voetcrème;voeten\nlip balm;lipbalm;lippenbalsem;lip care;lipverzorging;baume levres;lippenpflege\nlipstick;lippenstift;rouge a levres\ndeodorant;deo;anti-transpirant;antiperspirant;antitranspirant;roller;roll-on;deospray\ntoothpaste;tandpasta;dentifrice;zahnpasta;tanden\nmouthwash;mondwater;mondspoeling;bain de bouche\nsoap;zeep;handzeep;hand soap;savon;seife\nshaving;shave;scheerschuim;scheergel;scheren;rasage;rasier\naftershave;after shave;apres rasage\nhair gel;gel;haargel;wax;haarwax;styling;haarlak;hairspray;mousse;haarschuim\ndry shampoo;droogshampoo;shampoing sec;trockenshampoo\noil;olie;huile;ol;haarolie;hair oil;lichaamsolie;body oil\nbaby;zuigeling;bebe;kinder\nwipes;doekjes;billendoekjes;vochtige doekjes;lingettes;feuchttucher\nfoundation;make-up;makeup;fond de teint\nmascara;wimperkrul\npowder;poeder;poudre;puder\nnail polish;nagellak;vernis\nperfume;parfum;eau de toilette;eau de parfum;geur;fragrance;duft\ndandruff;anti-roos;antiroos;roos;anti-pelliculaire;anti-schuppen\ncurl;curly;krul;krullen;krullend;boucles;locken\nvolume;volumineux;volumen\nrepair;herstel;herstellend;herstelt;reparation;réparation;reparatur;beschadigd;damaged\ncolour;color;kleur;gekleurd;couleur;farbe;zilver;silver\nsensitive;gevoelig;gevoelige huid;sensible;empfindlich\ndry skin;dry;droog;droge huid;peau seche;trockene haut\noily;vet;vette huid;gras;fettige\nanti-ageing;anti-aging;anti-age;anti-rimpel;antirimpel;rimpels;wrinkle;anti-falten;rides\nointment;zalf;balm;baume;balsem;salbe\nkids;kinderen;kind;enfant;kinder\nmen;mannen;man;homme;herren\nfragrance free;parfumvrij;zonder parfum;geurvrij;sans parfum;parfumfrei;0%\nmilk;melk;lait;milch\noat drink;haverdrink;havermelk;oat milk;haver;oat;avoine;hafer\nsoy drink;sojadrink;sojamelk;soya;soja;soy\nalmond drink;amandeldrink;amandelmelk;almond;amandel\nyoghurt;yogurt;yaourt;joghurt;kwark;quark\ncheese;kaas;fromage;kase\nbread;brood;pain;brot\nbiscuit;koek;koekjes;cookie;cookies;biscuits;keks\nchocolate;chocolade;chocola;chocolat;schokolade;reep\ncrisps;chips\npeanut butter;pindakaas;beurre de cacahuete;erdnussbutter\nsprinkles;hagelslag;vlokken;muisjes\njam;confiture;marmelade;fruitbeleg\ncustard;vla;pudding\nbutter;boter;roomboter;beurre\nmayonnaise;mayonaise;mayo\nsauce;saus;sauce\nsoup;soep;soupe;suppe\nrice;rijst;riz;reis\ngingerbread;ontbijtkoek;peperkoek;pain d'epices\nrusk;beschuit\ncrispbread;knackebrod;knäckebröd\nliquorice;licorice;drop;réglisse;lakritz\nsweets;candy;snoep;bonbons;sussigkeiten\nice cream;ijs;glace;eis\njuice;sap;jus;saft\ntea;thee;the;tee\ncoffee;koffie;cafe;kaffee\ngluten free;glutenvrij;sans gluten;glutenfrei\nlactose free;lactosevrij;lactofree;sans lactose;laktosefrei\nsugar free;suikervrij;zero;sans sucre;zuckerfrei\nvegan;plantaardig;plant-based;plantbased;vegetal").split('\n').map(l=>l.split(';').map(t=>norm(t)).filter(t=>t.length>=2&&t!=='ol'));
+const SYN=SYN0;
+const esc_re=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const synCache=new Map();
+function alts(w){if(synCache.has(w))return synCache.get(w);const set=new Set();
+  if(w.length>=3)SYN.forEach(g=>{if(g.some(t=>t.startsWith(w)))g.forEach(t=>set.add(t))});
+  const res=[...set].map(t=>new RegExp('(^|[^a-z0-9])'+esc_re(t)+(t.length<=4?'(?![a-z])':'')));synCache.set(w,res);return res}
+function wordHits(hay,w){return hay.includes(w)||alts(w).some(r=>r.test(hay))}
+function smartMatch(hay,q){if(!q)return true;hay=norm(hay);const ws=q.split(' ').filter(Boolean);
+  for(let i=0;i<ws.length;){let used=1;
+    for(let j=ws.length;j>i+1;j--){const ph=ws.slice(i,j).join(' ');if(SYN.some(g=>g.includes(ph))){if(!wordHits(hay,ph))return false;used=j-i;break}}
+    if(used===1&&!wordHits(hay,ws[i]))return false;i+=used}
+  return true}
+function translateQuery(q){const ws=norm(q).split(' ').filter(Boolean);let changed=false;
+  const out=ws.map(w=>{const g=w.length>=3&&(SYN.find(g=>g.includes(w))||(w.length>=5&&SYN.find(g=>g.some(t=>t.startsWith(w)))));if(g&&g[0]!==w){changed=true;return g[0]}return w});
+  return changed?out.join(' '):null}
+function rank(list,q,get){if(!q)return list;return list.filter(x=>smartMatch(get(x),q)).sort((a,b)=>(norm(get(b)).startsWith(q)-norm(get(a)).startsWith(q))||(norm(get(b)).includes(q)-norm(get(a)).includes(q)))}
 function combo(input,cfg){
   const ul=document.createElement('ul');ul.className='sugbox';ul.setAttribute('role','listbox');ul.hidden=true;ul.id=input.id+'-l';input.setAttribute('aria-controls',ul.id);input.after(ul);
   let items=[],i=-1;
@@ -527,7 +544,7 @@ async function offGet(url,cat,src){const ctl=new AbortController();const t=setTi
 
 /* ---------- product finder (Open Beauty Facts / Open Food Facts) ---------- */
 const OFF_FIELDS='code,product_name,product_name_nl,product_name_en,brands,quantity,ingredients_text,ingredients_text_nl,ingredients_text_en,last_modified_t,countries_tags,image_front_small_url,image_front_url,image_url';
-async function findProducts(q){
+async function findOnce(q){
   const ean=q.replace(/\s/g,'');const isEan=/^\d{8,14}$/.test(ean);
   const hosts=[['https://world.openbeautyfacts.org','cosmetic','Open Beauty Facts'],['https://world.openfoodfacts.org','food','Open Food Facts']];
   const res=await Promise.allSettled(hosts.map(async([h,cat,src])=>{
@@ -539,7 +556,13 @@ async function findProducts(q){
         img:safeImg(x.image_front_small_url||x.image_front_url||x.image_url),nl:(x.countries_tags||[]).includes('en:netherlands'),ing:String(x.ingredients_text_nl||x.ingredients_text||x.ingredients_text_en||'').trim(),date:x.last_modified_t?new Date(x.last_modified_t*1000).toISOString().slice(0,10):''})).filter(x=>x.name)}
     finally{clearTimeout(t)}}));
   if(res.every(r=>r.status==='rejected'))throw new Error('unreachable');
-  online=true;return res.flatMap(r=>r.status==='fulfilled'?r.value:[]).map(x=>({...x,nl:(x.nl===undefined?false:x.nl)})).sort((a,b)=>(b.nl?1:0)-(a.nl?1:0)).slice(0,12)}
+  online=true;return res.flatMap(r=>r.status==='fulfilled'?r.value:[]).map(x=>({...x,nl:(x.nl===undefined?false:x.nl)}))}
+async function findProducts(q){
+  const t=/^\d{8,14}$/.test(q.replace(/\s/g,''))?null:translateQuery(q);
+  const res=await Promise.allSettled([findOnce(q),...(t?[findOnce(t)]:[])]);
+  if(res.every(r=>r.status==='rejected'))throw res[0].reason;
+  const seen=new Set(),out=[];res.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(x=>{const k=x.code||x.name;if(!seen.has(k)){seen.add(k);out.push(x)}})});
+  return out.sort((a,b)=>(b.nl?1:0)-(a.nl?1:0)).slice(0,12)}
 
 /* ---------- events ---------- */
 document.addEventListener('input',e=>{if(e.target.id==='at'){suggest();return}if(e.target.id==='sq'){ui.q=e.target.value;renderList();return}if(e.target.id==='bk'){ui.bk=e.target.value;return}if(e.target.closest('#detail'))readDraft()});

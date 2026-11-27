@@ -10,12 +10,15 @@ or Etos) that have a name, a brand and a photo or ingredient list, and writes:
                              product-name search index: one file per first three letters of each word in a
                              product name, so the app can search every product without loading every brand.
                              flags: 1 = has ingredients, 2 = has photo.
+  <out>/i/<abc>.json         {"i": [[ingredient name, number of products], ...]}
+                             every ingredient name found on at least MIN_ING_PRODUCTS labels, keyed the same way,
+                             so the app can suggest any ingredient that really occurs on products.
 
 type: s = skin & body, h = hair, f = food & drink.
 tags use the same compact codes as the app: A:<allergen>, T:<trace>, L:<label>, X:<analysis>.
 
 Usage: build_catalogue.py dumpfile.jsonl.gz:b [dumpfile.jsonl.gz:f ...] outdir
-       build_catalogue.py --index-only outdir   (only rebuild the name index)
+       build_catalogue.py --index-only outdir   (only rebuild the name and ingredient indexes)
        (b = beauty dump, f = food dump)
 """
 import collections, datetime, gzip, json, os, re, shutil, sys, unicodedata
@@ -25,6 +28,8 @@ STORE_TAGS = ("kruidvat", "holland-and-barrett", "holland-barrett", "etos")
 MAX_PER_BRAND = 4000
 WORD = re.compile(r"[a-z][a-z0-9]{2,}")
 STOP = {"and", "the", "with", "for", "van", "met", "voor", "een", "des", "aux", "les", "une", "avec", "pour", "und", "mit", "der", "die", "das", "von"}
+MIN_ING_PRODUCTS = 3
+ING_JUNK = re.compile(r"(may contain|kan sporen|bevat|contains|ingredi|inci|www\.|http|\d{4,}|:)")
 QTY = re.compile(r"\b\d+([.,]\d+)?\s*(ml|l|g|kg|cl|st|stuks|x)\b")
 
 HAIR = re.compile(r"(^|[^a-z])(haar|hair|shampo|shampoing|conditioner|cremespoeling|spoeling|droogshampoo|anti-roos|antiroos|dandruff|krul|curl|keratin|coloration|haarverf|dercos|elvive|fructis|taft|got2b|hair-care|shampoos|conditioners)")
@@ -110,6 +115,66 @@ def first(*vals):
     return ""
 
 
+def split_ingredients(text):
+    """Split a label into ingredient names the way the app does: top-level commas and semicolons,
+    but not commas between digits (2,4-dihydroxy, 1,2-hexanediol); bracket contents count as names too."""
+    text = re.sub(r"[\u2022\u00b7|\n\[\]]", ",", str(text or ""))
+    parts, depth, cur = [], 0, ""
+    for i, ch in enumerate(text):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        if ch in ",;" and depth == 0 and not (ch == "," and text[i - 1:i].isdigit() and text[i + 1:i + 2].isdigit()):
+            parts.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    parts.append(cur)
+    out = []
+    for p in parts:
+        if re.search(r"[\w-]\([^)]*\)[\w-]", p):  # chemical name: brackets are part of the name
+            out.append(p)
+            continue
+        out.append(re.sub(r"\([^)]*\)?", " ", p))
+        for inner in re.findall(r"\(([^)]*)\)?", p):
+            out.extend(re.split(r"(?<!\d),|,(?!\d)", inner))
+    return out
+
+
+def clean_ingredient(name):
+    n = norm(name)
+    n = re.sub(r"\d+([.,]\d+)?\s*%", " ", n)
+    n = re.sub(r"[*\u2020\u00b0_]+", " ", n)
+    n = re.sub(r"\s+", " ", n).strip(" .:-,/")
+    if not (3 <= len(n) <= 60) or len(re.findall(r"[a-z]", n)) < 3 or ING_JUNK.search(n):
+        return ""
+    return n
+
+
+def write_ingredient_index(out, kept):
+    """Ingredient names found on at least MIN_ING_PRODUCTS products, keyed by each word's first three letters."""
+    counts = collections.Counter()
+    for items in kept.values():
+        for r in items:
+            if r[5]:
+                counts.update({n for n in (clean_ingredient(x) for x in split_ingredients(r[5])) if n})
+    shards = collections.defaultdict(list)
+    for name, c in counts.items():
+        if c < MIN_ING_PRODUCTS:
+            continue
+        for k in {spell(w)[:3] for w in WORD.findall(name) if w not in STOP}:
+            shards[k].append([name, c])
+    if os.path.isdir(os.path.join(out, "i")):
+        shutil.rmtree(os.path.join(out, "i"))
+    os.makedirs(os.path.join(out, "i"), exist_ok=True)
+    for k, entries in shards.items():
+        entries.sort(key=lambda e: -e[1])
+        with open(os.path.join(out, "i", k + ".json"), "w", encoding="utf-8") as fh:
+            json.dump({"i": entries}, fh, ensure_ascii=False, separators=(",", ":"))
+    print(f"Ingredient index: {sum(1 for c in counts.values() if c >= MIN_ING_PRODUCTS):,} names in {len(shards):,} files", flush=True)
+
+
 def write_name_index(out, index, kept):
     """Product-name search index: one file per first three letters of each word in a product name."""
     shards = collections.defaultdict(list)
@@ -139,6 +204,7 @@ def index_only(out):
         except (OSError, ValueError, KeyError):
             pass
     write_name_index(out, index, kept)
+    write_ingredient_index(out, kept)
     return 0
 
 
@@ -226,6 +292,7 @@ def main(argv):
         kept[s] = items
     index.sort(key=lambda r: (-r[2], norm(r[0])))
     write_name_index(out, index, kept)
+    write_ingredient_index(out, kept)
     with open(os.path.join(out, "brands.json"), "w", encoding="utf-8") as fh:
         json.dump({"updated": datetime.date.today().isoformat(), "count": stats["kept"], "brands": index}, fh,
                   ensure_ascii=False, separators=(",", ":"))

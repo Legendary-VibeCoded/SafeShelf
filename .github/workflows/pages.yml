@@ -49,9 +49,9 @@ jobs:
           rm -rf data
           du -sh catalogue
 
-      - name: Build product-name search index (if missing)
+      - name: Build search indexes (if missing)
         id: index
-        if: steps.build.outcome != 'success' && hashFiles('catalogue/brands.json') != '' && hashFiles('catalogue/n/*.json') == ''
+        if: steps.build.outcome != 'success' && hashFiles('catalogue/brands.json') != '' && (hashFiles('catalogue/n/*.json') == '' || hashFiles('catalogue/i/*.json') == '')
         run: python3 tools/build_catalogue.py --index-only catalogue
 
       - name: Save catalogue for the next deploys

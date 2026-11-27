@@ -16,6 +16,10 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] No duplicates: if a built-in entry (`SINGLES`) shares a name with an additive, it's merged, not listed twice.
 - [ ] Group exclusions (`not`) still make sense for the new terms (e.g. mineral sulfates are not cleansing sulfates).
 - [ ] Very short terms (4 letters or fewer) can't match inside unrelated words (substring matching).
+- [ ] A name that is also part of other ingredient names (ethanol → phenoxyethanol, triethanolamine) goes in
+      `WORDONLY` so it only matches as a whole word.
+- [ ] Chemical (IUPAC) names: add the full name **and** a distinctive fragment (e.g. `dimethylbutanamide`), so labels
+      written with dots, without brackets or abbreviated still match. Long names also match punctuation-free (`altHit`).
 
 ## 2. Spelling and normalising
 
@@ -27,6 +31,12 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] `spell()` in the app and `spell()` in `tools/build_catalogue.py` stay identical: the name index
       files are keyed by a word's first three letters *after* spelling rules (oestr → estr changes the key).
 - [ ] Display still looks right: `codes()` capitalises E-numbers and CI numbers in verdicts.
+
+## 2b. Splitting labels into ingredients
+
+- [ ] `parseList()` in the app and `split_ingredients()` / `clean_ingredient()` in `tools/build_catalogue.py` split
+      the same way: top-level commas and semicolons, **not** commas between digits (2,4-…, 1,2-hexanediol, 12,5%),
+      brackets attached to a chemical name stay part of it.
 
 ## 3. Entries she already saved
 
@@ -63,10 +73,13 @@ Search and flagging use **different code paths**, so a term can easily be findab
 
 ## 7. Catalogue and name index
 
-- [ ] Format changes in `catalogue/b/*.json` or `catalogue/n/*.json` are mirrored in the app's loaders (`cataBrand`, `idxLoad`).
+- [ ] Format changes in `catalogue/b/*.json`, `catalogue/n/*.json` (product names) or `catalogue/i/*.json` (ingredient names)
+      are mirrored in the app's loaders (`cataBrand`, `idxLoad`, `iidxLoad`).
+- [ ] Ingredient names from the catalogue that the built-in list already covers are hidden in search (`knownIng`);
+      new built-in entries automatically take over from them.
 - [ ] New catalogue files can be rebuilt from the cached catalogue (`--index-only`) or a full rebuild is triggered.
       Otherwise they only appear after the Monday rebuild.
-- [ ] After deploy: check a shard on the live site, e.g. `catalogue/n/ket.json`.
+- [ ] After deploy: check a shard on the live site, e.g. `catalogue/n/ket.json` and `catalogue/i/pan.json`.
 
 ## 8. Verdicts
 

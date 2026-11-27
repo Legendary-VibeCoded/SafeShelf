@@ -198,7 +198,7 @@ footer textarea{min-height:70px;font-size:14px}
 <div class="scrim" data-act="menu"></div>
 <div>
 <div class="topbar"><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>Safe Shelf</div>
-<div class="gbar"><div class="gin"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search any product: brand, name or barcode (e.g. Andrélon zilvershampoo, zonnebrand, Red Bull)"><kbd class="kbd" title="Press / to search">/</kbd></div><div class="bellw"><button id="bell" class="bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bdot" id="bdot" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div></div></div>
+<div class="gbar"><div class="gin"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)"><kbd class="kbd" title="Press / to search">/</kbd></div><div class="bellw"><button id="bell" class="bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bdot" id="bdot" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div></div></div>
 <header class="band" id="top"><div class="wrap">
   <h1>Safe Shelf</h1>
   <p class="lede">Your favourite products, checked against your own list of ingredients to avoid, comparing every source we have so a reformulation can't slip through.</p>
@@ -317,7 +317,7 @@ function analyze(p){
   oldOnly.forEach((ss,n)=>why.push(`Only an older source lists ${n} (${ss.map(nm).join(', ')}).`));
   if(best.ageM>12)why.push(`The newest trustworthy source is from ${fmtD(best.date)}. Add a fresh one.`);
   if(src.length===1)why.push('Only one source so far. A second one would confirm it.');
-  if(!S.allergens.length)return{status:'empty',src,best,tag:'Avoid list is empty',head:'Add what you avoid to check this',why:['Add them on the Avoid list page in the menu.',...why.filter(w=>!/one source/.test(w))],short:'Avoid list is empty'};
+  if(!S.allergens.length)return{status:'empty',src,best,tag:'Avoid list is empty',head:'Add what you avoid to check this',why:['Type them in the search bar at the top and tap the green +.',...why.filter(w=>!/one source/.test(w))],short:'Avoid list is empty'};
   const names=[...hard.keys()];
   if(names.length){const k=src.filter(s=>[...s.hits.values()].some(m=>m.level==='hit')).length;
     return{status:'bad',src,best,tag:`Not safe · ${k} of ${src.length} source${src.length>1?'s':''}`,head:'Contains '+names.join(', '),why,short:'Contains '+names.slice(0,2).join(', ')}}
@@ -359,7 +359,7 @@ function renderSide(){
   const nb=cnt('bad'),na=cnt('attn');
   const recent=[...ps].map(p=>({p,d:(p.sources||[]).reduce((m,s)=>s.date>m?s.date:m,'')})).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5);
   $('#side').innerHTML=`<a class="brand" href="./" data-act="home">${ic('shield')}Safe Shelf</a>
-   ${nav('search','search','Search products')}${nav('avoid','shield','Avoid list',S.allergens.length||'add',S.allergens.length?'':'a',ui.view==='avoid')}
+   ${nav('avoid','shield','Avoid list',S.allergens.length||'add',S.allergens.length?'':'a',ui.view==='avoid')}
    ${sec('w','Watchlist',nav('f:all','list','All products',cnt('all'),'',isF('all'))+(()=>{const no=cnt('ok');return nav('f:ok','check','Looks fine',no,no?'g':'',isF('ok'),'st st-ok'+(no?' on':''))+nav('f:attn','alert','Needs a look',na,na?'a':'',isF('attn'),'st st-chk'+(na?' on':''))+nav('f:bad','x','Not safe',nb,nb?'r':'',isF('bad'),'st st-bad'+(nb?' on':''))})())}
    ${sec('c','Categories',nav('f:all','list','Show all',cnt('all'))+nav('f:cat:skin','drop','Skin & body',cnt('cat:skin'),'',isF('cat:skin'))+nav('f:cat:hair','hair','Hair',cnt('cat:hair'),'',isF('cat:hair'))+nav('f:cat:food','basket','Food & drink',cnt('cat:food'),'',isF('cat:food')))}
    ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
@@ -372,7 +372,7 @@ function renderBell(){const btn=$('#bell'),dot=$('#bdot');if(!btn)return;
   dot.hidden=!n;dot.textContent=n>99?'99+':String(n);dot.classList.toggle('chk',noAvoid||!bad.length);
   btn.setAttribute('aria-label',n?`Notifications: ${noAvoid?'avoid list is empty':bad.length+' not safe, '+chk.length+' need a look'}`:'Notifications: nothing needs attention');
   const item=(r,cls)=>`<button class="bitem" data-act="sel:${esc(r.p.id)}">${thumb(r.p,40)}<span><b>${esc(r.p.name)}</b><small class="${cls}">${esc(r.a.short)}</small></span></button>`;
-  $('#bellp').innerHTML=noAvoid?`<button class="bitem" data-act="avoid"><span><b>Your avoid list is empty</b><small class="a">Add what you react to, so your products can be checked</small></span></button>`
+  $('#bellp').innerHTML=noAvoid?`<button class="bitem" data-act="avoid"><span><b>Your avoid list is empty</b><small class="a">Search for what you react to and tap + to add it</small></span></button>`
     :n?(bad.length?`<h4>Not safe for you (${bad.length})</h4>${bad.map(r=>item(r,'r')).join('')}`:'')+(chk.length?`<h4>Needs a look (${chk.length})</h4>${chk.map(r=>item(r,'a')).join('')}`:'')
     :'<p class="empty">All good: nothing on your watchlist needs your attention.</p>'}
 function toggleBell(open){const p=$('#bellp'),b=$('#bell');if(!p)return;const o=open===undefined?p.hidden:open;p.hidden=!o;b.setAttribute('aria-expanded',String(o));if(o)wireImgs(p)}
@@ -410,8 +410,8 @@ let lastAnimKey='';
 function renderDetail(){
   const el=$('#detail');
   if(ui.view==='help'){el.innerHTML=`<div class="help"><h2>How it works</h2>
-    <ol><li><b>Avoid list.</b> Open Avoid list in the menu and search for what you react to. Groups such as Coconut, Dairy or Gluten know the Latin, English and Dutch names (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum and more). Anything not in the suggestions can be added as your own ingredient.</li>
-    <li><b>Search.</b> The search bar at the top finds any product by brand, name or barcode, in Dutch or English, from your watchlist, the product catalogue and the open databases. Picking one shows its product info straight away, with Add to watchlist, Look up product info and Find alternatives at the top.</li>
+    <ol><li><b>1. Set your avoid list.</b> Type what you react to in the search bar at the top, for example coconut, gluten or E471, and tap the green + under “Ingredients for your avoid list”. Groups such as Coconut, Dairy or Gluten know the Latin, English and Dutch names (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum and more). Something not in the list can be added as your own ingredient with “Avoid …”. Avoid list in the menu shows everything on your list.</li>
+    <li><b>2. Add your products.</b> Search the same bar for products by brand, name or barcode, in Dutch or English. Tap the green + to put a product on your watchlist, or open it to see its info first.</li>
     <li><b>Watchlist.</b> Add each product you buy regularly.</li>
     <li><b>Sources.</b> For each product, paste the ingredient list from a shop page or the brand's site, or upload a photo of the label. More sources make the check stronger.</li>
     <li><b>Verdict.</b> Red means a recent source lists something you avoid, even if other sources don't. Amber means sources disagree, the information is old, or an ingredient is often coconut-derived. Green means all sources agree and nothing is flagged.</li>
@@ -426,19 +426,19 @@ function renderDetail(){
     <p class="note" style="margin:0">Suggestions come from a built-in list of Dutch brands and your own products${online===false?'':', plus the open product databases where they can be reached'}. You can always type your own.</p>
     <div class="row" style="margin:0"><button class="btn" type="submit">Add to watchlist</button><button class="btn quiet" type="button" data-act="home">Cancel</button></div></form>`;setupForm();return}
   if(ui.view==='avoid'){el.innerHTML=`<h2>Your avoid list</h2>
-    <p style="margin:6px 0 14px;max-width:62ch">Add everything you react to or want to stay away from: allergies, intolerances, or ingredients you'd rather skip. Every product on your watchlist, and everything you look up, is checked against this list.</p>
-    <form class="combo" id="fa" autocomplete="off"><input id="at" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" placeholder="Search allergies or ingredients, e.g. coconut, gluten, E471" aria-label="Search allergies or ingredients"><ul id="sug" class="sugbox" role="listbox" hidden></ul></form>
+    <p style="margin:6px 0 14px;max-width:62ch">Everything you react to or want to stay away from. Every product on your watchlist, and everything you look up, is checked against this list.</p>
+    <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, type it in the search bar at the top and tap the green + under <b>Ingredients for your avoid list</b>.</span><button class="btn" data-act="search">Search to add</button></div>
     <h3>On your list${S.allergens.length?' ('+S.allergens.length+')':''}</h3><div class="alist" id="al"></div>
     <h3>Good to know</h3><ul class="help" style="padding-left:20px;max-width:66ch"><li>Groups such as Coconut, Dairy or Gluten also catch the Latin, Dutch and English names and ingredients made from them (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum…).</li>
-    <li>Not in the suggestions? Type it and choose “Add …”: any ingredient containing that text will be flagged.</li><li>“Possibly related” (amber) means an ingredient is often, but not always, made from something on your list.</li></ul>`;setupAvoid();return}
+    <li>Not in the suggestions? Choose “Avoid …” at the bottom of the ingredient suggestions: any ingredient containing that text will be flagged.</li><li>“Possibly related” (amber) means an ingredient is often, but not always, made from something on your list.</li></ul>`;return}
   if(ui.view==='backup'){el.innerHTML=`<h2>Backup and restore</h2><p class="note">Everything saves automatically. A backup is handy before big changes or for moving to another account.</p>
     <div class="row"><button class="btn quiet" data-act="copy">Copy my data</button><button class="btn quiet" data-act="restore">Restore from the box below</button><span class="note" style="margin:0">${esc(ui.bkmsg)}</span></div>
     <textarea id="bk" style="margin-top:12px" aria-label="Paste backup data here" placeholder="Paste backup data here to restore">${esc(ui.bk)}</textarea>`;return}
   const p=cur();
   const akey=ui.view+':'+(p?p.id:'')+':'+(p&&p.quick?p.sources.length+':'+((p.sources[0]||{}).id||''):'');const anim=akey!==lastAnimKey;lastAnimKey=akey;
-  if(!p){el.innerHTML=`<div class="vd s-empty"><div class="tag">Getting started</div><h2>Add your first product</h2><ul>
-    <li>Set up your avoid list: everything you react to.</li><li>Search for a product you buy often (top of the page) and tap the green + to add it to your watchlist.</li><li>Add ingredient lists from shop pages, the brand site or a label photo.</li></ul>
-    <div class="row"><button class="btn" data-act="avoid">Set up avoid list</button><button class="btn ghost" data-act="search">Search for a product</button></div></div>`;return}
+  if(!p){el.innerHTML=`<div class="vd s-empty"><div class="tag">Getting started</div><h2>${S.allergens.length?'Add your first product':'Set up your avoid list'}</h2><ul>
+    <li><b>Avoid list:</b> type what you react to in the search bar at the top (e.g. coconut, gluten, E471) and tap the green + next to it.</li><li><b>Watchlist:</b> search for the products you use and tap the green + to add them.</li><li>Safe Shelf then checks every product against your avoid list, and keeps an eye on changes.</li></ul>
+    <div class="row"><button class="btn" data-act="search">Start searching</button>${S.allergens.length?'':'<button class="btn ghost" data-act="avoid">What is the avoid list?</button>'}</div></div>`;return}
   const a=analyze(p);const d=ui.draft;
   let mx='';
   if(a.src.length){const order=[];a.best.items.forEach(i=>order.push(i.name));a.src.forEach(s=>s.items.forEach(i=>{if(!order.includes(i.name))order.push(i.name)}));
@@ -822,6 +822,9 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');
   const ings=[];const et=eTerm(q);if(q.length>=3||et){CAT=CAT||catalog();const ws=q.split(' ');
     CAT.filter(c=>ws.every(w=>c.hay.includes(w))).sort((x,y)=>(norm(y.label).startsWith(q)-norm(x.label).startsWith(q))||((y.kind==='group')-(x.kind==='group'))).slice(0,3)
       .forEach(c=>ings.push({label:c.label,desc:(c.kind==='group'?'Ingredient group · ':(eTerm(c.label)?'Additive · ':'Ingredient · '))+c.desc,kind:'ing',c}));
+    const rawT=$('#gs').value.trim();
+    S.allergens.filter(x=>x.type==='term'&&!ings.some(o=>norm(o.c.term||'')===norm(x.term))&&smartMatch(x.term,q)).slice(0,3).forEach(x=>ings.push({label:x.term,desc:'Your own ingredient · on your avoid list',kind:'ing',c:{kind:'term',term:x.term,label:x.term,alts:x.alts||[]}}));
+    if(!et&&!ings.length&&q.length>=3&&!/^\d+$/.test(q))ings.push({label:'Avoid “'+rawT+'”',desc:'Your own ingredient: flags any ingredient containing “'+rawT+'”',kind:'ing',c:{kind:'term',term:rawT,label:rawT,alts:[]}});
     if(et&&!ings.some(o=>norm(o.label)===norm(et)))ings.unshift({label:et,desc:'Additive · not in the built-in list, flags ingredients mentioning '+et,kind:'ing',c:{kind:'term',term:et,label:et,alts:[]}})}
   const mineIds=new Set(out.filter(o=>o.kind==='mine').map(o=>o.p.id));
   const res=out.filter(o=>{if(o.kind!=='db'&&o.kind!=='name')return true;const on=onList(o.kind==='db'?o.x.db:{name:o.label,brand:o.brand});return!(on&&mineIds.has(on.id))});
@@ -1012,7 +1015,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   else if(act==='search'){const g=$('#gs');g.scrollIntoView({block:'center'});g.focus();return}
   else if(act==='search-old'){ui.searching=!ui.searching;if(!ui.searching)ui.q='';renderList();renderSide();if(ui.searching){$('#sq').focus();$('#sq').scrollIntoView({block:'center'})}}
   else if(act==='quick'){if(ui.view==='quick'&&ui.quick&&!ui.quick.sources.length&&!ui.quick.matched){$('#detail').scrollIntoView({behavior:'smooth'});$('#sr')&&$('#sr').focus({preventScroll:true});return}ui.view='quick';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;resetDraft();ui.draft.kind='label';ui.draft.where='In the shop';render();$('#detail').scrollIntoView({behavior:'smooth'})}
-  else if(act==='avoid'){ui.view='avoid';render();toDetail();setTimeout(()=>{const a=$('#at');a&&a.focus({preventScroll:true})},50)}
+  else if(act==='avoid'){ui.view='avoid';render();toDetail()}
   else if(act==='backup'||act==='help'){ui.view=act;render();$('#detail').scrollIntoView({behavior:'smooth'})}
   else if(act==='qsave'&&p&&p.quick){const name=($('#qn').value||'').trim();if(!name){$('#qn').focus();return}saveQuick(name,($('#qb').value||'').trim())}
   else if(act==='rma'){const i=S.allergens.findIndex(x=>x.id===arg);if(i<0)return;const e=S.allergens[i];S.allergens.splice(i,1);touch('settings');render();toast(allergenLabel(e)+' removed from your avoid list',()=>{S.allergens.splice(Math.min(i,S.allergens.length),0,e);touch('settings');render()})}

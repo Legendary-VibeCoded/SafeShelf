@@ -1,0 +1,84 @@
+# Safe Shelf change checklist
+
+Run through this after **any change to search, the ingredient vocabulary, the avoid list or the product
+catalogue**. The goal: everything search can find is also flagged on product labels, and nothing that
+used to be flagged stops being flagged.
+
+Search and flagging use **different code paths**, so a term can easily be findable but never flagged
+(or the other way round). Most of the checks below exist because of that.
+
+## 1. Vocabulary: findable = flagged
+
+- [ ] Every new name, alias, code or translation added for search (catalogue `hay`, `desc`, `SYN`) is also
+      in the matching data: `alts` for single terms and additives, `hit` / `exact` / `maybe` for groups.
+- [ ] New additives and colours: name, E-number, CI number(s) and Dutch name all in one entry
+      (`ENUMS`, `E2CI`, `CIONLY`), so adding any one form catches all the others.
+- [ ] No duplicates: if a built-in entry (`SINGLES`) shares a name with an additive, it's merged, not listed twice.
+- [ ] Group exclusions (`not`) still make sense for the new terms (e.g. mineral sulfates are not cleansing sulfates).
+- [ ] Very short terms (4 letters or fewer) can't match inside unrelated words (substring matching).
+
+## 2. Spelling and normalising
+
+- [ ] Changes to `norm()` / `spell()` apply equally to all four sides:
+      - label ingredients (`parseList`)
+      - avoid-list terms (`termAlts`)
+      - group lists (`spl` in `G`)
+      - search queries (`combo`)
+- [ ] If a spelling rule changes a word's **first three letters** (e.g. oestr → estr), check the name index:
+      shard keys come from `tools/build_catalogue.py`'s `norm()`, which doesn't apply `spell()`.
+- [ ] Display still looks right: `codes()` capitalises E-numbers and CI numbers in verdicts.
+
+## 3. Entries she already saved
+
+- [ ] Never rename a term, code or group key. Add aliases instead; saved entries are linked by their `term` / `key`.
+- [ ] Old saved entries pick up new aliases through `ALTMAP` (`ids` must include every form the entry could have been saved under).
+- [ ] Backup / restore still accepts every avoid-entry type (`group`, `term`, `brand`, `product`), and so does the private data repo sync once it exists.
+
+## 4. Avoid-entry types (group, term, brand, product)
+
+- [ ] A new type is excluded from ingredient matching in **both** places in `matchItem`, and handled in:
+      - `ingAvoid()`
+      - `avoidKind()`, plus its filter chip
+      - `allergenLabel()`
+      - the row text in `renderAllergens()`
+      - `avoidOf()` / `avoidedBy()`
+- [ ] `analyze()` still marks avoided brands and products Not safe, and alternatives skip them (pass `name`, `brand`, `ean`).
+
+## 5. Adding products
+
+- [ ] Every path that puts a product on the watchlist goes through `guardWatch()` (conflict dialog):
+      - search
+      - the preview's Add button
+      - the manual form
+      - "Use this" on a database result
+      - Claude's suggestions
+- [ ] Products from the name index are lightweight: anything that adds or previews one calls `fullDb()`
+      first, so the ingredient list comes along (otherwise it can't be checked).
+
+## 6. Search results
+
+- [ ] New term types appear under "Ingredients for your avoid list", and show **Remove** when already on her list.
+- [ ] Exact matches still come before typo matches, and typo matches don't drown out real results.
+- [ ] Custom "Avoid “…”" row only shows when nothing real matched.
+
+## 7. Catalogue and name index
+
+- [ ] Format changes in `catalogue/b/*.json` or `catalogue/n/*.json` are mirrored in the app's loaders (`cataBrand`, `idxLoad`).
+- [ ] New catalogue files can be rebuilt from the cached catalogue (`--index-only`) or a full rebuild is triggered.
+      Otherwise they only appear after the Monday rebuild.
+- [ ] After deploy: check a shard on the live site, e.g. `catalogue/n/ket.json`.
+
+## 8. Verdicts
+
+- [ ] Verdicts and the bell are calculated live, so new terms apply immediately.
+      If a stored or cached verdict is ever added, recompute it after vocabulary changes, without notifying her about every product.
+- [ ] The scheduled re-check (private data repo, planned) must use the same matching code as the app.
+
+## 9. Tests before pushing
+
+- [ ] For each new term: search finds it, **and** a sample label containing it is flagged.
+      Test both spellings and every code form.
+- [ ] An entry saved in the old format is still flagged.
+- [ ] Run the browser tests: search ranking, avoid list, E/CI numbers, spelling variants, avoid brands and products, conflict dialogs.
+- [ ] Desktop and phone screenshots of the changed screens.
+- [ ] Update help texts ("Good to know", How it works) if what she can add or search for changed.

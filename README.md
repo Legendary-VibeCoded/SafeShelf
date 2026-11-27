@@ -21,6 +21,11 @@ On this site everything is stored in your own browser (localStorage). Nothing is
 
 Safe Shelf helps you decide what to double-check. It reads ingredient lists, but can't guarantee them: the packaging in your hand is always the final word.
 
+## Making changes
+
+Before changing search, the ingredient vocabulary, the avoid list or the catalogue, go through
+[docs/CHECKLIST.md](docs/CHECKLIST.md) so every searchable term is also flagged on product labels.
+
 ## Hosting
 
 The app is one self-contained `index.html`. The workflow in `.github/workflows/pages.yml` deploys it to GitHub Pages together with the product catalogue:

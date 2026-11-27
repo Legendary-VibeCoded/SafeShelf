@@ -320,7 +320,7 @@ function renderSide(){
   const nb=cnt('bad'),na=cnt('attn');
   const recent=[...ps].map(p=>({p,d:(p.sources||[]).reduce((m,s)=>s.date>m?s.date:m,'')})).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5);
   $('#side').innerHTML=`<a class="brand" href="./" data-act="home">${ic('shield')}Safe Shelf</a>
-   ${nav('search','search','Search products')}${nav('addp','plus','Add manually',null,'',ui.adding)}${nav('quick','scan','Quick check',null,'',ui.view==='quick')}${nav('avoid','shield','Avoid list',S.allergens.length||'add',S.allergens.length?'':'a',ui.view==='avoid')}
+   ${nav('search','search','Search products')}${nav('addp','plus','Add manually',null,'',ui.adding)}${nav('avoid','shield','Avoid list',S.allergens.length||'add',S.allergens.length?'':'a',ui.view==='avoid')}
    ${sec('w','Watchlist',nav('f:all','list','All products',cnt('all'),'',isF('all'))+nav('f:bad','x','Not safe',nb,nb?'r':'',isF('bad'))+nav('f:attn','alert','Needs a look',na,na?'a':'',isF('attn'))+nav('f:ok','check','Looks fine',cnt('ok'),'',isF('ok')))}
    ${sec('c','Categories',nav('f:all','list','Show all',cnt('all'))+nav('f:cat:skin','drop','Skin & body',cnt('cat:skin'),'',isF('cat:skin'))+nav('f:cat:hair','hair','Hair',cnt('cat:hair'),'',isF('cat:hair'))+nav('f:cat:food','basket','Food & drink',cnt('cat:food'),'',isF('cat:food')))}
    ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
@@ -373,7 +373,6 @@ function renderDetail(){
     <li><b>Verdict.</b> Red means a recent source lists something you avoid, even if other sources don't. Amber means sources disagree, the information is old, or an ingredient is often coconut-derived. Green means all sources agree and nothing is flagged.</li>
     <li><b>Updates.</b> Products with a barcode are checked against the open databases when you open them (at most once a week), or use “Check for updates” and “Check all for updates”. A changed ingredient list is added as a new dated source, so you see exactly what changed. This needs the self-hosted version.</li>
     <li><b>Product icons.</b> Under each product you'll see what it contains (gluten, dairy, nuts, fragrance and more), what it may contain, and labels such as vegan, organic or not tested on animals. They come from the product's ingredient list and from the open databases. Red icons are on your avoid list. Hover or long-press an icon to see where it comes from. A label like “not tested on animals” only shows when the product actually carries it.</li>
-    <li><b>Quick check.</b> For a product you don't own yet: look it up by brand and name or barcode (or paste its ingredient list) and see straight away whether it's safe for you. Nothing is saved, and there's no brand, barcode or update checking. It's a one-off check, for example in the shop or while browsing a webshop. If you decide to buy it, save it to your watchlist from the result.</li></ol>
     <p class="note">Your own label photo counts most, then the brand's site, then shop pages, then databases. Newer sources count more than old ones. The packaging in your hand is always the final word.</p></div>`;return}
   if(ui.view==='avoid'){el.innerHTML=`<h2>Your avoid list</h2>
     <p style="margin:6px 0 14px;max-width:62ch">Add everything you react to or want to stay away from: allergies, intolerances, or ingredients you'd rather skip. Every product on your watchlist, and everything you look up, is checked against this list.</p>
@@ -398,23 +397,16 @@ function renderDetail(){
       <p class="note">● listed · – not listed · red: on your list · amber: possibly related · shaded rows: the sources disagree · + / − adds or removes an ingredient from your avoid list</p>`}
   const opts=Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${d.kind===k?'selected':''}>${v}</option>`).join('');
   if(p.quick){const hasRes=p.sources.length>0;
-    const paste=`<div style="display:grid;gap:10px;margin-top:10px"><textarea id="sr" aria-label="Ingredient list" placeholder="e.g. Aqua, Glycerin, Cocos Nucifera Oil, Parfum…">${esc(d.raw)}</textarea>
-      <div class="row" style="margin:0"><button class="btn" data-act="adds">Check these ingredients</button>
-        ${sample?`<button class="btn ghost" data-act="tidy" ${ui.busy?'disabled':''}>Pick out the list with Claude</button>`:''}
-        ${sample&&imgOK?`<label class="btn ghost" style="display:inline-flex;align-items:center;color:var(--brand)">Read a label photo<input type="file" id="sp" accept="image/*" hidden></label>`:''}
-        <span class="note" style="margin:0">${esc(ui.busy||ui.msg)}</span></div></div>`;
     el.innerHTML=(p.matched?`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''} · not on your watchlist</p>
         <h2>${esc(p.name)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
         ${safeImg(p.page)?`<div class="plinks"><a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a></div>`:''}</div></div>`
-      :`<p class="note" style="margin:0">One-off check · nothing is saved</p><h2>Quick check</h2>
-        <p style="margin:6px 0 4px;max-width:62ch">Paste the ingredient list of a product you're curious about, copied from a webshop or typed off the pack${sample&&imgOK?', or take a photo of the label':''}, and see straight away whether it's safe for you. To look up a product by name or barcode, use the search bar at the top.</p>`)
+      :`<h2>Product lookup</h2>${ui.qbusy?'<p class="note">Looking it up…</p>':''}`)
     +(hasRes||p.matched?actionBar(p):'')+altPanel(p)
     +(ui.qmsg?`<p class="note">${esc(ui.qmsg)}</p>`:'')
     +(ui.qfound.length?`<h3>Which one is it?</h3><div class="srcs">${ui.qfound.map((x,i)=>`<div class="card src">${thumb({img:x.img,cat:x.cat,cats:x.cats},56)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${x.ing?'has ingredient list':'no ingredient list yet'}</p></div><button class="btn quiet" data-act="qpick:${i}">This one</button></div>`).join('')}</div>`:'')
     +(hasRes?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?'Not safe for you':a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh| is listed by /.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>${badgeRow(p,a)}`
-      +(p.matched?`<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Ingredients · ${esc(p.sources[0].where||'')}, ${esc(fmtD(p.sources[0].date))}</summary><p class="note" style="margin:6px 0 0">Tap + to add an ingredient to your avoid list, or − to remove what flags it.</p>${ingList(p.sources[0].raw)}</details>`
-        :`<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Ingredients</summary>${ingList(p.sources[0].raw)}</details><h3>Keep it?</h3><div class="row" style="margin-top:0"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><button class="btn" data-act="qsave">Save to watchlist</button></div>`):'')
-    +(p.matched?`<details class="card" style="margin-top:12px" ${ui.qpaste?'open':''}><summary style="cursor:pointer;font-weight:600;min-height:32px">Paste a different ingredient list</summary>${paste}</details>`:`<div class="card" style="margin-top:12px">${paste}</div>`);
+      +(p.matched?`<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Ingredients · ${esc(p.sources[0].where||'')}, ${esc(fmtD(p.sources[0].date))}</summary><p class="note" style="margin:6px 0 0">Tap + to add an ingredient to your avoid list, or − to remove what flags it.</p>${ingList(p.sources[0].raw)}</details>`:''):'')
+    ;
     return}
   el.innerHTML=`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''}</p>
     <h2>${esc(p.name)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
@@ -784,21 +776,21 @@ function runQuick(x){const q=ui.quick;if(!q||!x)return;
   Object.assign(q,{name:x.name,brand:x.brand||ui.qlook.brand,ean:x.code||'',img:x.img||'',page:pageUrl(x),tags:x.tags||[],cat:typeOf(x),matched:true});
   ui.qlook={brand:q.brand,name:x.name,ean:x.code||ui.qlook.ean};ui.qfound=[];
   if(x.ing){q.sources=[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:pageUrl(x),raw:x.ing}];ui.draft.raw=x.ing;ui.qmsg='';ui.qpaste=false}
-  else{q.sources=[];ui.qmsg='Found it, but the database has no ingredient list for it yet. Paste it below, or check the label.';ui.qpaste=true}
+  else{q.sources=[];ui.qmsg='Found it, but the database has no ingredient list for it yet. Add it to your watchlist, then add the list from a shop page or the label.';ui.qpaste=true}
   render()}
 async function quickLookup(){const L=ui.qlook,ean=(L.ean||'').replace(/\s/g,'');ui.qbusy=true;ui.qmsg='';ui.qfound=[];renderDetail();
   try{
     if(/^\d{8,14}$/.test(ean)){const f=await lookupEan(ean,'cosmetic');const x=f.find(y=>y.ing)||f[0];if(x){ui.qbusy=false;return runQuick(x)}
-      ui.qmsg='This barcode isn\'t in the open databases yet. Try brand and name, or paste the ingredients below.';ui.qpaste=true}
+      ui.qmsg='This barcode isn\'t in the open databases yet. Try the brand and name instead, or add it manually.';ui.qpaste=true}
     else if(L.brand.trim()||L.name.trim()){let items=[];const cb=await cataBrand(L.brand.trim());
       if(cb)items=rank(cb,norm(L.name.trim()),x=>x.name).slice(0,6);
       if(cb&&L.name.trim()&&items.length===1&&items[0].ing){ui.qbusy=false;return runQuick(items[0])}
       if(items.length<3){try{const more=await findProducts([L.brand,L.name].map(v=>v.trim()).filter(Boolean).join(' '));const seen=new Set(items.map(x=>x.code));items=items.concat(more.filter(x=>!seen.has(x.code)))}catch(e){if(!items.length)throw e}}
       items=items.slice(0,6);
       if(items.length===1&&items[0].ing){ui.qbusy=false;return runQuick(items[0])}
-      ui.qfound=items;ui.qmsg=items.length?'Which one is it?':'No match found. Check the spelling, try the barcode, or paste the ingredients below.';if(!items.length)ui.qpaste=true}
+      ui.qfound=items;ui.qmsg=items.length?'Which one is it?':'No match found. Check the spelling, try the barcode, or add it manually.';if(!items.length)ui.qpaste=true}
     else ui.qmsg='Fill in a brand and product name, or a barcode.'}
-  catch(e){ui.qmsg=online===false?'Can\'t reach the product databases from here. Paste the ingredients below instead.':'The lookup failed. Try again, or paste the ingredients below.';ui.qpaste=true}
+  catch(e){ui.qmsg=online===false?'Can\'t reach the product databases from here.':'The lookup failed. Try again in a moment.';ui.qpaste=true}
   ui.qbusy=false;renderDetail()}
 function setupQuick(){const qb=$('#qlb'),qn=$('#qln'),qe=$('#qle');if(!qb||qb.dataset.ok)return;qb.dataset.ok='1';
   const sync=()=>{ui.qlook={brand:qb.value,name:qn.value,ean:qe.value}};qe.addEventListener('input',sync);let nc;

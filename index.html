@@ -20,7 +20,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-.dim{position:fixed;inset:0;background:rgba(20,12,15,.3);opacity:0;pointer-events:none;transition:opacity 1s ease;z-index:21}
+.dim{position:fixed;inset:0;background:rgba(20,12,15,.5);opacity:0;pointer-events:none;transition:opacity 1s ease;z-index:21}
 body.dimmed .dim{opacity:1}
 .gbar{transition:background-color 1s ease,border-color 1s ease}body.dimmed .gbar{background-color:transparent;border-bottom-color:transparent}
 .bellw{transition:opacity 1s ease}body.dimmed .bellw{opacity:.4}
@@ -104,7 +104,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .sugbox li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;padding:10px 12px;border-radius:8px;cursor:pointer}
 .sbtns{grid-row:1/3;grid-column:3;display:flex;gap:6px;align-self:center}
 .sbtn{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
-.sbtn svg{width:18px;height:18px}.sbtn:hover{background:var(--hov)}.sbtn.add{color:var(--ok);border-color:var(--ok);background:var(--okbg)}.sbtn.del{color:var(--bad);border-color:var(--bad);background:var(--badbg)}
+.sbtn svg{width:18px;height:18px}.sbtn[data-b="forget"]{border-color:transparent;background:none;color:var(--mut);width:30px;height:30px}.sbtn[data-b="forget"] svg{width:15px;height:15px}.sbtn:hover{background:var(--hov)}.sbtn.add{color:var(--ok);border-color:var(--ok);background:var(--okbg)}.sbtn.del{color:var(--bad);border-color:var(--bad);background:var(--badbg)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100vw - 32px);font-size:15px}
 .toast button{font:inherit;font-weight:700;background:none;border:0;color:var(--bg);text-decoration:underline;cursor:pointer;min-height:36px}
 .ibtn{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--bg);display:inline-grid;place-items:center;cursor:pointer;padding:0;vertical-align:middle;margin-left:6px}
@@ -260,8 +260,8 @@ const catalog=()=>[...Object.entries(GROUPS).map(([k,g])=>({kind:'group',key:k,l
 let CAT=null;
 const KEY='safeshelf-v1';
 
-let S={allergens:[],products:[],sel:null};
-try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;}}catch(e){}
+let S={allergens:[],products:[],history:[],sel:null};
+try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;}if(l&&Array.isArray(l.history))S.history=l.history.filter(h=>h&&typeof h.t==='string').slice(0,30)}catch(e){}
 const ui={open:{},alt2:{},qlook:{brand:'',name:'',ean:''},qfound:[],qmsg:'',qbusy:false,qpaste:false,match:{},upd:{},allBusy:false,allMsg:'',pf:{brand:'',name:'',ean:'',cat:'skin',filt:'all',touched:false},pick:null,fq:'',found:[],fmsg:'',finding:false,view:'product',q:'',searching:false,quick:null,bk:'',bkmsg:'',filter:'all',adding:false,busy:'',msg:'',alts:null,draft:{kind:'retailer',where:'',date:today(),url:'',raw:''}};
 let col=null,sample=null,imgOK=false;
 
@@ -330,7 +330,7 @@ const cur=()=>ui.view==='quick'?ui.quick:products().find(x=>x.id===S.sel);
 const RANK={bad:0,check:1,empty:2,ok:3};
 const FILTERS={all:'All products',attn:'Needs a look',bad:'Not safe for you',ok:'Looks fine','cat:skin':'Skin & body','cat:hair':'Hair','cat:food':'Food & drink'};
 const passes=(f,p,a)=>f==='all'||(f==='attn'&&(a.status==='check'||a.status==='empty'))||(f==='bad'&&a.status==='bad')||(f==='ok'&&a.status==='ok')||(f.startsWith('cat:')&&typeOf(p)===f.slice(4));
-const ICONS={plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+const ICONS={plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
  scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',
  list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',alert:'<path d="M12 3.5l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
  x:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
@@ -491,11 +491,11 @@ function render(){renderList();renderDetail();renderSide();renderBell();renderAl
 let syncText='Saved on this device.';
 const sync=t=>{syncText=t;const e=$('#sync');if(e)e.textContent=t};
 const dirty=new Set();let flushing=false;
-function touch(...keys){try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products}))}catch(e){}
+function touch(...keys){try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products,history:S.history}))}catch(e){}
   if(!col)return;keys.forEach(k=>dirty.add(k));flush()}
 async function flush(){if(flushing)return;flushing=true;let fails=0;
   while(dirty.size&&col){const k=dirty.values().next().value;dirty.delete(k);
-    try{if(k==='settings')await col.doc('settings').set({allergens:S.allergens});
+    try{if(k==='settings')await col.doc('settings').set({allergens:S.allergens,history:S.history});
       else{const p=S.products.find(x=>x.id===k);if(p)await col.doc('p-'+k).set({p:JSON.parse(JSON.stringify(p))});else await col.doc('p-'+k).delete()}
       sync('Saved to your Claude account.')}
     catch(e){if(e&&e.code==='invalid_argument'){col=null;sync('Saved on this device only: this link is view-only for you.')}
@@ -791,14 +791,15 @@ function gsBtns(it){
   if(it.kind==='name'){const on=onList({name:it.label,brand:it.brand});return[L,on?{act:'del',icon:'minus',title:'Remove from watchlist',cls:'del'}:{act:'add',icon:'plus',title:'Add to watchlist',cls:'add'}]}
   if(it.kind==='ean')return[L];return[]}
 function gsAction(it,act){
-  if(act==='look'){$('#gs').value='';gsPick(it,$('#gs'));return false}
+  if(act==='forget'){S.history=S.history.filter(h=>norm(h.t)!==norm(it.t));touch('settings');return true}
+  if(act==='look'){remember($('#gs').value);$('#gs').value='';gsPick(it,$('#gs'));return false}
   if(it.kind==='ing'){const c=it.c;
     if(act==='avadd'&&!avoidOf(c)){const e=c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]};S.allergens.push(e);touch('settings');render();
       toast(c.label+' added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==e);touch('settings');render()});return true}
     if(act==='avdel'){const e=avoidOf(c);if(!e)return true;const i=S.allergens.indexOf(e);S.allergens.splice(i,1);touch('settings');render();
       toast(c.label+' removed from your avoid list',()=>{S.allergens.splice(Math.min(i,S.allergens.length),0,e);touch('settings');render()});return true}
     return true}
-  if(act==='add'){const np=it.kind==='db'?addFromData(it.x.db):addByName(it.label,it.brand);render();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));if(it.kind==='name')autoRefresh(np);return true}
+  if(act==='add'){remember($('#gs').value);const np=it.kind==='db'?addFromData(it.x.db):addByName(it.label,it.brand);render();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));if(it.kind==='name')autoRefresh(np);return true}
   if(act==='del'){const p=it.kind==='mine'?it.p:onList(it.kind==='db'?it.x.db:{name:it.label,brand:it.brand});if(p)removeProduct(p);return true}
   return false}
 function removeProductSilent(p){const i=S.products.indexOf(p);if(i<0)return;S.products.splice(i,1);touch(p.id);if(S.sel===p.id)S.sel=null;render()}
@@ -824,7 +825,17 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');
   return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),{header:true,label:'Ingredients for your avoid list'},...ings,...man]}
 function gsLive(q){clearTimeout(GS.timer);if(q.length<3||/^[\d\s]+$/.test(q)||online===false||GS.live[q])return;
   GS.timer=setTimeout(async()=>{try{const r=await findProducts(q);GS.live[q]=r.slice(0,6);gsCombo&&gsCombo.redraw()}catch(e){}},450)}
+const POPULAR=['zonnebrand','shampoo','douchegel','dagcrème','bodylotion','deodorant','tandpasta','handcrème','conditioner','glutenvrij','pindakaas','havermelk'];
+function remember(term){const t=String(term||'').trim();if(t.length<2)return;const k=norm(t);const h=S.history.find(x=>norm(x.t)===k);
+  if(h){h.n=(h.n||1)+1;h.at=Date.now();h.t=t}else S.history.unshift({t,n:1,at:Date.now()});
+  S.history=S.history.sort((a,b)=>b.at-a.at).slice(0,30);touch('settings')}
+function histItems(){const now=Date.now();const score=h=>(h.n||1)+6/(1+(now-(h.at||0))/864e5);
+  const mine=[...S.history].sort((a,b)=>score(b)-score(a)).slice(0,8).map(h=>({label:h.t,desc:(h.n||1)>1?'Searched '+h.n+' times':'Recent search',kind:'hist',t:h.t,btns:[{act:'forget',icon:'close',title:'Remove from search history'}]}));
+  const pop=POPULAR.filter(t=>!mine.some(m=>norm(m.t)===norm(t))).slice(0,8-mine.length).map(t=>({label:t,desc:'Popular search',kind:'hist',t,btns:[]}));
+  return[...(mine.length?[{header:true,label:'Recent searches'},...mine]:[]),...(pop.length?[{header:true,label:mine.length?'Popular':'Popular searches'},...pop]:[])]}
 function gsPick(it,gs){
+  if(it.kind==='hist'){gs.value=it.t;gs.focus();gs.dispatchEvent(new Event('input'));return}
+  if(it.kind!=='brand'&&it.kind!=='mine')remember(gs.value);
   if(it.kind==='mine'){gs.value='';S.sel=it.p.id;ui.view='product';clearDraft();render();autoRefresh(cur());toDetail();return}
   if(it.kind==='ing'){gs.value='';gs.blur();ui.view='avoid';render();toDetail();return}
   if(it.kind==='brand'){gs.value=it.b.label+' ';loadBrand(it.b.label,()=>gsCombo&&gsCombo.redraw());gs.focus();gs.dispatchEvent(new Event('input'));return}
@@ -833,11 +844,11 @@ function gsPick(it,gs){
   if(it.kind==='name')return openLookup({brand:it.brand||'',name:it.label});
   if(it.kind==='ean')return openLookup({ean:it.v});
   if(it.kind==='manual'){const bi=brandIn(norm(it.v));ui.pf={...ui.pf,brand:bi?bi.b.label:'',name:bi?cap(bi.rest):it.v,ean:''};ui.view='new';render();toDetail();const n=$(bi?'#pn':'#pb');n&&n.focus()}}
-function gsEnter(gs){const raw=gs.value.trim();if(!raw)return;const ean=raw.replace(/\s/g,'');gs.value='';gs.blur();
+function gsEnter(gs){const raw=gs.value.trim();if(!raw)return;remember(raw);const ean=raw.replace(/\s/g,'');gs.value='';gs.blur();
   if(/^\d{8,14}$/.test(ean))return openLookup({ean});const bi=brandIn(norm(raw));openLookup(bi?{brand:bi.b.label,name:bi.rest}:{name:raw})}
 function setupGlobal(){const gs=$('#gs');if(!gs||gs.dataset.ok)return;gs.dataset.ok='1';
-  gsCombo=combo(gs,{max:12,head:()=>gs.value.trim()?'':(S.products.length?'Your watchlist':''),
-    items:q=>q?gsItems(q):S.products.slice(-6).reverse().map(p=>{const o={label:p.name,desc:(p.brand?p.brand+' · ':'')+'on your watchlist',tag:'',kind:'mine',p};o.btns=gsBtns(o);return o}),action:gsAction,
+  gsCombo=combo(gs,{max:14,head:()=>'',
+    items:q=>q?gsItems(q):histItems(),action:gsAction,
     typed:()=>gsLive(norm(gs.value)),pick:it=>gsPick(it,gs),enter:()=>gsEnter(gs)})}
 function runQuick(x){const q=ui.quick;if(!q||!x)return;
   Object.assign(q,{name:x.name,brand:x.brand||ui.qlook.brand,ean:x.code||'',img:x.img||'',page:pageUrl(x),tags:x.tags||[],cat:typeOf(x),matched:true});
@@ -1015,7 +1026,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
       ui.alts=(r&&Array.isArray(r.suggestions)?r.suggestions:[]).slice(0,5).map(x=>({name:String(x.name||''),brand:String(x.brand||''),why:String(x.why||'')})).filter(x=>x.name)})}
   else if(act==='watch'&&ui.alts){const x=ui.alts[+arg];if(!x)return;const np={id:uid(),name:x.name,brand:x.brand,ean:'',cat:p?typeOf(p):'skin',sources:[],added:new Date().toISOString()};
     S.products.push(np);S.sel=np.id;ui.view='product';ui.alts=null;touch(np.id);render()}
-  else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({allergens:S.allergens,products:S.products}));ui.bkmsg='Copied.'}catch(err){ui.bk=JSON.stringify({allergens:S.allergens,products:S.products});ui.bkmsg='Copy blocked here. The data is in the box below.'}renderDetail()}
+  else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({allergens:S.allergens,products:S.products,history:S.history}));ui.bkmsg='Copied.'}catch(err){ui.bk=JSON.stringify({allergens:S.allergens,products:S.products,history:S.history});ui.bkmsg='Copy blocked here. The data is in the box below.'}renderDetail()}
   else if(act==='restore'){try{const v=JSON.parse(ui.bk);if(!Array.isArray(v.products)||!Array.isArray(v.allergens))throw 0;
       const old=S.products.map(x=>x.id);S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);S.sel=null;
       touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Restored.';ui.bk='';render()}catch(err){ui.bkmsg='That doesn\'t look like Safe Shelf data.';renderDetail()}}
@@ -1032,9 +1043,9 @@ setupGlobal();render();autoRefresh(cur());loadCatalogue();
     const c=d.collection('data/users/'+id);const snap=await c.get();clearTimeout(timer);col=c;
     if(snap.empty){if(S.products.length){touch('settings',...S.products.map(x=>x.id))}sync('Ready. Changes save to your Claude account.')}
     else{const ps=[];let al=null;
-      snap.docs.forEach(x=>{const v=x.data()||{};if(x.id==='settings'&&Array.isArray(v.allergens))al=JSON.parse(JSON.stringify(v.allergens));else if(x.id.startsWith('p-')&&v.p&&v.p.name)ps.push(JSON.parse(JSON.stringify(v.p)))});
+      snap.docs.forEach(x=>{const v=x.data()||{};if(x.id==='settings'&&Array.isArray(v.allergens)){al=JSON.parse(JSON.stringify(v.allergens));if(Array.isArray(v.history))S.history=JSON.parse(JSON.stringify(v.history)).filter(h=>h&&typeof h.t==='string').slice(0,30)}else if(x.id.startsWith('p-')&&v.p&&v.p.name)ps.push(JSON.parse(JSON.stringify(v.p)))});
       if(al)S.allergens=al;S.products=ps.sort((a,b)=>String(a.added||'').localeCompare(String(b.added||'')));
-      try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products}))}catch(e){}
+      try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products,history:S.history}))}catch(e){}
       render();sync('Synced with your Claude account.');autoRefresh(cur())}
   }catch(e){clearTimeout(timer);sync('Saved on this device only.')}
 })();

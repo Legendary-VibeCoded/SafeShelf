@@ -829,7 +829,8 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');
   const mineIds=new Set(out.filter(o=>o.kind==='mine').map(o=>o.p.id));
   const res=out.filter(o=>{if(o.kind!=='db'&&o.kind!=='name')return true;const on=onList(o.kind==='db'?o.x.db:{name:o.label,brand:o.brand});return!(on&&mineIds.has(on.id))});
   res.forEach(o=>{o.btns=gsBtns(o);o.tag=''});ings.forEach(o=>o.btns=gsBtns(o));
-  if(!ings.length)return res;const prod=res.filter(o=>o.kind!=='manual'),man=res.filter(o=>o.kind==='manual');
+  const prod=res.filter(o=>o.kind!=='manual').slice(0,8),man=res.filter(o=>o.kind==='manual');
+  if(!ings.length)return[...prod,...man];
   return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),{header:true,label:'Ingredients for your avoid list'},...ings,...man]}
 function gsLive(q){clearTimeout(GS.timer);if(q.length<3||/^[\d\s]+$/.test(q)||online===false||GS.live[q])return;
   GS.timer=setTimeout(async()=>{try{const r=await findProducts(q);GS.live[q]=r.slice(0,6);gsCombo&&gsCombo.redraw()}catch(e){}},450)}
@@ -855,7 +856,7 @@ function gsPick(it,gs){
 function gsEnter(gs){const raw=gs.value.trim();if(!raw)return;remember(raw);const ean=raw.replace(/\s/g,'');gs.value='';gs.blur();
   if(/^\d{8,14}$/.test(ean))return openLookup({ean});const bi=brandIn(norm(raw));openLookup(bi?{brand:bi.b.label,name:bi.rest}:{name:raw})}
 function setupGlobal(){const gs=$('#gs');if(!gs||gs.dataset.ok)return;gs.dataset.ok='1';
-  gsCombo=combo(gs,{max:14,head:()=>'',
+  gsCombo=combo(gs,{max:18,head:()=>'',
     items:q=>q?gsItems(q):histItems(),action:gsAction,
     typed:()=>gsLive(norm(gs.value)),pick:it=>gsPick(it,gs),enter:()=>gsEnter(gs)})}
 function runQuick(x){const q=ui.quick;if(!q||!x)return;

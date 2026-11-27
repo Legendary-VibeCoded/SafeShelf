@@ -45,7 +45,7 @@ textarea{width:100%;min-height:120px;resize:vertical}
 .btn{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--brand);background:var(--brand);color:var(--bg);cursor:pointer}
 .btn.ghost{background:transparent;color:var(--brand)}.btn.quiet{background:transparent;border-color:var(--line);color:var(--ink)}
 .btn:disabled{opacity:.5;cursor:default}
-main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;padding:28px max(4vw,16px) 40px;max-width:1240px;margin:0 auto}
+main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;padding:24px max(4vw,16px) 40px;max-width:1240px;margin:0 auto}
 @media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}}
 .app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;z-index:20}
@@ -199,10 +199,7 @@ footer textarea{min-height:70px;font-size:14px}
 <div>
 <div class="topbar"><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>Safe Shelf</div>
 <div class="gbar"><div class="gin"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)"><kbd class="kbd" title="Press / to search">/</kbd></div><div class="bellw"><button id="bell" class="bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bdot" id="bdot" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div></div></div>
-<header class="band" id="top"><div class="wrap">
-  <h1>Safe Shelf</h1>
-  <p class="lede">Your favourite products, checked against your own list of ingredients to avoid, comparing every source we have so a reformulation can't slip through.</p>
-</div></header>
+
 <main>
   <section aria-label="Watchlist">
     <div class="row" style="margin-top:0;justify-content:space-between">

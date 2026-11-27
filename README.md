@@ -9,6 +9,8 @@ Safe Shelf checks your favourite beauty, hair, skin and food products against yo
 - **Sources compared:** ingredient lists from the open databases, shop pages, brand sites and your own label photos, side by side. Red means a recent source lists something you avoid, even if the others don't. Amber means the sources disagree, the information is old, or an ingredient is often coconut-derived.
 - **Update checks:** products with a barcode are looked up again in [Open Beauty Facts](https://world.openbeautyfacts.org) and [Open Food Facts](https://world.openfoodfacts.org) when opened (at most weekly), or all at once with "Check all for updates". A changed ingredient list is added as a new dated source.
 - **Missing products:** if a barcode isn't in the databases yet, Safe Shelf links you to add it there, so it can be found and checked next time.
+- **Product catalogue:** every Monday a GitHub Action downloads the full Open Beauty Facts and Open Food Facts databases and keeps the products sold in the Netherlands (plus products tagged as sold at Kruidvat, Holland & Barrett or Etos). Brand and product suggestions come from it, with photos, barcodes and ingredient lists.
+- **Product icons:** what a product contains (gluten, dairy, nuts, fragrance…), what it may contain, and labels such as vegan, organic or not tested on animals, from the ingredient list and the databases.
 - **Quick check:** paste an ingredient list in the shop to check it on the spot without saving it.
 
 ## Where your data lives
@@ -21,6 +23,14 @@ Safe Shelf helps you decide what to double-check. It reads ingredient lists, but
 
 ## Hosting
 
-It's one self-contained `index.html` with no build step. GitHub Pages serves it from the `main` branch root.
+The app is one self-contained `index.html`. The workflow in `.github/workflows/pages.yml` deploys it to GitHub Pages together with the product catalogue:
+
+- on every push to `main` (reusing the last catalogue),
+- every Monday (rebuilding the catalogue from the latest database downloads),
+- or by hand: Actions → "Build catalogue and deploy" → Run workflow (tick "Rebuild" for a fresh catalogue).
+
+GitHub Pages must be set to **Settings → Pages → Source: GitHub Actions**.
+
+`tools/build_catalogue.py` builds the catalogue (`catalogue/brands.json` plus one file per brand). The first build takes a while, because the Open Food Facts download is several gigabytes.
 
 Product data and photos: © Open Beauty Facts / Open Food Facts contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).

@@ -20,8 +20,11 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-.dim{position:fixed;inset:0;background:rgba(20,12,15,.42);opacity:0;pointer-events:none;transition:opacity 1s ease;z-index:21}
+.dim{position:fixed;inset:0;background:rgba(20,12,15,.3);opacity:0;pointer-events:none;transition:opacity 1s ease;z-index:21}
 body.dimmed .dim{opacity:1}
+.gbar{transition:background-color 1s ease,border-color 1s ease}body.dimmed .gbar{background-color:transparent;border-bottom-color:transparent}
+.bellw{transition:opacity 1s ease}body.dimmed .bellw{opacity:.4}
+body.dimmed .gwrap input{box-shadow:0 8px 28px rgba(0,0,0,.18)}
 .lift{position:relative;z-index:22}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}

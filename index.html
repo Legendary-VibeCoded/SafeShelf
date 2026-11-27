@@ -201,7 +201,7 @@ const KEY='safeshelf-v1';
 
 let S={allergens:[],products:[],sel:null};
 try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;}}catch(e){}
-const ui={match:{},upd:{},allBusy:false,allMsg:'',pf:{brand:'',name:'',ean:'',cat:'skin',filt:'all',touched:false},pick:null,fq:'',found:[],fmsg:'',finding:false,view:'product',q:'',searching:false,quick:null,bk:'',bkmsg:'',filter:'all',adding:false,busy:'',msg:'',alts:null,draft:{kind:'retailer',where:'',date:today(),url:'',raw:''}};
+const ui={qlook:{brand:'',name:'',ean:''},qfound:[],qmsg:'',qbusy:false,qpaste:false,match:{},upd:{},allBusy:false,allMsg:'',pf:{brand:'',name:'',ean:'',cat:'skin',filt:'all',touched:false},pick:null,fq:'',found:[],fmsg:'',finding:false,view:'product',q:'',searching:false,quick:null,bk:'',bkmsg:'',filter:'all',adding:false,busy:'',msg:'',alts:null,draft:{kind:'retailer',where:'',date:today(),url:'',raw:''}};
 let col=null,sample=null,imgOK=false;
 
 /* ---------- parsing and matching ---------- */
@@ -352,7 +352,7 @@ function renderDetail(){
     <li><b>Verdict.</b> Red means a recent source lists something you avoid, even if other sources don't. Amber means sources disagree, the information is old, or an ingredient is often coconut-derived. Green means all sources agree and nothing is flagged.</li>
     <li><b>Updates.</b> Products with a barcode are checked against the open databases when you open them (at most once a week), or use “Check for updates” and “Check all for updates”. A changed ingredient list is added as a new dated source, so you see exactly what changed. This needs the self-hosted version.</li>
     <li><b>Product icons.</b> Under each product you'll see what it contains (gluten, dairy, nuts, fragrance and more), what it may contain, and labels such as vegan, organic or not tested on animals. They come from the product's ingredient list and from the open databases. Red icons are on your avoid list. Hover or long-press an icon to see where it comes from. A label like “not tested on animals” only shows when the product actually carries it.</li>
-    <li><b>Quick check.</b> For a product you don't own yet: paste its ingredient list and see straight away whether it's safe for you. Nothing is saved, and there's no brand, barcode or update checking. It's a one-off check, for example in the shop or while browsing a webshop. If you decide to buy it, save it to your watchlist from the result.</li></ol>
+    <li><b>Quick check.</b> For a product you don't own yet: look it up by brand and name or barcode (or paste its ingredient list) and see straight away whether it's safe for you. Nothing is saved, and there's no brand, barcode or update checking. It's a one-off check, for example in the shop or while browsing a webshop. If you decide to buy it, save it to your watchlist from the result.</li></ol>
     <p class="note">Your own label photo counts most, then the brand's site, then shop pages, then databases. Newer sources count more than old ones. The packaging in your hand is always the final word.</p></div>`;return}
   if(ui.view==='backup'){el.innerHTML=`<h2>Backup and restore</h2><p class="note">Everything saves automatically. A backup is handy before big changes or for moving to another account.</p>
     <div class="row"><button class="btn quiet" data-act="copy">Copy my data</button><button class="btn quiet" data-act="restore">Restore from the box below</button><span class="note" style="margin:0">${esc(ui.bkmsg)}</span></div>
@@ -370,17 +370,29 @@ function renderDetail(){
         return`<tr class="${lv} ${diff?'diff':''}"><td>${esc(cap(n))}</td>${a.src.map(s=>{if(!s.set.has(n))return'<td aria-label="not listed">–</td>';const m=s.hits.get(n);return`<td class="${m?(m.level==='hit'?'h':'m'):''}" aria-label="listed">●</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
       <p class="note">● listed · – not listed · red: on your list · amber: possibly related · shaded rows: the sources disagree</p>`}
   const opts=Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${d.kind===k?'selected':''}>${v}</option>`).join('');
-  if(p.quick){el.innerHTML=`<p class="note" style="margin:0">One-off check · nothing is saved</p><h2>Quick check</h2>
-    <p style="margin:6px 0 14px;max-width:62ch">Thinking about buying something new? Paste its ingredient list, copied from a shop's website or typed off the pack${sample&&imgOK?', or take a photo of the label':''}, and see straight away whether it contains anything on your avoid list. Nothing goes on your watchlist unless you save it afterwards.</p>
-    <div class="card" style="display:grid;gap:10px">
-      <label>Ingredient list<textarea id="sr" placeholder="e.g. Aqua, Glycerin, Cocos Nucifera Oil, Parfum…">${esc(d.raw)}</textarea></label>
-      <div class="row" style="margin:0"><button class="btn" data-act="adds">Check ingredients</button>
+  if(p.quick){const L=ui.qlook,hasRes=p.sources.length>0;
+    el.innerHTML=`<p class="note" style="margin:0">One-off check · nothing is saved</p><h2>Quick check</h2>
+    <p style="margin:6px 0 14px;max-width:62ch">Thinking about buying something new? Look it up by brand and name, or by barcode, and see straight away whether it contains anything on your avoid list. Nothing goes on your watchlist unless you save it afterwards.</p>
+    <form class="card" id="fq" style="display:grid;gap:10px" autocomplete="off">
+      <div class="grid2"><label class="ac">Brand<input id="qlb" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="e.g. Andrélon" value="${esc(L.brand)}"></label>
+        <label class="ac">Product name<input id="qln" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="${L.brand?'Products from '+esc(L.brand):'Start typing'}" value="${esc(L.name)}"></label></div>
+      <label>Barcode (optional)<input id="qle" inputmode="numeric" placeholder="Number under the barcode" value="${esc(L.ean)}"></label>
+      <div class="row" style="margin:0"><button class="btn" type="submit" ${ui.qbusy?'disabled':''}>${ui.qbusy?'Looking up…':'Look up and check'}</button><span class="note" style="margin:0">${esc(ui.qmsg)}</span></div>
+      ${ui.qfound.length?`<div class="srcs">${ui.qfound.map((x,i)=>`<div class="card src" style="background:var(--bg)">${thumb({img:x.img,cat:x.cat,cats:x.cats},56)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${x.ing?'has ingredient list':'no ingredient list yet'}</p></div><button class="btn quiet" type="button" data-act="qpick:${i}">This one</button></div>`).join('')}</div>`:''}
+    </form>
+    ${hasRes||p.matched?`<div class="phead" style="margin-top:20px">${thumb(p,88)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''}</p>
+      <h3 style="margin:2px 0 0;font-size:22px">${esc(p.matched?p.name:'Your pasted ingredient list')}</h3><p style="margin:2px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
+      ${safeImg(p.page)?`<div class="plinks"><a href="${esc(p.page)}" target="_blank" rel="noopener">View product online</a></div>`:''}</div></div>`:''}
+    ${hasRes?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?'Not safe for you':a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh| is listed by /.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
+    ${badgeRow(p,a)}
+    <h3>Keep it?</h3><div class="row" style="margin-top:0"><input id="qb" placeholder="Brand" aria-label="Brand" value="${esc(p.brand||L.brand)}" style="flex:1 1 140px"><input id="qn" placeholder="Product name" aria-label="Product name" value="${esc(p.matched?p.name:L.name)}" style="flex:1 1 200px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Check another</button></div>`:''}
+    <details class="card" style="margin-top:16px" ${ui.qpaste||(d.raw&&!p.matched)?'open':''}><summary style="cursor:pointer;font-weight:600;min-height:32px">Or paste the ingredient list yourself</summary>
+      <div style="display:grid;gap:10px;margin-top:10px"><textarea id="sr" aria-label="Ingredient list" placeholder="e.g. Aqua, Glycerin, Cocos Nucifera Oil, Parfum…">${esc(d.raw)}</textarea>
+      <div class="row" style="margin:0"><button class="btn" data-act="adds">Check these ingredients</button>
         ${sample?`<button class="btn ghost" data-act="tidy" ${ui.busy?'disabled':''}>Pick out the list with Claude</button>`:''}
         ${sample&&imgOK?`<label class="btn ghost" style="display:inline-flex;align-items:center;color:var(--brand)">Read a label photo<input type="file" id="sp" accept="image/*" hidden></label>`:''}
-        <span class="note" style="margin:0">${esc(ui.busy||ui.msg)}</span></div></div>
-    ${p.sources.length?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?'Not safe for you':a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh/.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
-    ${badgeRow(p,a)}
-    <h3>Keep it?</h3><div class="row" style="margin-top:0"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Check another</button></div>`:''}`;return}
+        <span class="note" style="margin:0">${esc(ui.busy||ui.msg)}</span></div></div></details>`;
+    setupQuick();return}
   el.innerHTML=`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''}</p>
     <h2>${esc(p.name)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
     <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}
@@ -635,6 +647,37 @@ function combo(input,cfg){
   ul.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-j]');if(li){e.preventDefault();choose(+li.dataset.j)}});
   return{redraw:()=>{if(document.activeElement===input)draw()}}}
 let online=null;const dbCache={};
+function runQuick(x){const q=ui.quick;if(!q||!x)return;
+  Object.assign(q,{name:x.name,brand:x.brand||ui.qlook.brand,ean:x.code||'',img:x.img||'',page:pageUrl(x),tags:x.tags||[],cat:typeOf(x),matched:true});
+  ui.qlook={brand:q.brand,name:x.name,ean:x.code||ui.qlook.ean};ui.qfound=[];
+  if(x.ing){q.sources=[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:pageUrl(x),raw:x.ing}];ui.draft.raw=x.ing;ui.qmsg='';ui.qpaste=false}
+  else{q.sources=[];ui.qmsg='Found it, but the database has no ingredient list for it yet. Paste it below, or check the label.';ui.qpaste=true}
+  render()}
+async function quickLookup(){const L=ui.qlook,ean=(L.ean||'').replace(/\s/g,'');ui.qbusy=true;ui.qmsg='';ui.qfound=[];renderDetail();
+  try{
+    if(/^\d{8,14}$/.test(ean)){const f=await lookupEan(ean,'cosmetic');const x=f.find(y=>y.ing)||f[0];if(x){ui.qbusy=false;return runQuick(x)}
+      ui.qmsg='This barcode isn\'t in the open databases yet. Try brand and name, or paste the ingredients below.';ui.qpaste=true}
+    else if(L.brand.trim()||L.name.trim()){let items=[];const cb=await cataBrand(L.brand.trim());
+      if(cb)items=rank(cb,norm(L.name.trim()),x=>x.name).slice(0,6);
+      if(items.length<3){try{const more=await findProducts([L.brand,L.name].map(v=>v.trim()).filter(Boolean).join(' '));const seen=new Set(items.map(x=>x.code));items=items.concat(more.filter(x=>!seen.has(x.code)))}catch(e){if(!items.length)throw e}}
+      items=items.slice(0,6);
+      if(items.length===1&&items[0].ing){ui.qbusy=false;return runQuick(items[0])}
+      ui.qfound=items;ui.qmsg=items.length?'Which one is it?':'No match found. Check the spelling, try the barcode, or paste the ingredients below.';if(!items.length)ui.qpaste=true}
+    else ui.qmsg='Fill in a brand and product name, or a barcode.'}
+  catch(e){ui.qmsg=online===false?'Can\'t reach the product databases from here. Paste the ingredients below instead.':'The lookup failed. Try again, or paste the ingredients below.';ui.qpaste=true}
+  ui.qbusy=false;renderDetail()}
+function setupQuick(){const qb=$('#qlb'),qn=$('#qln'),qe=$('#qle');if(!qb||qb.dataset.ok)return;qb.dataset.ok='1';
+  const sync=()=>{ui.qlook={brand:qb.value,name:qn.value,ean:qe.value}};qe.addEventListener('input',sync);let nc;
+  combo(qb,{max:10,head:()=>qb.value?'Brands':'Popular brands',typed:sync,
+    items:q=>rank(brandList().sort((a,b)=>q?0:((b.cata?1:0)-(a.cata?1:0))||(b.n-a.n)),q,x=>x.label).map(x=>({label:x.label,desc:[...x.types].map(t=>TYPES[t]).join(', ')+(x.n?' · '+x.n+(x.cata?' products':' known products'):''),x})),
+    pick:it=>{qb.value=it.label;sync();qn.placeholder='Products from '+it.label;loadBrand(it.label,()=>nc&&nc.redraw());qn.focus()}});
+  nc=combo(qn,{max:10,head:()=>qb.value.trim()?'Products from '+qb.value.trim():'Known products',typed:sync,
+    items:q=>rank(nameList(qb.value.trim()),q,x=>x.name+' '+(qb.value.trim()?'':x.brand)).map(x=>({label:x.name,desc:qb.value.trim()?(x.db?(x.db.ing?'Has ingredient list':'Database'):x.mine?'On your watchlist':''):x.brand,tag:x.db?'Database':x.mine?'Yours':'',x})),
+    pick:it=>{qn.value=it.label;if(!qb.value.trim()&&it.x.brand)qb.value=it.x.brand;sync();
+      if(it.x.db)return runQuick(it.x.db);
+      if(it.x.mine){const mp=S.products.find(p=>norm(p.name)===norm(it.label)&&(!it.x.brand||norm(p.brand||'')===norm(it.x.brand)));if(mp){S.sel=mp.id;ui.view='product';render();return}}
+      quickLookup()}});
+  if(qb.value.trim())loadBrand(qb.value.trim(),()=>nc.redraw())}
 function setupForm(){const pb=$('#pb'),pn=$('#pn');if(!pb||pb.dataset.ok)return;pb.dataset.ok='1';
   const syncPf=()=>{ui.pf={...ui.pf,brand:pb.value,name:pn.value,ean:$('#pe').value,cat:$('#pc').value}};
   const setType=t=>{if(t&&!ui.pf.touched){$('#pc').value=t;syncPf()}};
@@ -705,6 +748,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();
     try{ui.found=await findProducts(q,ui.pf.filt);ui.fmsg=ui.found.length?'Found '+ui.found.length+'. Pick yours:':/^\d{8,14}$/.test(q.replace(/\s/g,''))?'This barcode isn\'t in the open databases yet. Fill in brand and name above (the barcode is kept), and you can add it to the databases from the product page.':'Nothing found in the open product databases. Fill in brand and name above instead.';if(!ui.found.length&&/^\d{8,14}$/.test(q.replace(/\s/g,''))){ui.pf.ean=q.replace(/\s/g,'');ui.pf.notFound=true}}
     catch(err){online=false;ui.fmsg='Couldn\'t reach the product databases from here. Pages hosted inside Claude can\'t connect to other websites, so fill in brand and name above for now.'}
     ui.finding=false;renderList();return}
+  if(e.target.id==='fq'){quickLookup();return}
   if(e.target.id==='fean'){const p=cur();const v=($('#pean').value||'').replace(/\s/g,'');if(!p||!/^\d{8,14}$/.test(v)){ui.upd[p&&p.id]='That doesn\'t look like a barcode: it should be 8 to 14 digits.';renderDetail();return}p.ean=v;touch(p.id);render();refresh(p,false);return}
   if(e.target.id==='fa'){if(!$('#sug').hidden)pick(sug.i)}
   if(e.target.id==='fp'){const name=$('#pn').value.trim();if(!name)return;const x=ui.pick&&norm(ui.pick.name)===norm(name)?ui.pick:null;
@@ -722,6 +766,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     const np={id:uid(),name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:x.ing?[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'',raw:x.ing}]:[],img:x.img||'',page:pageUrl(x),checked:today(),added:new Date().toISOString()};
     S.products.push(np);S.sel=np.id;ui.view='product';ui.adding=false;ui.found=[];ui.fmsg='';ui.fq='';resetDraft();touch(np.id);render()}
   else if(act==='filt'){const pb=$('#pb'),pn=$('#pn');if(pb)ui.pf={...ui.pf,brand:pb.value,name:pn.value,ean:$('#pe').value};ui.pf.filt=arg;if(arg!=='all'&&!ui.pf.touched)ui.pf.cat=arg;ui.found=[];ui.fmsg='';renderList();$('#pb').focus()}
+  else if(act==='qpick'){runQuick(ui.qfound[+arg])}
   else if(act==='findm'&&p){findMatch(p,true)}
   else if(act==='linkm'&&p){const m=ui.match[p.id];const x=m&&m.items[+arg];if(!x)return;
     p.ean=x.code;if(x.img)p.img=x.img;if(x.tags)p.tags=x.tags;p.page=pageUrl(x);p.checked=today();p.notFound=false;if(!p.brand&&x.brand)p.brand=x.brand;
@@ -732,15 +777,16 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   else if(act==='refreshall'){refreshAll()}
   else if(act==='rmphoto'&&p){delete p.photo;touch(p.id);render()}
   else if(act==='search'){ui.searching=!ui.searching;if(!ui.searching)ui.q='';renderList();renderSide();if(ui.searching){$('#sq').focus();$('#sq').scrollIntoView({block:'center'})}}
-  else if(act==='quick'){if(ui.view==='quick'&&ui.quick&&!ui.quick.sources.length){$('#detail').scrollIntoView({behavior:'smooth'});$('#sr')&&$('#sr').focus({preventScroll:true});return}ui.view='quick';ui.quick=newQuick();resetDraft();ui.draft.kind='label';ui.draft.where='In the shop';render();$('#detail').scrollIntoView({behavior:'smooth'})}
+  else if(act==='quick'){if(ui.view==='quick'&&ui.quick&&!ui.quick.sources.length){$('#detail').scrollIntoView({behavior:'smooth'});$('#sr')&&$('#sr').focus({preventScroll:true});return}ui.view='quick';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;resetDraft();ui.draft.kind='label';ui.draft.where='In the shop';render();$('#detail').scrollIntoView({behavior:'smooth'})}
   else if(act==='avoid'){$('#top').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#at').focus({preventScroll:true}),300)}
   else if(act==='backup'||act==='help'){ui.view=act;render();$('#detail').scrollIntoView({behavior:'smooth'})}
   else if(act==='qsave'&&p&&p.quick){const name=($('#qn').value||'').trim();if(!name){$('#qn').focus();return}
-    const np={id:uid(),name,brand:($('#qb').value||'').trim(),ean:'',cat:typeOf({name,brand:($('#qb').value||'').trim()}),sources:p.sources,added:new Date().toISOString()};
+    const brand=($('#qb').value||'').trim();const np={id:uid(),name,brand,ean:p.ean||'',cat:p.matched?typeOf(p):typeOf({name,brand}),sources:p.sources,img:p.img||'',page:p.page||'',tags:p.tags||[],checked:p.ean?today():undefined,added:new Date().toISOString()};
     S.products.push(np);S.sel=np.id;ui.view='product';ui.filter='all';ui.searching=false;ui.q='';resetDraft();touch(np.id);render()}
   else if(act==='rma'){S.allergens=S.allergens.filter(a=>a.id!==arg);touch('settings');render()}
   else if(act==='adds'&&p&&!p.example){readDraft();const d=ui.draft;
     if(!parseList(d.raw).length){ui.msg='Paste an ingredient list first.';renderDetail();return}
+    if(p.quick&&p.matched&&d.raw.trim()!==((p.sources[0]||{}).raw||'').trim()){p.matched=false;p.ean='';p.img='';p.page='';p.tags=[]}
     const ns={id:uid(),kind:d.kind,where:d.where.trim(),date:d.date,url:d.url.trim(),raw:d.raw.trim()};if(p.quick)p.sources=[ns];else{p.sources=p.sources||[];p.sources.push(ns)}
     ui.draft={kind:d.kind,where:p.quick?d.where:'',date:today(),url:'',raw:p.quick?d.raw:''};ui.msg='';if(!p.quick)touch(p.id);render()}
   else if(act==='rms'&&p){p.sources=p.sources.filter(s=>s.id!==arg);if(!p.quick)touch(p.id);render()}

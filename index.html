@@ -235,7 +235,8 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 const fmtD=d=>{const m=/^(\d{4})-(\d{2})/.exec(d||'');return m?MON[+m[2]-1]+' '+m[1]:'no date'};
 const TRUST={label:4,brand:3,retailer:2,database:1};
 const KIND={label:'Label photo',brand:'Brand site',retailer:'Shop page',database:'Database'};
-const G=(label,desc,hit,o={})=>({label,desc,hit,exact:o.exact||[],maybe:o.maybe||[],not:o.not||[],why:o.why||'',alias:o.alias||''});
+const spl=a=>[...new Set((a||[]).map(x=>String(x).replace(/\S+/g,spell)))];
+const G=(label,desc,hit,o={})=>({label,desc,hit:spl(hit),exact:spl(o.exact),maybe:spl(o.maybe),not:spl(o.not),why:o.why||'',alias:o.alias||''});
 const GROUPS={
   coconut:G('Coconut + derivatives','Coconut oil and ingredients made from it',['coconut','cocos nucifera','kokos','coco-','coco ','cocoyl','cocamid','cocoate','cocoglyceride','cocamine'],{exact:['coco'],
     maybe:['caprylic/capric triglyceride','caprylic capric triglyceride','lauric acid','glyceryl laurate','myristic acid','lauryl glucoside','decyl glucoside','sodium lauryl sulfate','sodium laureth sulfate'],why:'often made from coconut',alias:'kokos cocos'}),
@@ -303,7 +304,10 @@ let col=null,sample=null,imgOK=false;
 function norm(s){return String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'')
   .replace(/\be[\s-]?(\d{3,4}[a-z]?)\b/g,'e$1').replace(/\bc\.?\s?i\.?\s?(\d{5})\b/g,'ci $1').replace(/\d+(?:[.,]\d+)?\s*%/g,'').replace(/[*†°]+/g,'')
   .replace(/^\s*(\+\/-|±|may contain:?|kan sporen bevatten van:?|bevat:?)\s*/,'').replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ')
-  .replace(/^[\s.:,-]+|[\s.:,-]+$/g,'').trim()}
+  .replace(/^[\s.:,-]+|[\s.:,-]+$/g,'').trim().replace(/\S+/g,spell)}
+// British and American spellings compared as one (sulphate = sulfate, aluminium = aluminum, ...)
+function spell(w){return w.replace(/sulph/g,'sulf').replace(/aluminium/g,'aluminum').replace(/colour/g,'color').replace(/flavour/g,'flavor').replace(/fibre/g,'fiber')
+  .replace(/^glycerine$/,'glycerin').replace(/(oxid|stabil|caramel|neutral|homogen|pasteur|emulsif|ioni)is(e|ed|er|ation)$/,'$1iz$2').replace(/(hydro|ana)lys(ed|ate)$/,'$1lyz$2').replace(/oestr/g,'estr').replace(/^caesium/,'cesium')}
 const CANON={'water':'aqua','eau':'aqua','aqua/water':'aqua','water/aqua':'aqua','aqua/water/eau':'aqua','fragrance':'parfum','perfume':'parfum','parfum/fragrance':'parfum','fragrance/parfum':'parfum'};
 function parseList(raw){
   let t=String(raw||'').replace(/\r/g,' ').replace(/^\s*(ingredients|ingredienten|ingrediënten|inci|composition|samenstelling)\s*[:：]/i,'');

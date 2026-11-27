@@ -229,7 +229,8 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date().toISOString().slice(0,10);
 const uid=()=>Math.random().toString(36).slice(2,10);
-const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+const codes=s=>String(s).replace(/\bci (\d{5})/g,'CI $1').replace(/\be(\d{3,4}[a-z]?)\b/g,'E$1');
+const cap=s=>{if(!s)return s;s=codes(s);return s.charAt(0).toUpperCase()+s.slice(1)};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fmtD=d=>{const m=/^(\d{4})-(\d{2})/.exec(d||'');return m?MON[+m[2]-1]+' '+m[1]:'no date'};
 const TRUST={label:4,brand:3,retailer:2,database:1};
@@ -263,10 +264,33 @@ const SINGLES=[['E471','Mono- and diglycerides of fatty acids',['mono- and digly
  ['Benzyl alcohol','Preservative and fragrance',[]],['Alcohol denat.','Denatured alcohol',['alcohol denat']],['PEG','Polyethylene glycols',['peg-']],['Retinol','Vitamin A',['retinyl']],['Salicylic acid','BHA exfoliant',[]],
  ['Niacinamide','Vitamin B3',[]],['Tea tree oil','Melaleuca alternifolia',['melaleuca alternifolia']],['Aloe vera','Aloe barbadensis',['aloe barbadensis']],['Beeswax','Cera alba',['cera alba']],['Chamomile','Chamomilla recutita / arnica family',['chamomilla','bisabolol']]];
 const ENUMS="E100|Curcumin|kurkumine\nE101|Riboflavin|riboflavine\nE102|Tartrazine|tartrazine\nE104|Quinoline yellow|chinolinegeel\nE110|Sunset yellow FCF|zonnegeel\nE120|Carmine|karmijnzuur;cochenille\nE122|Azorubine|azorubine\nE124|Ponceau 4R|ponceau 4r\nE129|Allura red AC|allurarood\nE131|Patent blue V|patentblauw\nE132|Indigotine|indigotine\nE133|Brilliant blue FCF|briljantblauw\nE140|Chlorophylls|chlorofyl\nE141|Copper chlorophylls|koperchlorofyl\nE150a|Plain caramel|karamel\nE150b|Caustic sulphite caramel|\nE150c|Ammonia caramel|\nE150d|Sulphite ammonia caramel|\nE151|Brilliant black BN|briljantzwart\nE153|Vegetable carbon|plantaardige koolstof\nE160a|Carotenes|caroteen\nE160b|Annatto|annatto;bixine\nE160c|Paprika extract|paprika-extract\nE160d|Lycopene|lycopeen\nE161b|Lutein|luteïne\nE162|Beetroot red|bietenrood\nE163|Anthocyanins|anthocyanen\nE170|Calcium carbonate|calciumcarbonaat\nE171|Titanium dioxide|titaandioxide\nE172|Iron oxides|ijzeroxide\nE200|Sorbic acid|sorbinezuur\nE202|Potassium sorbate|kaliumsorbaat\nE210|Benzoic acid|benzoëzuur\nE211|Sodium benzoate|natriumbenzoaat\nE212|Potassium benzoate|kaliumbenzoaat\nE214|Ethylparaben|ethylparaben\nE218|Methylparaben|methylparaben\nE220|Sulphur dioxide|zwaveldioxide\nE221|Sodium sulphite|natriumsulfiet\nE223|Sodium metabisulphite|natriummetabisulfiet\nE224|Potassium metabisulphite|kaliummetabisulfiet\nE228|Potassium bisulphite|kaliumbisulfiet\nE234|Nisin|nisine\nE235|Natamycin|natamycine\nE249|Potassium nitrite|kaliumnitriet\nE250|Sodium nitrite|natriumnitriet\nE251|Sodium nitrate|natriumnitraat\nE252|Potassium nitrate|kaliumnitraat\nE260|Acetic acid|azijnzuur\nE261|Potassium acetate|kaliumacetaat\nE262|Sodium acetate|natriumacetaat\nE270|Lactic acid|melkzuur\nE280|Propionic acid|propionzuur\nE282|Calcium propionate|calciumpropionaat\nE290|Carbon dioxide|koolstofdioxide\nE296|Malic acid|appelzuur\nE297|Fumaric acid|fumaarzuur\nE300|Ascorbic acid|ascorbinezuur\nE301|Sodium ascorbate|natriumascorbaat\nE304|Ascorbyl palmitate|ascorbylpalmitaat\nE306|Tocopherols|tocoferol\nE307|Alpha-tocopherol|alfa-tocoferol\nE310|Propyl gallate|propylgallaat\nE320|Butylated hydroxyanisole (BHA)|bha\nE321|Butylated hydroxytoluene (BHT)|bht\nE325|Sodium lactate|natriumlactaat\nE327|Calcium lactate|calciumlactaat\nE330|Citric acid|citroenzuur\nE331|Sodium citrate|natriumcitraat\nE332|Potassium citrate|kaliumcitraat\nE333|Calcium citrate|calciumcitraat\nE334|Tartaric acid|wijnsteenzuur\nE338|Phosphoric acid|fosforzuur\nE339|Sodium phosphate|natriumfosfaat\nE340|Potassium phosphate|kaliumfosfaat\nE341|Calcium phosphate|calciumfosfaat\nE350|Sodium malate|natriummalaat\nE392|Rosemary extract|rozemarijnextract\nE400|Alginic acid|alginezuur\nE401|Sodium alginate|natriumalginaat\nE406|Agar|agar-agar\nE410|Locust bean gum|johannesbroodpitmeel\nE414|Gum arabic|arabische gom\nE417|Tara gum|taragom\nE418|Gellan gum|gellangom\nE420|Sorbitol|sorbitol\nE421|Mannitol|mannitol\nE422|Glycerol|glycerol\nE425|Konjac|konjac\nE433|Polysorbate 80|polysorbaat 80\nE440|Pectin|pectine\nE450|Diphosphates|difosfaat\nE451|Triphosphates|trifosfaat\nE452|Polyphosphates|polyfosfaat\nE460|Cellulose|cellulose\nE461|Methyl cellulose|methylcellulose\nE464|Hydroxypropyl methyl cellulose|hydroxypropylmethylcellulose\nE466|Carboxymethyl cellulose|carboxymethylcellulose\nE470a|Salts of fatty acids|\nE472a|Acetic acid esters of mono- and diglycerides|\nE472b|Lactic acid esters of mono- and diglycerides|\nE472c|Citric acid esters of mono- and diglycerides|\nE472e|DATEM|\nE475|Polyglycerol esters of fatty acids|\nE476|Polyglycerol polyricinoleate (PGPR)|pgpr\nE481|Sodium stearoyl-2-lactylate|natriumstearoyl-2-lactylaat\nE482|Calcium stearoyl-2-lactylate|calciumstearoyl-2-lactylaat\nE491|Sorbitan monostearate|sorbitaanmonostearaat\nE500|Sodium carbonates|natriumcarbonaat;natriumwaterstofcarbonaat\nE501|Potassium carbonates|kaliumcarbonaat\nE503|Ammonium carbonates|ammoniumcarbonaat\nE504|Magnesium carbonates|magnesiumcarbonaat\nE507|Hydrochloric acid|zoutzuur\nE508|Potassium chloride|kaliumchloride\nE509|Calcium chloride|calciumchloride\nE516|Calcium sulphate|calciumsulfaat\nE524|Sodium hydroxide|natriumhydroxide\nE551|Silicon dioxide|siliciumdioxide\nE552|Calcium silicate|calciumsilicaat\nE553b|Talc|talk\nE570|Fatty acids|vetzuren\nE575|Glucono-delta-lactone|glucono-delta-lacton\nE579|Ferrous gluconate|ijzergluconaat\nE585|Ferrous lactate|ijzerlactaat\nE620|Glutamic acid|glutaminezuur\nE627|Disodium guanylate|dinatriumguanylaat\nE631|Disodium inosinate|dinatriuminosinaat\nE635|Disodium 5'-ribonucleotides|dinatrium-5'-ribonucleotiden\nE640|Glycine|glycine\nE900|Dimethylpolysiloxane|dimethylpolysiloxaan\nE901|Beeswax|bijenwas;cera alba\nE903|Carnauba wax|carnaubawas\nE904|Shellac|schellak\nE920|L-cysteine|l-cysteïne\nE941|Nitrogen|stikstof\nE942|Nitrous oxide|distikstofmonoxide\nE952|Cyclamate|cyclamaat\nE953|Isomalt|isomalt\nE954|Saccharin|sacharine\nE955|Sucralose|sucralose\nE960|Steviol glycosides|steviolglycosiden;stevia\nE961|Neotame|neotaam\nE965|Maltitol|maltitol\nE966|Lactitol|lactitol\nE967|Xylitol|xylitol\nE968|Erythritol|erythritol\nE1103|Invertase|invertase\nE1105|Lysozyme|lysozym\nE1200|Polydextrose|polydextrose\nE1404|Oxidised starch|geoxideerd zetmeel\nE1412|Distarch phosphate|dizetmeelfosfaat\nE1414|Acetylated distarch phosphate|geacetyleerd dizetmeelfosfaat\nE1420|Acetylated starch|geacetyleerd zetmeel\nE1422|Acetylated distarch adipate|geacetyleerd dizetmeeladipaat\nE1442|Hydroxypropyl distarch phosphate|hydroxypropyldizetmeelfosfaat\nE1450|Starch sodium octenyl succinate|zetmeelnatriumoctenylsuccinaat\nE1505|Triethyl citrate|triëthylcitraat\nE1520|Propylene glycol|propyleenglycol".split('\n').map(l=>{const[c,en,nl]=l.split('|');return{code:c,en,nl:(nl||'').split(';').filter(Boolean)}});
+const plainName=en=>en.replace(/\s*\(.*\)$/,'');
+// more food colours, and Colour Index (CI) numbers used for the same colours on cosmetics
+ENUMS.push(...[['E127','Erythrosine','erytrosine'],['E142','Green S','groen s'],['E155','Brown HT','bruin ht'],['E173','Aluminium','aluminium'],['E174','Silver','zilver'],['E175','Gold','goud'],['E180','Lithol rubine BK','lithol rubine bk']].map(([code,en,nl])=>({code,en,nl:[nl]})));
+const E2CI={E100:['75300'],E102:['19140'],E104:['47005'],E110:['15985'],E120:['75470'],E122:['14720'],E124:['16255'],E127:['45430'],E129:['16035'],E131:['42051'],E132:['73015'],E133:['42090'],E140:['75810'],E142:['44090'],E151:['28440'],E153:['77266'],E155:['20285'],E160a:['40800','75130'],E160b:['75120'],E160d:['75125'],E170:['77220'],E171:['77891'],E172:['77491','77492','77499'],E173:['77000'],E174:['77820'],E175:['77480'],E180:['15850'],E504:['77713'],E553b:['77718']};
+// built-in entries that were named by their E-number become one entry with the full additive list
+SINGLES.filter(([t])=>/^E\d/.test(t)).forEach(([t,d,alts])=>{let e=ENUMS.find(x=>x.code===t);if(!e){e={code:t,en:d,nl:[]};ENUMS.push(e)}
+  alts.filter(a=>!/^ci \d/.test(a)&&a!==plainName(e.en).toLowerCase()&&!e.nl.includes(a)).forEach(a=>e.nl.push(a))});
+ENUMS.forEach(e=>e.ci=(E2CI[e.code]||[]).map(n=>'CI '+n));
+// colours used in cosmetics that have no E-number
+const CIONLY="77007|Ultramarines|ultramarijn\n77288|Chromium oxide greens|chroomoxidegroen\n77289|Chromium hydroxide green|chroomhydroxidegroen\n77742|Manganese violet|mangaanviolet\n77510|Ferric ferrocyanide|ijzerblauw;pruisisch blauw\n77163|Bismuth oxychloride|bismutoxychloride\n77019|Mica|\n77947|Zinc oxide|zinkoxide\n77120|Barium sulfate|bariumsulfaat\n77400|Copper powder|koper\n77004|Kaolin|kaolien\n45410|Red 27/28 (Phloxine B)|phloxine b\n15880|Red 34|\n17200|Red 33|\n12085|Red 36|\n26100|Red 17|\n45380|Red 21/22 (Eosin)|eosine\n45350|Yellow 8 (Uranine)|uranine;fluoresceïne\n47000|Yellow 11|\n61570|Green 5|\n60725|Violet 2|\n42053|Fast green FCF|".split('\n').map(l=>{const[n,en,nl]=l.split('|');return{code:'CI '+n,en,nl:(nl||'').split(';').filter(Boolean),ci:[],cionly:true}});
+const SUBST=[...ENUMS,...CIONLY];
+const ciTerm=q=>{const m=/^c\.?\s?i\.?\s?(\d{5})(?::\d)?$/i.exec(String(q).trim());return m?'CI '+m[1]:null};
+
 const eTerm=q=>{const m=/^e\s?(\d{3,4}[a-z]?)$/i.exec(String(q).trim());return m?'E'+m[1].toLowerCase():null};
-const catalog=()=>[...Object.entries(GROUPS).map(([k,g])=>({kind:'group',key:k,label:g.label,desc:g.desc,hay:norm(g.label+' '+g.desc+' '+g.alias+' '+g.hit.join(' '))})),
-  ...SINGLES.map(([t,d,alts])=>({kind:'term',term:t,desc:d,alts,label:t,hay:norm(t+' '+d+' '+alts.join(' '))})),
-  ...ENUMS.filter(e=>!SINGLES.some(([t])=>norm(t)===norm(e.code))).map(e=>({kind:'term',term:e.code,label:e.code,desc:e.en+(e.nl.length?' ('+e.nl[0]+')':''),alts:[e.en.toLowerCase().replace(/\s*\(.*\)$/,''),...e.nl],hay:norm(e.code+' '+e.en+' '+e.nl.join(' '))}))];
+const catalog=()=>{
+  const singles=SINGLES.filter(([t])=>!/^E\d/.test(t)).map(([t,d,alts])=>({kind:'term',term:t,desc:d,alts:[...alts],label:t,hay:norm(t+' '+d+' '+alts.join(' '))}));
+  const subs=SUBST.map(e=>{
+    const name=plainName(e.en),codes=[e.code,...e.ci];
+    const single=singles.find(x=>[x.term,...x.alts].some(a=>norm(a)===norm(name)));
+    if(single){single.alts.push(...codes,...e.nl);single.hay+=' '+norm(codes.join(' ')+' '+e.nl.join(' '));single.ids=[single.term,...codes]}
+    return{kind:'term',term:e.code,label:e.code,code:e.code,name,codes,nl:e.nl,dup:!!single,ids:[...codes,name],pre:e.cionly?'Colourant · ':'Additive · ',
+      desc:e.en+(e.ci.length?' · '+e.ci.join(', '):'')+(e.nl.length?' ('+e.nl[0]+')':''),
+      alts:[name.toLowerCase(),...e.ci,...e.nl],hay:norm(codes.join(' ')+' '+e.en+' '+e.nl.join(' '))}});
+  return[...Object.entries(GROUPS).map(([k,g])=>({kind:'group',key:k,label:g.label,desc:g.desc,hay:norm(g.label+' '+g.desc+' '+g.alias+' '+g.hit.join(' '))})),...singles,...subs]};
+// an additive or colour shown under its ingredient name, for searches by name
+const codeForm=(c,code)=>({kind:'term',term:code,label:code,ids:c.ids,pre:/^CI/.test(code)?'Colourant · ':'Additive · ',desc:c.name+' · '+c.codes.filter(x=>x!==code).join(', ')+(c.nl.length?' ('+c.nl[0]+')':''),alts:[c.name.toLowerCase(),...c.codes.filter(x=>x!==code),...c.nl]});
+const nameForm=c=>({kind:'term',term:c.name,label:c.name,ids:c.ids,pre:'Ingredient · ',desc:c.codes.join(' · ')+(c.nl.length?' · '+c.nl[0]:''),alts:[...c.codes,...c.nl]});
 let CAT=null;
 const KEY='safeshelf-v1';
 
@@ -277,7 +301,7 @@ let col=null,sample=null,imgOK=false;
 
 /* ---------- parsing and matching ---------- */
 function norm(s){return String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'')
-  .replace(/\be[\s-]?(\d{3,4}[a-z]?)\b/g,'e$1').replace(/\d+(?:[.,]\d+)?\s*%/g,'').replace(/[*†°]+/g,'')
+  .replace(/\be[\s-]?(\d{3,4}[a-z]?)\b/g,'e$1').replace(/\bc\.?\s?i\.?\s?(\d{5})\b/g,'ci $1').replace(/\d+(?:[.,]\d+)?\s*%/g,'').replace(/[*†°]+/g,'')
   .replace(/^\s*(\+\/-|±|may contain:?|kan sporen bevatten van:?|bevat:?)\s*/,'').replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ')
   .replace(/^[\s.:,-]+|[\s.:,-]+$/g,'').trim()}
 const CANON={'water':'aqua','eau':'aqua','aqua/water':'aqua','water/aqua':'aqua','aqua/water/eau':'aqua','fragrance':'parfum','perfume':'parfum','parfum/fragrance':'parfum','fragrance/parfum':'parfum'};
@@ -292,6 +316,10 @@ function parseList(raw){
   for(const ch of t){if(ch==='(')depth++;if(ch===')')depth=Math.max(0,depth-1);
     if((ch===','||ch===';')&&depth===0){push(cur);cur=''}else cur+=ch}
   push(cur);return out}
+// every name and code a term is known by, also for entries saved before a name or code was added
+let ALTMAP=null;
+function termAlts(a){if(!ALTMAP){ALTMAP={};CAT=CAT||catalog();CAT.forEach(c=>{if(c.kind!=='term')return;const ids=c.ids||[c.term],all=[...ids,...c.alts];ids.forEach(id=>ALTMAP[norm(id)]=all)})}
+  const out=[],seen=new Set();[a.term,...(a.alts||[]),...(ALTMAP[norm(a.term)]||[])].forEach(x=>{const k=norm(x);if(k&&!seen.has(k)){seen.add(k);out.push(x)}});return out}
 function allergenLabel(a){return a.type==='group'?(GROUPS[a.key]?.label||a.key):a.term}
 function matchItem(it){
   let maybe=null;
@@ -299,7 +327,7 @@ function matchItem(it){
     if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
       if((g.hit.some(h=>it.full.includes(h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e)))return{level:'hit',label:g.label};
       if(!maybe&&g.maybe.some(m=>it.full.includes(m)))maybe={level:'maybe',label:g.label,why:g.why};
-    }else{if([a.term,...(a.alts||[])].some(x=>{const t=norm(x);return t&&it.full.includes(t)}))return{level:'hit',label:a.term}}}
+    }else{if(termAlts(a).some(x=>{const t=norm(x);return t&&it.full.includes(t)}))return{level:'hit',label:a.term}}}
   return maybe}
 
 function analyze(p){
@@ -327,7 +355,7 @@ function analyze(p){
   if(!S.allergens.length)return{status:'empty',src,best,tag:'Avoid list is empty',head:'Add what you avoid to check this',why:['Type them in the search bar at the top and tap the green +.',...why.filter(w=>!/one source/.test(w))],short:'Avoid list is empty'};
   const names=[...hard.keys()];
   if(names.length){const k=src.filter(s=>[...s.hits.values()].some(m=>m.level==='hit')).length;
-    return{status:'bad',src,best,tag:`Not safe · ${k} of ${src.length} source${src.length>1?'s':''}`,head:'Contains '+names.join(', '),why,short:'Contains '+names.slice(0,2).join(', ')}}
+    return{status:'bad',src,best,tag:`Not safe · ${k} of ${src.length} source${src.length>1?'s':''}`,head:'Contains '+names.map(codes).join(', '),why,short:'Contains '+names.slice(0,2).map(codes).join(', ')}}
   if(diffs.length||soft.size||oldOnly.size||best.ageM>12){
     const head=diffs.length?'Sources disagree, check the label':soft.size?'Possibly related: '+[...soft.keys()].join(', '):oldOnly.size?'Flagged in an old source only':'Information is getting old';
     return{status:'check',src,best,tag:'Needs a look',head,why,short:head}}
@@ -382,11 +410,11 @@ function renderBell(){const btn=$('#bell'),dot=$('#bdot');if(!btn)return;
     :n?(bad.length?`<h4>Not safe for you (${bad.length})</h4>${bad.map(r=>item(r,'r')).join('')}`:'')+(chk.length?`<h4>Needs a look (${chk.length})</h4>${chk.map(r=>item(r,'a')).join('')}`:'')
     :'<p class="empty">All good: nothing on your watchlist needs your attention.</p>'}
 function toggleBell(open){const p=$('#bellp'),b=$('#bell');if(!p)return;const o=open===undefined?p.hidden:open;p.hidden=!o;b.setAttribute('aria-expanded',String(o));if(o)wireImgs(p)}
-function avoidKind(x){if(x.type==='group')return'group';if(eTerm(x.term))return'enum';CAT=CAT||catalog();return CAT.some(c=>c.kind==='term'&&norm(c.term)===norm(x.term))?'ing':'own'}
+function avoidKind(x){if(x.type==='group')return'group';if(eTerm(x.term)||ciTerm(x.term))return'enum';CAT=CAT||catalog();return CAT.some(c=>c.kind==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term)))?'ing':'own'}
 function renderAllergens(){const el=$('#al');if(!el)return;
   const list=S.allergens.filter(x=>ui.afilt==='all'||avoidKind(x)===ui.afilt);
   el.innerHTML=S.allergens.length?(list.length?'':'<p class="note" style="margin:0">Nothing of this kind on your list.</p>')+list.map(x=>{const g=x.type==='group'&&GROUPS[x.key];
-    return`<div class="arow${x===S.allergens[S.allergens.length-1]&&ui.view==='avoid'&&ui.justAdded===x.id?' new':''}"><div><b>${esc(allergenLabel(x))}</b><small>${esc(g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):(x.alts&&x.alts.length?'Flags ingredients mentioning '+[x.term,...x.alts].join(', '):'Flags any ingredient containing “'+x.term+'”'))}</small></div><button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></div>`}).join('')
+    return`<div class="arow${x===S.allergens[S.allergens.length-1]&&ui.view==='avoid'&&ui.justAdded===x.id?' new':''}"><div><b>${esc(allergenLabel(x))}</b><small>${esc(g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):(termAlts(x).length>1?'Flags ingredients mentioning '+termAlts(x).join(', '):'Flags any ingredient containing “'+x.term+'”'))}</small></div><button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></div>`}).join('')
     :'<p class="note" style="margin:0">Nothing on your list yet. Search above for what you react to.</p>'}
 const sug={items:[],i:0};
 function suggest(){const inp=$('#at');const q=norm(inp.value);CAT=CAT||catalog();
@@ -439,7 +467,7 @@ function renderDetail(){
   if(ui.view==='avoid'){el.innerHTML=`<h2>Your avoid list</h2>
     <p style="margin:6px 0 14px;max-width:62ch">Everything you react to or want to stay away from. Every product on your watchlist, and everything you look up, is checked against this list.</p>
     <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, type it in the search bar at the top and tap the green + under <b>Ingredients for your avoid list</b>.</span><button class="btn" data-act="search">Search to add</button></div>
-    <h3>On your list${S.allergens.length?' ('+S.allergens.length+')':''}</h3>${S.allergens.length?`<div class="chipf" role="group" aria-label="Kind of entry" style="margin:0 0 12px">${[['all','All'],['group','Groups'],['ing','Ingredients'],['enum','E-numbers'],['own','Your own']].map(([k,l])=>{const n=S.allergens.filter(x=>k==='all'||avoidKind(x)===k).length;return n||k==='all'?`<button type="button" data-act="af:${k}" aria-pressed="${ui.afilt===k}">${l}<b>${n}</b></button>`:''}).join('')}</div>`:''}<div class="alist" id="al"></div>
+    <h3>On your list${S.allergens.length?' ('+S.allergens.length+')':''}</h3>${S.allergens.length?`<div class="chipf" role="group" aria-label="Kind of entry" style="margin:0 0 12px">${[['all','All'],['group','Groups'],['ing','Ingredients'],['enum','E & CI numbers'],['own','Your own']].map(([k,l])=>{const n=S.allergens.filter(x=>k==='all'||avoidKind(x)===k).length;return n||k==='all'?`<button type="button" data-act="af:${k}" aria-pressed="${ui.afilt===k}">${l}<b>${n}</b></button>`:''}).join('')}</div>`:''}<div class="alist" id="al"></div>
     <h3>Good to know</h3><ul class="help" style="padding-left:20px;max-width:66ch"><li>Groups such as Coconut, Dairy or Gluten also catch the Latin, Dutch and English names and ingredients made from them (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum…).</li>
     <li>Not in the suggestions? Choose “Avoid …” at the bottom of the ingredient suggestions: any ingredient containing that text will be flagged.</li><li>“Possibly related” (amber) means an ingredient is often, but not always, made from something on your list.</li></ul>`;return}
   if(ui.view==='backup'){el.innerHTML=`<h2>Backup and restore</h2><p class="note">Everything saves automatically. A backup is handy before big changes or for moving to another account.</p>
@@ -741,7 +769,7 @@ function removeProduct(p){const i=S.products.indexOf(p);if(i<0)return;S.products
   toast('Removed “'+p.name+'” from your watchlist',()=>{S.products.splice(Math.min(i,S.products.length),0,p);touch(p.id);render()})}
 function avoidEntryFor(it){let maybe=null;for(const a of S.allergens){if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
     if((g.hit.some(h=>it.full.includes(h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e)))return a;if(!maybe&&g.maybe.some(m=>it.full.includes(m)))maybe=a}
-  else if([a.term,...(a.alts||[])].some(x=>{const t=norm(x);return t&&it.full.includes(t)}))return a}return maybe}
+  else if(termAlts(a).some(x=>{const t=norm(x);return t&&it.full.includes(t)}))return a}return maybe}
 function avoidBtn(it){const e=avoidEntryFor(it);return e?`<button type="button" class="ibtn del" data-act="avrm:${esc(e.id)}" title="Remove ${esc(allergenLabel(e))} from your avoid list" aria-label="Remove ${esc(allergenLabel(e))} from your avoid list">${ic('minus')}</button>`
   :`<button type="button" class="ibtn add" data-act="avadd:${esc(it.name)}" title="Add ${esc(it.name)} to your avoid list" aria-label="Add ${esc(it.name)} to your avoid list">${ic('plus')}</button>`}
 function ingList(raw){const items=parseList(raw);return`<ul class="ilist">${items.map(it=>{const m=matchItem(it);return`<li class="${m?(m.level==='hit'?'hr':'mr'):'okr'}"><span>${esc(cap(it.name))}</span>${avoidBtn(it)}</li>`}).join('')}</ul>`}
@@ -798,7 +826,7 @@ function saveQuick(name,brand){const p=ui.quick;if(!p)return;
 const GS={live:{},timer:null};let gsCombo=null;
 function brandIn(q){let best=null;brandList().forEach(b=>{const k=norm(b.label);if(k&&(q===k||q.startsWith(k+' '))&&(!best||k.length>norm(best.label).length))best=b});
   return best?{b:best,rest:q.slice(norm(best.label).length).trim()}:null}
-const avoidOf=c=>S.allergens.find(x=>c.kind==='group'?x.type==='group'&&x.key===c.key:x.type==='term'&&norm(x.term)===norm(c.term));
+const avoidOf=c=>S.allergens.find(x=>c.kind==='group'?x.type==='group'&&x.key===c.key:x.type==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term)));
 function gsBtns(it){
   if(it.kind==='ing')return[avoidOf(it.c)?{act:'avdel',icon:'minus',title:'Remove from your avoid list',text:'Remove from avoid list',cls:'del'}:{act:'avadd',icon:'plus',title:'Add to your avoid list',text:'Add to avoid list',cls:'add'}];const L={act:'look',icon:'search',title:'Look up product info'};
   if(it.kind==='mine')return[L,{act:'del',icon:'minus',title:'Remove from watchlist',text:'Remove from watchlist',cls:'del'}];
@@ -829,15 +857,15 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');
   else{rank(brandList(),q,x=>x.label).sort((a,b)=>(norm(b.label).startsWith(q)-norm(a.label).startsWith(q))||(b.n-a.n)).slice(0,4).forEach(b=>out.push({label:b.label,desc:'Brand'+(b.n?' · '+b.n+(b.cata?' products':' known products'):''),tag:'Brand',kind:'brand',b}));
     rank(nameList('').filter(x=>!x.mine),q,x=>x.name+' '+x.brand).slice(0,4).forEach(x=>out.push({label:x.name,desc:x.brand,tag:'Suggestion',kind:'name',x,brand:x.brand}))}
   (GS.live[q]||[]).forEach(x=>{if(!out.some(o=>o.x&&o.x.db&&o.x.db.code===x.code))out.push({label:x.name,desc:(x.brand?x.brand+' · ':'')+x.src,tag:'Database',kind:'db',x:{db:x}})});
-  const raw=$('#gs').value.trim();if(raw.length>=2&&!/^\d{8,14}$/.test(raw.replace(/\s/g,''))&&!eTerm(raw))out.push({label:'Not listed? Add “'+raw+'” yourself',desc:'Fill in brand and name, and add ingredients later',tag:'',kind:'manual',v:raw});
+  const raw=$('#gs').value.trim();if(raw.length>=2&&!/^\d{8,14}$/.test(raw.replace(/\s/g,''))&&!eTerm(raw)&&!ciTerm(raw))out.push({label:'Not listed? Add “'+raw+'” yourself',desc:'Fill in brand and name, and add ingredients later',tag:'',kind:'manual',v:raw});
   // ingredients for the avoid list: only known ingredients and groups, never free text
-  const ings=[];const et=eTerm(q);if(q.length>=3||et){CAT=CAT||catalog();const ws=q.split(' ');
-    CAT.filter(c=>ws.every(w=>c.hay.includes(w))).sort((x,y)=>(norm(y.label).startsWith(q)-norm(x.label).startsWith(q))||((y.kind==='group')-(x.kind==='group'))).slice(0,3)
-      .forEach(c=>ings.push({label:c.label,desc:(c.kind==='group'?'Ingredient group · ':(eTerm(c.label)?'Additive · ':'Ingredient · '))+c.desc,kind:'ing',c}));
+  const ings=[];const et=eTerm(q)||ciTerm(q);if(q.length>=3||et){CAT=CAT||catalog();const ws=q.split(' ');
+    CAT.filter(c=>ws.every(w=>c.hay.includes(w))).filter(c=>!(c.code&&!et&&c.dup)&&!(et&&!c.code&&c.ids&&c.ids.includes(et))).map(c=>!c.code?c:!et?nameForm(c):c.code===et?c:codeForm(c,c.codes.find(x=>x===et)||c.code)).sort((x,y)=>(norm(y.label).startsWith(q)-norm(x.label).startsWith(q))||((y.kind==='group')-(x.kind==='group'))).slice(0,3)
+      .forEach(c=>ings.push({label:c.label,desc:(c.kind==='group'?'Ingredient group · ':(c.pre||'Ingredient · '))+c.desc,kind:'ing',c}));
     const rawT=$('#gs').value.trim();
-    S.allergens.filter(x=>x.type==='term'&&!ings.some(o=>norm(o.c.term||'')===norm(x.term))&&smartMatch(x.term,q)).slice(0,3).forEach(x=>ings.push({label:x.term,desc:'Your own ingredient · on your avoid list',kind:'ing',c:{kind:'term',term:x.term,label:x.term,alts:x.alts||[]}}));
+    S.allergens.filter(x=>x.type==='term'&&!ings.some(o=>(o.c.ids||[o.c.term||'']).some(t=>norm(t)===norm(x.term)))&&smartMatch(x.term,q)).slice(0,3).forEach(x=>ings.push({label:x.term,desc:'Your own ingredient · on your avoid list',kind:'ing',c:{kind:'term',term:x.term,label:x.term,alts:x.alts||[]}}));
     if(!et&&!ings.length&&q.length>=3&&!/^\d+$/.test(q))ings.push({custom:true,label:'Avoid “'+rawT+'”',desc:'Your own ingredient: flags any ingredient containing “'+rawT+'”',kind:'ing',c:{kind:'term',term:rawT,label:rawT,alts:[]}});
-    if(et&&!ings.some(o=>norm(o.label)===norm(et)))ings.unshift({label:et,desc:'Additive · not in the built-in list, flags ingredients mentioning '+et,kind:'ing',c:{kind:'term',term:et,label:et,alts:[]}})}
+    if(et&&!ings.some(o=>norm(o.label)===norm(et)))ings.unshift({label:et,desc:(/^CI/.test(et)?'Colourant':'Additive')+' · not in the built-in list, flags ingredients mentioning '+et,kind:'ing',c:{kind:'term',term:et,label:et,alts:[]}})}
   const mineIds=new Set(out.filter(o=>o.kind==='mine').map(o=>o.p.id));
   const res=out.filter(o=>{if(o.kind!=='db'&&o.kind!=='name')return true;const on=onList(o.kind==='db'?o.x.db:{name:o.label,brand:o.brand});return!(on&&mineIds.has(on.id))});
   res.forEach(o=>{o.btns=gsBtns(o);o.tag=''});ings.forEach(o=>o.btns=gsBtns(o));

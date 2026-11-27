@@ -109,6 +109,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .th svg{width:45%;height:45%}.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
 .pi{grid-template-columns:44px minmax(0,1fr) 14px!important}
 .phead{display:flex;gap:18px;align-items:flex-start}.phead .meta{flex:1}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--brand);font-weight:600;text-decoration:underline;cursor:pointer;min-height:28px}
 .plinks .danger{color:var(--bad)}.plinks{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}.plinks a,.plinks label,.plinks button{color:var(--brand);font-weight:600;cursor:pointer;background:none;border:0;padding:0;font:inherit;font-size:14px;min-height:32px;display:inline-flex;align-items:center}
 @media(max-width:600px){.phead .th{--s:88px!important}}
 .bdgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -185,7 +186,6 @@ footer textarea{min-height:70px;font-size:14px}
     <div class="row" style="margin-top:0;justify-content:space-between">
       <h2 id="ltitle">Watchlist</h2>
     </div>
-    <div id="addp"></div>
     <ul class="plist" id="list" style="margin-top:12px"></ul>
   </section>
   <section id="detail" aria-live="polite"></section>
@@ -334,7 +334,7 @@ function renderSide(){
   const nb=cnt('bad'),na=cnt('attn');
   const recent=[...ps].map(p=>({p,d:(p.sources||[]).reduce((m,s)=>s.date>m?s.date:m,'')})).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5);
   $('#side').innerHTML=`<a class="brand" href="./" data-act="home">${ic('shield')}Safe Shelf</a>
-   ${nav('search','search','Search products')}${nav('addp','plus','Add manually',null,'',ui.adding)}${nav('avoid','shield','Avoid list',S.allergens.length||'add',S.allergens.length?'':'a',ui.view==='avoid')}
+   ${nav('search','search','Search products')}${nav('avoid','shield','Avoid list',S.allergens.length||'add',S.allergens.length?'':'a',ui.view==='avoid')}
    ${sec('w','Watchlist',nav('f:all','list','All products',cnt('all'),'',isF('all'))+(()=>{const no=cnt('ok');return nav('f:ok','check','Looks fine',no,no?'g':'',isF('ok'),'st st-ok'+(no?' on':''))+nav('f:attn','alert','Needs a look',na,na?'a':'',isF('attn'),'st st-chk'+(na?' on':''))+nav('f:bad','x','Not safe',nb,nb?'r':'',isF('bad'),'st st-bad'+(nb?' on':''))})())}
    ${sec('c','Categories',nav('f:all','list','Show all',cnt('all'))+nav('f:cat:skin','drop','Skin & body',cnt('cat:skin'),'',isF('cat:skin'))+nav('f:cat:hair','hair','Hair',cnt('cat:hair'),'',isF('cat:hair'))+nav('f:cat:food','basket','Food & drink',cnt('cat:food'),'',isF('cat:food')))}
    ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
@@ -379,14 +379,7 @@ function renderList(){
   setTimeout(()=>wireImgs($('#list')),0);
   $('#ltitle').textContent=FILTERS[ui.filter]||'Watchlist';
   $('#list').innerHTML=rows.map(({p,a})=>`<li><button class="pi" data-act="sel:${esc(p.id)}" aria-current="${p.id===S.sel}">${thumb(p,44)}<span><b>${esc(p.name)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${esc(a.short)}</small>${miniIcons(p,a)}</span><span class="dot s-${a.status}"></span></button></li>`).join('')||`<li class="note">${ui.q?'No products match that search.':ps.length?'Nothing here right now.':'No products yet. Search above and tap the green + to add one.'}</li>`;
-  $('#addp').innerHTML=ui.adding?`<form class="card" id="fp" style="margin:12px 0;display:grid;gap:10px">
-    <div class="seg" role="group" aria-label="Kind of product">${[['all','All'],['skin','Skin & body'],['hair','Hair'],['food','Food & drink']].map(([k,l])=>`<button type="button" data-act="filt:${k}" aria-pressed="${ui.pf.filt===k}">${l}</button>`).join('')}</div>
-    <label class="ac">Brand<input id="pb" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Start typing, e.g. ${PH[ui.pf.filt||'all'][0]}" value="${esc(ui.pf.brand)}"></label>
-    <label class="ac">Product name<input id="pn" required autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="${ui.pf.brand?'Products from '+esc(ui.pf.brand):'Pick a brand first, or type e.g. '+PH[ui.pf.filt||'all'][1]}" value="${esc(ui.pf.name)}"></label>
-    <label>Barcode (EAN, optional)<input id="pe" inputmode="numeric" value="${esc(ui.pf.ean)}"></label>
-    <p class="note" style="margin:0">Suggestions come from a built-in list of Dutch brands and your own products${online===false?'':', plus the open product databases where they can be reached'}. You can always type your own.</p>
-    <div class="row" style="margin:0"><button class="btn" type="submit">Add to watchlist</button><button class="btn quiet" type="button" data-act="addp">Cancel</button></div></form>`:'';
-  if(ui.adding){setupForm();wireImgs($('#addp'))}}
+}
 let lastAnimKey='';
 function renderDetail(){
   const el=$('#detail');
@@ -399,6 +392,13 @@ function renderDetail(){
     <li><b>Updates.</b> Products with a barcode are checked against the open databases when you open them (at most once a week), or use “Check for updates” and “Check all for updates”. A changed ingredient list is added as a new dated source, so you see exactly what changed. This needs the self-hosted version.</li>
     <li><b>Product icons.</b> Under each product you'll see what it contains (gluten, dairy, nuts, fragrance and more), what it may contain, and labels such as vegan, organic or not tested on animals. They come from the product's ingredient list and from the open databases. Red icons are on your avoid list. Hover or long-press an icon to see where it comes from. A label like “not tested on animals” only shows when the product actually carries it.</li>
     <p class="note">Your own label photo counts most, then the brand's site, then shop pages, then databases. Newer sources count more than old ones. The packaging in your hand is always the final word.</p></div>`;return}
+  if(ui.view==='new'){el.innerHTML=`<h2>Add a product that isn't listed</h2><p style="margin:6px 0 0;max-width:62ch">Couldn't find it with the search? Fill in what you know. You can add its ingredient list afterwards, from a shop page, the brand's site or the label.</p>`+`<form class="card" id="fp" style="margin:14px 0 0;display:grid;gap:10px;max-width:640px">
+    <div class="seg" role="group" aria-label="Kind of product">${[['all','All'],['skin','Skin & body'],['hair','Hair'],['food','Food & drink']].map(([k,l])=>`<button type="button" data-act="filt:${k}" aria-pressed="${ui.pf.filt===k}">${l}</button>`).join('')}</div>
+    <label class="ac">Brand<input id="pb" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Start typing, e.g. ${PH[ui.pf.filt||'all'][0]}" value="${esc(ui.pf.brand)}"></label>
+    <label class="ac">Product name<input id="pn" required autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="${ui.pf.brand?'Products from '+esc(ui.pf.brand):'Pick a brand first, or type e.g. '+PH[ui.pf.filt||'all'][1]}" value="${esc(ui.pf.name)}"></label>
+    <label>Barcode (EAN, optional)<input id="pe" inputmode="numeric" value="${esc(ui.pf.ean)}"></label>
+    <p class="note" style="margin:0">Suggestions come from a built-in list of Dutch brands and your own products${online===false?'':', plus the open product databases where they can be reached'}. You can always type your own.</p>
+    <div class="row" style="margin:0"><button class="btn" type="submit">Add to watchlist</button><button class="btn quiet" type="button" data-act="home">Cancel</button></div></form>`;setupForm();return}
   if(ui.view==='avoid'){el.innerHTML=`<h2>Your avoid list</h2>
     <p style="margin:6px 0 14px;max-width:62ch">Add everything you react to or want to stay away from: allergies, intolerances, or ingredients you'd rather skip. Every product on your watchlist, and everything you look up, is checked against this list.</p>
     <form class="combo" id="fa" autocomplete="off"><input id="at" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" placeholder="Search allergies or ingredients, e.g. coconut, gluten, E471" aria-label="Search allergies or ingredients"><ul id="sug" class="sugbox" role="listbox" hidden></ul></form>
@@ -438,7 +438,7 @@ function renderDetail(){
     <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}
       <label>${p.photo?'Change your photo':'Add your own photo'}<input type="file" id="pphoto" accept="image/*" hidden></label>${p.photo?'<button data-act="rmphoto">Remove your photo</button>':''}
 </div>
-    <p class="note" style="margin:4px 0 0">${esc(updLine(p))}</p>
+    <p class="note" style="margin:4px 0 0">${esc(updLine(p))} ${ui.upd[p.id]==='busy'||(ui.match[p.id]&&ui.match[p.id].busy)?'<span>Checking…</span>':p.ean?'<button class="linkbtn" data-act="info">Check now</button>':'<button class="linkbtn" data-act="info">Find it in the databases</button>'}</p>
     ${p.ean?'':`<form id="fean" class="row" style="margin:6px 0 0"><input id="pean" inputmode="numeric" placeholder="Barcode number from the pack" aria-label="Barcode" style="flex:1 1 180px"><button class="btn quiet" type="submit">Add barcode</button></form>`}
     </div></div>${actionBar(p)}${altPanel(p)}${badgeRow(p,a)}${p.notFound&&p.ean?addCard(p):''}${matchCard(p)}`+rest();
   function rest(){return`
@@ -719,7 +719,7 @@ function ratingDetails(a){if(!a||!a.src||!a.src.length||!S.allergens.length)retu
 function actionBar(p){const busy=ui.upd[p.id]==='busy'||(ui.match[p.id]&&ui.match[p.id].busy)||(p.quick&&ui.qbusy);
   const b=(act,icon,label,cls)=>`<button class="btn quiet act ${cls||''}" data-act="${act}">${ic(icon)}<span>${label}</span></button>`;
   if(p.quick&&!p.matched)return`<div class="actions">${b('qadd','plus','Add to watchlist','primary')}</div>`;
-  return`<div class="actions">${p.quick?b('qadd','plus','Add to watchlist','primary'):''}${b('info','refresh',busy?'Looking up…':'Look up product info')}${b('alts','sprout','Find alternatives')}${p.quick?'':b('rmp','x','Remove from list','danger')}</div>`}
+  return`<div class="actions">${p.quick?b('qadd','plus','Add to watchlist','primary'):b('rmp','minus','Remove from watchlist','danger')}${b('alts','sprout','Find alternatives')}</div>`}
 const PROPS=new Set(['dandruff','curl','volume','repair','colour','sensitive','dry skin','oily','anti-ageing','ointment','kids','men','fragrance free','gluten free','lactose free','sugar free','vegan','baby']);
 function typeKeyword(p){const n=norm(p.name||'');let best=null;
   SYN.forEach(g=>{if(PROPS.has(g[0]))return;g.forEach(t=>{if(t.length<3)return;if(new RegExp('(^|[^a-z])'+esc_re(t)+'(?![a-z])').test(n)||(t.length>=6&&n.includes(t))){if(!best||t.length>best.t.length)best={g:g[0],t}}})});
@@ -790,7 +790,7 @@ function gsPick(it,gs){
   if(it.kind==='db')return openPreview(it.x.db);
   if(it.kind==='name')return openLookup({brand:it.brand||'',name:it.label});
   if(it.kind==='ean')return openLookup({ean:it.v});
-  if(it.kind==='manual'){const bi=brandIn(norm(it.v));ui.pf={...ui.pf,brand:bi?bi.b.label:'',name:bi?cap(bi.rest):it.v,ean:''};ui.adding=true;ui.view=ui.view==='quick'?'product':ui.view;renderList();renderDetail();const f=$('#fp');f&&f.scrollIntoView({block:'center'});const n=$(bi?'#pn':'#pb');n&&n.focus()}}
+  if(it.kind==='manual'){const bi=brandIn(norm(it.v));ui.pf={...ui.pf,brand:bi?bi.b.label:'',name:bi?cap(bi.rest):it.v,ean:''};ui.view='new';render();toDetail();const n=$(bi?'#pn':'#pb');n&&n.focus()}}
 function gsEnter(gs){const raw=gs.value.trim();if(!raw)return;const ean=raw.replace(/\s/g,'');gs.value='';gs.blur();
   if(/^\d{8,14}$/.test(ean))return openLookup({ean});const bi=brandIn(norm(raw));openLookup(bi?{brand:bi.b.label,name:bi.rest}:{name:raw})}
 function setupGlobal(){const gs=$('#gs');if(!gs||gs.dataset.ok)return;gs.dataset.ok='1';
@@ -916,7 +916,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();
   if(e.target.id==='fa'){if(!$('#sug').hidden)pick(sug.i)}
   if(e.target.id==='fp'){const name=$('#pn').value.trim();if(!name)return;const x=ui.pick&&norm(ui.pick.name)===norm(name)?ui.pick:null;
     const p={id:uid(),name,brand:$('#pb').value.trim(),ean:$('#pe').value.trim(),cat:ui.pf.filt&&ui.pf.filt!=='all'?ui.pf.filt:x?typeOf(x):(ui.pf.guess||typeOf({name,brand:$('#pb').value.trim()})),sources:x&&x.ing?[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'',raw:x.ing}]:[],img:x?x.img||'':'',page:x?pageUrl(x):'',tags:x&&x.tags||[],notFound:!x&&!!ui.pf.notFound&&ui.pf.ean===$('#pe').value.trim(),checked:(x||ui.pf.notFound)?today():undefined,added:new Date().toISOString()};
-    S.products.push(p);S.sel=p.id;ui.view='product';ui.adding=false;ui.alts=null;ui.pick=null;ui.pf={brand:'',name:'',ean:'',cat:'skin',filt:ui.pf.filt||'all',touched:false};touch(p.id);render();autoRefresh(p)}});
+    S.products.push(p);S.sel=p.id;ui.view='product';ui.alts=null;ui.pick=null;ui.pf={brand:'',name:'',ean:'',cat:'skin',filt:ui.pf.filt||'all',touched:false};touch(p.id);render();autoRefresh(p)}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;
   if(b.tagName==='A')e.preventDefault();const[act,arg]=b.dataset.act.split(/:(.*)/s);const p=cur();
   if(act!=='menu'&&b.closest('#side'))closeMenu();
@@ -925,11 +925,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='menu'){$('#app').classList.toggle('open')}
   else if(act==='sel'){S.sel=arg;ui.view='product';resetDraft();render();autoRefresh(cur())}
   else if(act==='f'){ui.filter=arg;if(ui.view!=='product'){ui.view='product';resetDraft()}render();if(innerWidth<=1100)$('#ltitle').scrollIntoView({behavior:'smooth'})}
-  else if(act==='addp'){ui.adding=b.closest('#side')||b.closest('#detail')?true:!ui.adding;if(!ui.adding){ui.found=[];ui.fmsg='';ui.fq='';ui.pf={brand:'',name:'',ean:'',cat:'skin',filt:ui.pf.filt||'all',touched:false};ui.pick=null}renderList();if(ui.adding){$('#pb').focus();$('#pb').scrollIntoView({block:'center'})}}
+  else if(act==='addp'){ui.pf={brand:'',name:'',ean:'',cat:'skin',filt:ui.pf.filt||'all',touched:false};ui.pick=null;ui.view='new';render();toDetail();const n=$('#pb');n&&n.focus()}
   else if(act==='usef'){const x=ui.found[+arg];if(!x)return;
     const np={id:uid(),name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:x.ing?[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'',raw:x.ing}]:[],img:x.img||'',page:pageUrl(x),checked:today(),added:new Date().toISOString()};
     S.products.push(np);S.sel=np.id;ui.view='product';ui.adding=false;ui.found=[];ui.fmsg='';ui.fq='';resetDraft();touch(np.id);render()}
-  else if(act==='filt'){const pb=$('#pb'),pn=$('#pn');if(pb)ui.pf={...ui.pf,brand:pb.value,name:pn.value,ean:$('#pe').value};ui.pf.filt=arg;if(arg!=='all'&&!ui.pf.touched)ui.pf.cat=arg;ui.found=[];ui.fmsg='';renderList();$('#pb').focus()}
+  else if(act==='filt'){const pb=$('#pb'),pn=$('#pn');if(pb)ui.pf={...ui.pf,brand:pb.value,name:pn.value,ean:$('#pe').value};ui.pf.filt=arg;if(arg!=='all'&&!ui.pf.touched)ui.pf.cat=arg;ui.found=[];ui.fmsg='';renderDetail();$('#pb').focus()}
   else if(act==='avadd'){const t=arg;if(!t)return;const e={id:uid(),type:'term',term:t};S.allergens.push(e);touch('settings');render();
     toast('“'+t+'” added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==e);touch('settings');render()})}
   else if(act==='avrm'){const i=S.allergens.findIndex(x=>x.id===arg);if(i<0)return;const e=S.allergens[i];S.allergens.splice(i,1);touch('settings');render();

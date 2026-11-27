@@ -46,6 +46,15 @@ def norm(s):
     return "".join(c for c in s if not unicodedata.combining(c))
 
 
+def spell(w):
+    """Same British/American spelling rules as spell() in the app, so index keys match the app's search."""
+    w = w.replace("sulph", "sulf").replace("aluminium", "aluminum").replace("colour", "color").replace("flavour", "flavor").replace("fibre", "fiber")
+    w = re.sub(r"^glycerine$", "glycerin", w)
+    w = re.sub(r"(oxid|stabil|caramel|neutral|homogen|pasteur|emulsif|ioni)is(e|ed|er|ation)$", r"\1iz\2", w)
+    w = re.sub(r"(hydro|ana)lys(ed|ate)$", r"\1lyz\2", w)
+    return re.sub(r"^caesium", "cesium", w.replace("oestr", "estr"))
+
+
 def slug(s):
     return re.sub(r"[^a-z0-9]+", "-", norm(s)).strip("-")[:60] or "brand"
 
@@ -107,7 +116,7 @@ def write_name_index(out, index, kept):
     for i, (_, s, _, _) in enumerate(index):
         for r in kept.get(s, []):
             entry = [i, r[0], r[1], r[2], (1 if r[5] else 0) | (2 if r[4] else 0)]
-            for k in {w[:3] for w in WORD.findall(norm(r[1])) if w not in STOP}:
+            for k in {spell(w)[:3] for w in WORD.findall(norm(r[1])) if w not in STOP}:
                 shards[k].append(entry)
     if os.path.isdir(os.path.join(out, "n")):
         shutil.rmtree(os.path.join(out, "n"))

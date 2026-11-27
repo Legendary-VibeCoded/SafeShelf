@@ -24,8 +24,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       - avoid-list terms (`termAlts`)
       - group lists (`spl` in `G`)
       - search queries (`combo`)
-- [ ] If a spelling rule changes a word's **first three letters** (e.g. oestr → estr), check the name index:
-      shard keys come from `tools/build_catalogue.py`'s `norm()`, which doesn't apply `spell()`.
+- [ ] `spell()` in the app and `spell()` in `tools/build_catalogue.py` stay identical: the name index
+      files are keyed by a word's first three letters *after* spelling rules (oestr → estr changes the key).
 - [ ] Display still looks right: `codes()` capitalises E-numbers and CI numbers in verdicts.
 
 ## 3. Entries she already saved

@@ -229,7 +229,7 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 const fmtD=d=>{const m=/^(\d{4})-(\d{2})/.exec(d||'');return m?MON[+m[2]-1]+' '+m[1]:'no date'};
 const TRUST={label:4,brand:3,retailer:2,database:1};
 const KIND={label:'Label photo',brand:'Brand site',retailer:'Shop page',database:'Database'};
-const G=(label,desc,hit,o={})=>({label,desc,hit,exact:o.exact||[],maybe:o.maybe||[],why:o.why||'',alias:o.alias||''});
+const G=(label,desc,hit,o={})=>({label,desc,hit,exact:o.exact||[],maybe:o.maybe||[],not:o.not||[],why:o.why||'',alias:o.alias||''});
 const GROUPS={
   coconut:G('Coconut + derivatives','Coconut oil and ingredients made from it',['coconut','cocos nucifera','kokos','coco-','coco ','cocoyl','cocamid','cocoate','cocoglyceride','cocamine'],{exact:['coco'],
     maybe:['caprylic/capric triglyceride','caprylic capric triglyceride','lauric acid','glyceryl laurate','myristic acid','lauryl glucoside','decyl glucoside','sodium lauryl sulfate','sodium laureth sulfate'],why:'often made from coconut',alias:'kokos cocos'}),
@@ -245,7 +245,9 @@ const GROUPS={
   mi:G('Isothiazolinones (MI/MCI)','Methylisothiazolinone and related preservatives',['methylisothiazolinone','methylchloroisothiazolinone','isothiazolinone'],{alias:'mi mci preservative'}),
   formaldehyde:G('Formaldehyde releasers','DMDM hydantoin, quaternium-15 and others',['formaldehyde','dmdm hydantoin','imidazolidinyl urea','diazolidinyl urea','quaternium-15','bronopol','2-bromo-2-nitropropane-1,3-diol','sodium hydroxymethylglycinate'],{alias:'preservative'}),
   parabens:G('Parabens','Methylparaben, propylparaben and others',['paraben']),
-  sulfates:G('Sulfates (SLS/SLES)','Sodium lauryl and laureth sulfate',['sodium lauryl sulfate','sodium laureth sulfate','ammonium lauryl sulfate','ammonium laureth sulfate'],{exact:['sls','sles'],alias:'sls sles'}),
+  sulfates:G('Sulfates (cleansing)','SLS, SLES, ammonium lauryl/laureth sulfate, sodium coco sulfate and other sulfate cleansers',['sulfate','sulphate','sulfaat'],{exact:['sls','sles','als','ales'],
+    not:['magnesium sulfate','magnesium sulphate','zinc sulfate','zinc sulphate','copper sulfate','sodium sulfate','sodium sulphate','calcium sulfate','ferrous sulfate','iron sulfate','potassium sulfate','aluminum sulfate','aluminium sulfate','ammonium sulfate','barium sulfate','manganese sulfate','chondroitin sulfate','glucosamine sulfate','dextran sulfate','hydroxylamine sulfate','magnesiumsulfaat','zinksulfaat','natriumsulfaat','calciumsulfaat','ijzersulfaat','kopersulfaat'],
+    maybe:['magnesium sulfate','zinc sulfate','sodium sulfate','calcium sulfate'],why:'a sulfate salt (mineral), not a cleansing sulfate',alias:'sls sles sulfaat sulphate sulfaatvrij'}),
   lanolin:G('Lanolin','Wool wax and lanolin alcohol',['lanolin','adeps lanae','wool alcohol','wool wax']),
   palm:G('Palm oil','Palm oil and palm kernel oil',['palm oil','palm kernel','elaeis guineensis','palmolie','palmpitolie'])
 };
@@ -290,7 +292,7 @@ function matchItem(it){
   let maybe=null;
   for(const a of S.allergens){
     if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
-      if(g.hit.some(h=>it.full.includes(h))||g.exact.some(e=>it.parts.includes(e)))return{level:'hit',label:g.label};
+      if((g.hit.some(h=>it.full.includes(h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e)))return{level:'hit',label:g.label};
       if(!maybe&&g.maybe.some(m=>it.full.includes(m)))maybe={level:'maybe',label:g.label,why:g.why};
     }else{if([a.term,...(a.alts||[])].some(x=>{const t=norm(x);return t&&it.full.includes(t)}))return{level:'hit',label:a.term}}}
   return maybe}
@@ -614,7 +616,7 @@ const G2B={dairy:'milk',egg:'eggs',nuts:'nuts',peanut:'peanuts',soy:'soybeans',s
 const ANIMAL={hit:['beeswax','cera alba','bijenwas','lanolin','adeps lanae','honey','honing','carmine','karmijn','cochineal','ci 75470','e120','gelatin','e441','collagen','keratin','silk','sericin','tallow','talg','reuzel','shellac','e904','guanine','squalene','propolis','royal jelly','koninginnengelei','lactose','milk','melk','casein','whey','egg','eieren','albumen','fish','anchovy','ansjovis','chitosan','snail','slakkenslijm','mucin','e542','rennet','stremsel'],exact:['mel','ei','wei','lard','vis','boter','butter','cream','room']};
 const MEAT={hit:['gelatin','e441','tallow','talg','reuzel','fish','anchovy','ansjovis','carmine','karmijn','cochineal','e120','collagen','chitosan','snail','slakkenslijm','rennet','stremsel','e542','e904','shellac'],exact:['lard','vis']};
 const inList=(it,L)=>L.hit.some(h=>it.full.includes(h))||L.exact.some(e=>it.parts.includes(e));
-function groupHit(it,key){const g=GROUPS[key];return g&&(g.hit.some(h=>it.full.includes(h))||g.exact.some(e=>it.parts.includes(e)))}
+function groupHit(it,key){const g=GROUPS[key];return g&&((g.hit.some(h=>it.full.includes(h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e)))}
 function badges(p,a){const tags=new Set(p.tags||[]);const items=(a&&a.best&&a.best.items)||[];const has=items.length>0;
   const contains=new Map(),may=new Set(),good=[];const add=(k,why)=>{if(!contains.has(k))contains.set(k,new Set());contains.get(k).add(why)};
   tags.forEach(t=>{const[c,k]=t.split(':');if(c==='A')add(k,'database');if(c==='T')may.add(k)});
@@ -729,7 +731,7 @@ function addByName(name,brand){const np={id:uid(),name,brand:brand||'',ean:'',ca
 function removeProduct(p){const i=S.products.indexOf(p);if(i<0)return;S.products.splice(i,1);touch(p.id);if(S.sel===p.id)S.sel=null;render();
   toast('Removed “'+p.name+'” from your watchlist',()=>{S.products.splice(Math.min(i,S.products.length),0,p);touch(p.id);render()})}
 function avoidEntryFor(it){let maybe=null;for(const a of S.allergens){if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
-    if(g.hit.some(h=>it.full.includes(h))||g.exact.some(e=>it.parts.includes(e)))return a;if(!maybe&&g.maybe.some(m=>it.full.includes(m)))maybe=a}
+    if((g.hit.some(h=>it.full.includes(h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e)))return a;if(!maybe&&g.maybe.some(m=>it.full.includes(m)))maybe=a}
   else if([a.term,...(a.alts||[])].some(x=>{const t=norm(x);return t&&it.full.includes(t)}))return a}return maybe}
 function avoidBtn(it){const e=avoidEntryFor(it);return e?`<button type="button" class="ibtn del" data-act="avrm:${esc(e.id)}" title="Remove ${esc(allergenLabel(e))} from your avoid list" aria-label="Remove ${esc(allergenLabel(e))} from your avoid list">${ic('minus')}</button>`
   :`<button type="button" class="ibtn add" data-act="avadd:${esc(it.name)}" title="Add ${esc(it.name)} to your avoid list" aria-label="Add ${esc(it.name)} to your avoid list">${ic('plus')}</button>`}

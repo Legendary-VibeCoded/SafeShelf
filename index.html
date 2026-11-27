@@ -130,7 +130,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .mini{display:flex;gap:5px;margin-top:4px}.mini span{display:inline-grid}.mini svg{width:15px;height:15px}.mini .bad{color:var(--bad)}.mini .good{color:var(--ok)}
 .alist{display:grid;gap:8px;max-width:720px}
 .arow{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 16px}
-.arow b{display:block}.arow small{display:block;color:var(--mut);font-size:14px}
+.arow.new{border-color:var(--ok);box-shadow:0 0 0 2px var(--okbg)}.arow b{display:block}.arow small{display:block;color:var(--mut);font-size:14px}
 .rate{margin-top:14px;color:var(--ink);border-top:1px solid rgba(127,127,127,.25);padding-top:10px}
 .rate summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px;display:flex;align-items:center;gap:6px}
 .rsum{font-size:14px;margin:8px 0;color:var(--ink)}
@@ -380,7 +380,7 @@ function renderBell(){const btn=$('#bell'),dot=$('#bdot');if(!btn)return;
 function toggleBell(open){const p=$('#bellp'),b=$('#bell');if(!p)return;const o=open===undefined?p.hidden:open;p.hidden=!o;b.setAttribute('aria-expanded',String(o));if(o)wireImgs(p)}
 function renderAllergens(){const el=$('#al');if(!el)return;
   el.innerHTML=S.allergens.length?S.allergens.map(x=>{const g=x.type==='group'&&GROUPS[x.key];
-    return`<div class="arow"><div><b>${esc(allergenLabel(x))}</b><small>${esc(g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):(x.alts&&x.alts.length?'Flags ingredients mentioning '+[x.term,...x.alts].join(', '):'Flags any ingredient containing “'+x.term+'”'))}</small></div><button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></div>`}).join('')
+    return`<div class="arow${x===S.allergens[S.allergens.length-1]&&ui.view==='avoid'&&ui.justAdded===x.id?' new':''}"><div><b>${esc(allergenLabel(x))}</b><small>${esc(g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):(x.alts&&x.alts.length?'Flags ingredients mentioning '+[x.term,...x.alts].join(', '):'Flags any ingredient containing “'+x.term+'”'))}</small></div><button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></div>`}).join('')
     :'<p class="note" style="margin:0">Nothing on your list yet. Search above for what you react to.</p>'}
 const sug={items:[],i:0};
 function suggest(){const inp=$('#at');const q=norm(inp.value);CAT=CAT||catalog();
@@ -800,12 +800,13 @@ function gsAction(it,act){
   if(act==='forget'){S.history=S.history.filter(h=>norm(h.t)!==norm(it.t));touch('settings');return true}
   if(act==='look'){remember($('#gs').value);$('#gs').value='';gsPick(it,$('#gs'));return false}
   if(it.kind==='ing'){const c=it.c;
-    if(act==='avadd'&&!avoidOf(c)){const e=c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]};S.allergens.push(e);touch('settings');render();
-      toast(c.label+' added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==e);touch('settings');render()});return true}
+    if(act==='avadd'&&!avoidOf(c)){const e=c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]};S.allergens.push(e);ui.justAdded=e.id;touch('settings');remember($('#gs').value);const g=$('#gs');g.value='';g.blur();ui.view='avoid';render();toDetail();
+      toast(c.label+' added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==e);touch('settings');render()});return false}
     if(act==='avdel'){const e=avoidOf(c);if(!e)return true;const i=S.allergens.indexOf(e);S.allergens.splice(i,1);touch('settings');render();
       toast(c.label+' removed from your avoid list',()=>{S.allergens.splice(Math.min(i,S.allergens.length),0,e);touch('settings');render()});return true}
     return true}
-  if(act==='add'){remember($('#gs').value);const np=it.kind==='db'?addFromData(it.x.db):addByName(it.label,it.brand);render();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));if(it.kind==='name')autoRefresh(np);return true}
+  if(act==='add'){remember($('#gs').value);const np=it.kind==='db'?addFromData(it.x.db):addByName(it.label,it.brand);const g=$('#gs');g.value='';g.blur();
+    S.sel=np.id;ui.view='product';ui.filter='all';clearDraft();render();toDetail();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));autoRefresh(np);return false}
   if(act==='del'){const p=it.kind==='mine'?it.p:onList(it.kind==='db'?it.x.db:{name:it.label,brand:it.brand});if(p)removeProduct(p);return true}
   return false}
 function removeProductSilent(p){const i=S.products.indexOf(p);if(i<0)return;S.products.splice(i,1);touch(p.id);if(S.sel===p.id)S.sel=null;render()}
@@ -826,13 +827,18 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');
       .forEach(c=>ings.push({label:c.label,desc:(c.kind==='group'?'Ingredient group · ':(eTerm(c.label)?'Additive · ':'Ingredient · '))+c.desc,kind:'ing',c}));
     const rawT=$('#gs').value.trim();
     S.allergens.filter(x=>x.type==='term'&&!ings.some(o=>norm(o.c.term||'')===norm(x.term))&&smartMatch(x.term,q)).slice(0,3).forEach(x=>ings.push({label:x.term,desc:'Your own ingredient · on your avoid list',kind:'ing',c:{kind:'term',term:x.term,label:x.term,alts:x.alts||[]}}));
-    if(!et&&!ings.length&&q.length>=3&&!/^\d+$/.test(q))ings.push({label:'Avoid “'+rawT+'”',desc:'Your own ingredient: flags any ingredient containing “'+rawT+'”',kind:'ing',c:{kind:'term',term:rawT,label:rawT,alts:[]}});
+    if(!et&&!ings.length&&q.length>=3&&!/^\d+$/.test(q))ings.push({custom:true,label:'Avoid “'+rawT+'”',desc:'Your own ingredient: flags any ingredient containing “'+rawT+'”',kind:'ing',c:{kind:'term',term:rawT,label:rawT,alts:[]}});
     if(et&&!ings.some(o=>norm(o.label)===norm(et)))ings.unshift({label:et,desc:'Additive · not in the built-in list, flags ingredients mentioning '+et,kind:'ing',c:{kind:'term',term:et,label:et,alts:[]}})}
   const mineIds=new Set(out.filter(o=>o.kind==='mine').map(o=>o.p.id));
   const res=out.filter(o=>{if(o.kind!=='db'&&o.kind!=='name')return true;const on=onList(o.kind==='db'?o.x.db:{name:o.label,brand:o.brand});return!(on&&mineIds.has(on.id))});
   res.forEach(o=>{o.btns=gsBtns(o);o.tag=''});ings.forEach(o=>o.btns=gsBtns(o));
-  const prod=res.filter(o=>o.kind!=='manual').slice(0,8),man=res.filter(o=>o.kind==='manual');
-  if(!ings.length)return[...prod,...man];
+  const strength=o=>{const l=norm(o.kind==='ing'?(o.c.label||o.label):o.label);if(l===q)return 3;if(l.startsWith(q))return 2;if(o.kind==='ing'&&new RegExp('(^|[^a-z0-9])'+esc_re(q)).test(l))return 1;return 0};
+  let prod=res.filter(o=>o.kind!=='manual'),man=res.filter(o=>o.kind==='manual');
+  const best=[...ings,...prod].filter(o=>o.kind!=='ean'&&!o.custom&&strength(o)>=2).sort((a,b)=>strength(b)-strength(a)).slice(0,3);
+  const looksLikeProduct=!!brandIn(q)||prod.some(o=>strength(o)>=2)||brandList().some(b=>norm(b.label).startsWith(q));
+  prod=prod.filter(o=>!best.includes(o)).slice(0,8);const ingRest=ings.filter(o=>!best.includes(o)&&!(o.custom&&looksLikeProduct));
+  if(best.length)return[{header:true,label:'Best match'},...best,...(prod.length?[{header:true,label:'Products'},...prod]:[]),...(ingRest.length?[{header:true,label:'Ingredients for your avoid list'},...ingRest]:[]),...man];
+  if(!ingRest.length)return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),...man];
   return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),{header:true,label:'Ingredients for your avoid list'},...ings,...man]}
 function gsLive(q){clearTimeout(GS.timer);if(q.length<3||/^[\d\s]+$/.test(q)||online===false||GS.live[q])return;
   GS.timer=setTimeout(async()=>{try{const r=await findProducts(q);GS.live[q]=r.slice(0,6);gsCombo&&gsCombo.redraw()}catch(e){}},450)}

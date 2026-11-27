@@ -29,6 +29,7 @@ MAX_PER_BRAND = 4000
 WORD = re.compile(r"[a-z][a-z0-9]{2,}")
 STOP = {"and", "the", "with", "for", "van", "met", "voor", "een", "des", "aux", "les", "une", "avec", "pour", "und", "mit", "der", "die", "das", "von"}
 MIN_ING_PRODUCTS = 3
+INDEX_VERSION = 2  # bump when index format or cleaning changes: the workflow rebuilds indexes when the marker file is missing
 ING_JUNK = re.compile(r"(may contain|kan sporen|bevat|contains|ingredi|inci|www\.|http|\d{4,}|:)")
 QTY = re.compile(r"\b\d+([.,]\d+)?\s*(ml|l|g|kg|cl|st|stuks|x)\b")
 
@@ -146,6 +147,8 @@ def clean_ingredient(name):
     n = norm(name)
     n = re.sub(r"\d+([.,]\d+)?\s*%", " ", n)
     n = re.sub(r"[*\u2020\u00b0_]+", " ", n)
+    if n.count("(") != n.count(")"):  # unbalanced brackets from messy labels
+        n = re.sub(r"\([^)]*$", " ", n).replace(")", " ").replace("(", " ")
     n = re.sub(r"\s+", " ", n).strip(" .:-,/")
     if not (3 <= len(n) <= 60) or len(re.findall(r"[a-z]", n)) < 3 or ING_JUNK.search(n):
         return ""
@@ -172,6 +175,8 @@ def write_ingredient_index(out, kept):
         entries.sort(key=lambda e: -e[1])
         with open(os.path.join(out, "i", k + ".json"), "w", encoding="utf-8") as fh:
             json.dump({"i": entries}, fh, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(out, f"index-v{INDEX_VERSION}.txt"), "w") as fh:
+        fh.write(datetime.date.today().isoformat())
     print(f"Ingredient index: {sum(1 for c in counts.values() if c >= MIN_ING_PRODUCTS):,} names in {len(shards):,} files", flush=True)
 
 

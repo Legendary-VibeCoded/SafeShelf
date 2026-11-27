@@ -77,6 +77,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       are mirrored in the app's loaders (`cataBrand`, `idxLoad`, `iidxLoad`).
 - [ ] Ingredient names from the catalogue that the built-in list already covers are hidden in search (`knownIng`);
       new built-in entries automatically take over from them.
+- [ ] When the index format or ingredient cleaning changes, bump `INDEX_VERSION` in `tools/build_catalogue.py`
+      **and** the `index-vN.txt` name in `.github/workflows/pages.yml`, so the next push rebuilds the indexes.
 - [ ] New catalogue files can be rebuilt from the cached catalogue (`--index-only`) or a full rebuild is triggered.
       Otherwise they only appear after the Monday rebuild.
 - [ ] After deploy: check a shard on the live site, e.g. `catalogue/n/ket.json` and `catalogue/i/pan.json`.

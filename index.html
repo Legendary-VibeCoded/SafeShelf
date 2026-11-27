@@ -199,6 +199,11 @@ footer{padding:20px max(4vw,16px) 40px;max-width:1240px;margin:0 auto;color:var(
 footer textarea{min-height:70px;font-size:14px}
 @media(max-width:600px){.vd{padding:18px}}
 @media(prefers-reduced-motion:no-preference){.vd.anim{animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+.gscope{position:absolute;right:8px;top:8px;height:36px;max-width:9.5em;border:1px solid var(--line);border-radius:9px;color:var(--ink);font:600 14px/1 Figtree,system-ui,sans-serif;padding:0 28px 0 11px;cursor:pointer;appearance:none;-webkit-appearance:none;
+  background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23887' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center}
+.gscope:hover{background-color:var(--hov)}.gscope:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.gwrap input#gs{padding-right:140px}
+@media(max-width:600px){.gscope{font-size:13px;padding:0 24px 0 8px;background-position:right 7px center}.gwrap input#gs{padding-right:118px}}
 </style>
 </head>
 <body>
@@ -209,7 +214,7 @@ footer textarea{min-height:70px;font-size:14px}
 <div class="scrim" data-act="menu"></div>
 <div>
 <div class="topbar"><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>Safe Shelf</div>
-<div class="gbar"><div class="gin"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)"><kbd class="kbd" title="Press / to search">/</kbd></div><div class="bellw"><button id="bell" class="bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bdot" id="bdot" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div></div></div>
+<div class="gbar"><div class="gin"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)"><select id="gscope" class="gscope" aria-label="Search in"><option value="all">All</option><option value="ing">Ingredients</option><option value="prod">Products</option><option value="brand">Brands</option></select><kbd class="kbd" title="Press / to search">/</kbd></div><div class="bellw"><button id="bell" class="bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bdot" id="bdot" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div></div></div>
 
 <main>
   <section aria-label="Watchlist">
@@ -304,7 +309,7 @@ const KEY='safeshelf-v1';
 
 let S={allergens:[],products:[],history:[],sel:null};
 try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;}if(l&&Array.isArray(l.history))S.history=l.history.filter(h=>h&&typeof h.t==='string').slice(0,30)}catch(e){}
-const ui={cat:'all',afilt:'all',open:{},alt2:{},qlook:{brand:'',name:'',ean:''},qfound:[],qmsg:'',qbusy:false,qpaste:false,match:{},upd:{},allBusy:false,allMsg:'',pf:{brand:'',name:'',ean:'',cat:'skin',filt:'all',touched:false},pick:null,fq:'',found:[],fmsg:'',finding:false,view:'product',q:'',searching:false,quick:null,bk:'',bkmsg:'',filter:'all',adding:false,busy:'',msg:'',alts:null,draft:{kind:'retailer',where:'',date:today(),url:'',raw:''}};
+const ui={scope:(()=>{try{const v=localStorage.getItem('safeshelf-scope');return['all','ing','prod','brand'].includes(v)?v:'all'}catch(e){return'all'}})(),cat:'all',afilt:'all',open:{},alt2:{},qlook:{brand:'',name:'',ean:''},qfound:[],qmsg:'',qbusy:false,qpaste:false,match:{},upd:{},allBusy:false,allMsg:'',pf:{brand:'',name:'',ean:'',cat:'skin',filt:'all',touched:false},pick:null,fq:'',found:[],fmsg:'',finding:false,view:'product',q:'',searching:false,quick:null,bk:'',bkmsg:'',filter:'all',adding:false,busy:'',msg:'',alts:null,draft:{kind:'retailer',where:'',date:today(),url:'',raw:''}};
 let col=null,sample=null,imgOK=false;
 
 /* ---------- parsing and matching ---------- */
@@ -876,10 +881,13 @@ function iidxLoad(k){if(IIDX[k]!==undefined)return IIDX[k];IIDX[k]=null;
   (async()=>{try{await loadCatalogue();if(!CATA)throw 0;const r=await fetch('catalogue/i/'+k+'.json');if(!r.ok)throw 0;const j=await r.json();
     IIDX[k]=(j.i||[]).filter(Array.isArray).map(([n,c])=>({n:String(n),c:+c||0,h:norm(String(n))})).filter(x=>x.h);gsCombo&&gsCombo.redraw()}catch(e){IIDX[k]=[]}})();return null}
 function knownIng(){if(!KNOWN){KNOWN=new Set();CAT=CAT||catalog();CAT.forEach(c=>{if(c.kind!=='term')return;[c.term,c.label,c.name,...(c.ids||[]),...(c.alts||[])].forEach(x=>x&&KNOWN.add(norm(x)))})}return KNOWN}
-function iidxSearch(q){const ks=idxKeys(q);if(!ks.length)return[];const pool=new Map();ks.forEach(k=>{const l=iidxLoad(k);if(l)l.forEach(x=>pool.set(x.h,x))});
+// how well an ingredient's own name (not its description) matches the search
+function ingScore(c,q){const l=norm(c.label);if(l===q)return 5;if(l.startsWith(q))return 4;if(new RegExp('(^|[^a-z0-9])'+esc_re(q)).test(l))return 3;if(l.includes(q))return 2;
+  return[c.term,...(c.alts||[])].some(a=>a&&norm(a).includes(q))?1:0}
+function iidxSearch(q,max=4){const ks=idxKeys(q);if(!ks.length)return[];const pool=new Map();ks.forEach(k=>{const l=iidxLoad(k);if(l)l.forEach(x=>pool.set(x.h,x))});
   const ws=q.split(' ').filter(Boolean),kn=knownIng(),cq=compact(q),all=[...pool.values()].filter(x=>!kn.has(x.h));
   let r=all.filter(x=>ws.every(w=>x.h.includes(w))||(cq.length>=12&&compact(x.h).includes(cq)));if(!r.length)r=all.filter(x=>fuzzyCost(x.h,q)>=0);
-  return r.sort((a,b)=>(b.h.startsWith(q)-a.h.startsWith(q))||(b.c-a.c)).slice(0,4)}
+  return r.sort((a,b)=>(b.h.startsWith(q)-a.h.startsWith(q))||(b.c-a.c)).slice(0,max)}
 function idxSearch(q){const ks=idxKeys(q);if(!ks.length)return[];const pool=new Map();
   ks.forEach(k=>{const l=idxLoad(k);if(l)l.forEach(x=>pool.set(x.code||x.brand+'|'+x.name,x))});
   let scored=[];for(const x of pool.values()){const h=x.name+' '+x.brand;if(smartMatch(h,q))scored.push({x,c:0,h:norm(x.name)})}
@@ -939,9 +947,13 @@ function gsAction(it,act){
   if(act==='del'){const p=it.kind==='mine'?it.p:onList(it.kind==='db'?it.x.db:{name:it.label,brand:it.brand});if(p)removeProduct(p);return true}
   return false}
 function removeProductSilent(p){const i=S.products.indexOf(p);if(i<0)return;S.products.splice(i,1);touch(p.id);if(S.sel===p.id)S.sel=null;render()}
-function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');
+function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope||'all';
+  if(sc==='brand'){const bs=rank(brandList(),q,x=>x.label).sort((a,b)=>(norm(b.label).startsWith(q)-norm(a.label).startsWith(q))||(b.n-a.n)).slice(0,14).map(b=>({label:b.label,desc:'Brand'+(b.n?' · '+b.n+(b.cata?' products':' known products'):''),kind:'brand',b}));
+    bs.forEach(o=>o.btns=gsBtns(o));return bs.length?[{header:true,label:'Brands'},...bs]:[]}
+  if(q.length<2&&sc!=='all')return[];
   if(q.length<2){const bs=brandList().filter(b=>norm(b.label).startsWith(q)).sort((a,b)=>b.n-a.n).slice(0,6).map(b=>({label:b.label,desc:'Brand'+(b.n?' · '+b.n+' products':''),kind:'brand',b}));
     bs.forEach(o=>o.btns=gsBtns(o));return bs.length?[{header:true,label:'Brands'},...bs]:[]}
+  if(sc!=='ing'){
   if(/^\d{8,14}$/.test(ean))out.push({label:'Look up barcode '+ean,desc:'Find this product in the open databases',tag:'Barcode',kind:'ean',v:ean});
   S.products.filter(p=>smartMatch(p.name+' '+(p.brand||'')+' '+(p.ean||''),q)).slice(0,4).forEach(p=>out.push({label:p.name,desc:(p.brand?p.brand+' · ':'')+'on your watchlist',tag:'Yours',kind:'mine',p}));
   const bi=brandIn(q);
@@ -953,11 +965,13 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');
   if(!bi)idxSearch(q).forEach(x=>{if(!out.some(o=>(o.x&&o.x.db&&o.x.db.code===x.code)||(norm(o.label)===norm(x.name)&&norm(o.brand||o.x&&o.x.brand||'')===norm(x.brand))))out.push({label:x.name,desc:x.brand+(x.ing?' · has ingredient list':''),tag:'Product',kind:'db',x:{db:x},brand:x.brand})});
   (GS.live[q]||[]).forEach(x=>{if(!out.some(o=>o.x&&o.x.db&&o.x.db.code===x.code))out.push({label:x.name,desc:(x.brand?x.brand+' · ':'')+x.src,tag:'Database',kind:'db',x:{db:x}})});
   const raw=$('#gs').value.trim();if(raw.length>=2&&!/^\d{8,14}$/.test(raw.replace(/\s/g,''))&&!eTerm(raw)&&!ciTerm(raw))out.push({label:'Not listed? Add “'+raw+'” yourself',desc:'Fill in brand and name, and add ingredients later',tag:'',kind:'manual',v:raw});
+  }
   // ingredients for the avoid list: only known ingredients and groups, never free text
-  const ings=[];const et=eTerm(q)||ciTerm(q);if(q.length>=3||et){CAT=CAT||catalog();const ws=q.split(' ');
-    const cq=compact(q);CAT.filter(c=>ws.every(w=>c.hay.includes(w))||(cq.length>=12&&(c.chay||(c.chay=compact(c.hay))).includes(cq))).filter(c=>!(c.code&&!et&&c.dup)&&!(et&&!c.code&&c.ids&&c.ids.includes(et))).map(c=>!c.code?c:!et?nameForm(c):c.code===et?c:codeForm(c,c.codes.find(x=>x===et)||c.code)).sort((x,y)=>(norm(y.label).startsWith(q)-norm(x.label).startsWith(q))||((y.kind==='group')-(x.kind==='group'))).slice(0,3)
+  const ings=[];const et=eTerm(q)||ciTerm(q);if(sc!=='prod'&&(q.length>=3||et)){CAT=CAT||catalog();const ws=q.split(' ');
+    const cq=compact(q);CAT.filter(c=>ws.every(w=>c.hay.includes(w))||(cq.length>=12&&(c.chay||(c.chay=compact(c.hay))).includes(cq))).filter(c=>!(c.code&&!et&&c.dup)&&!(et&&!c.code&&c.ids&&c.ids.includes(et))).map(c=>!c.code?c:!et?nameForm(c):c.code===et?c:codeForm(c,c.codes.find(x=>x===et)||c.code)).sort((x,y)=>(ingScore(y,q)-ingScore(x,q))||((y.kind==='group')-(x.kind==='group'))).slice(0,sc==='ing'?10:3)
       .forEach(c=>ings.push({label:c.label,desc:(c.kind==='group'?'Ingredient group · ':(c.pre||'Ingredient · '))+c.desc,kind:'ing',c}));
-    if(!et)iidxSearch(q).forEach(x=>{if(!ings.some(o=>norm(o.label)===x.h)){const n=cap(x.n);ings.push({label:n,desc:'Ingredient · on '+x.c+' product'+(x.c>1?'s':'')+' in the catalogue',kind:'ing',c:{kind:'term',term:n,label:n,alts:[]}})}});
+    if(!et)iidxSearch(q,sc==='ing'?10:4).forEach(x=>{if(!ings.some(o=>norm(o.label)===x.h)){const n=cap(x.n);ings.push({label:n,desc:'Ingredient · on '+x.c+' product'+(x.c>1?'s':'')+' in the catalogue',kind:'ing',c:{kind:'term',term:n,label:n,alts:[]}})}});
+    ings.sort((x,y)=>(ingScore(y.c,q)-ingScore(x.c,q))||((y.c.kind==='group')-(x.c.kind==='group')));if(sc!=='ing')ings.splice(7);
     const rawT=$('#gs').value.trim();
     S.allergens.filter(x=>x.type==='term'&&!ings.some(o=>(o.c.ids||[o.c.term||'']).some(t=>norm(t)===norm(x.term)))&&smartMatch(x.term,q)).slice(0,3).forEach(x=>ings.push({label:x.term,desc:'Your own ingredient · on your avoid list',kind:'ing',c:{kind:'term',term:x.term,label:x.term,alts:x.alts||[]}}));
     if(!et&&!ings.length&&q.length>=3&&!/^\d+$/.test(q))ings.push({custom:true,label:'Avoid “'+rawT+'”',desc:'Your own ingredient: flags any ingredient containing “'+rawT+'”',kind:'ing',c:{kind:'term',term:rawT,label:rawT,alts:[]}});
@@ -970,6 +984,8 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');
   const best=[...ings,...prod].filter(o=>o.kind!=='ean'&&!o.custom&&strength(o)>=2).sort((a,b)=>strength(b)-strength(a)).slice(0,3);
   const looksLikeProduct=!!brandIn(q)||prod.some(o=>strength(o)>=2||o.kind==='db'||o.kind==='name')||brandList().some(b=>norm(b.label).startsWith(q));
   prod=prod.filter(o=>!best.includes(o)).slice(0,8);const ingRest=ings.filter(o=>!best.includes(o)&&!(o.custom&&looksLikeProduct));
+  if(sc==='ing')return ings.length?[{header:true,label:'Ingredients for your avoid list'},...ings]:[];
+  if(sc==='prod'){const ps=res.filter(o=>o.kind!=='manual'&&o.kind!=='brand').slice(0,14);return[...(ps.length?[{header:true,label:'Products'},...ps]:[]),...man]}
   if(best.length)return[{header:true,label:'Best match'},...best,...(prod.length?[{header:true,label:'Products'},...prod]:[]),...(ingRest.length?[{header:true,label:'Ingredients for your avoid list'},...ingRest]:[]),...man];
   if(!ingRest.length)return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),...man];
   return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),{header:true,label:'Ingredients for your avoid list'},...ings,...man]}
@@ -999,7 +1015,10 @@ function gsEnter(gs){const raw=gs.value.trim();if(!raw)return;remember(raw);cons
 function setupGlobal(){const gs=$('#gs');if(!gs||gs.dataset.ok)return;gs.dataset.ok='1';
   gsCombo=combo(gs,{max:18,head:()=>'',
     items:q=>q?gsItems(q):histItems(),action:gsAction,
-    typed:()=>gsLive(norm(gs.value)),pick:it=>gsPick(it,gs),enter:()=>gsEnter(gs)})}
+    typed:()=>gsLive(norm(gs.value)),pick:it=>gsPick(it,gs),enter:()=>gsEnter(gs)});
+  const sc=$('#gscope');if(sc){sc.value=ui.scope;scopeHint();sc.addEventListener('change',()=>{ui.scope=sc.value;try{localStorage.setItem('safeshelf-scope',ui.scope)}catch(e){}scopeHint();gs.focus();gsCombo.redraw()})}}
+const SCOPE_HINT={all:'Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)',ing:'Search ingredients: name, E-number or CI number (e.g. coconut, panthenol, E471)',prod:'Search products: brand, name or barcode',brand:'Search brands (e.g. Andrélon, Neutral)'};
+function scopeHint(){const gs=$('#gs');if(gs)gs.placeholder=SCOPE_HINT[ui.scope]||SCOPE_HINT.all}
 function runQuick(x){const q=ui.quick;if(!q||!x)return;
   Object.assign(q,{name:x.name,brand:x.brand||ui.qlook.brand,ean:x.code||'',img:x.img||'',page:pageUrl(x),tags:x.tags||[],cat:typeOf(x),matched:true});
   ui.qlook={brand:q.brand,name:x.name,ean:x.code||ui.qlook.ean};ui.qfound=[];

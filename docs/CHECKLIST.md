@@ -70,6 +70,9 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] New term types appear under "Ingredients for your avoid list", and show **Remove** when already on her list.
 - [ ] Exact matches still come before typo matches, and typo matches don't drown out real results.
 - [ ] Custom "Avoid “…”" row only shows when nothing real matched.
+- [ ] Every scope in the search dropdown (All, Ingredients, Products, Brands) still shows the right kinds of results;
+      new result kinds are assigned to a scope in `gsItems`.
+- [ ] Ingredients are ranked by their own name (`ingScore`), not by words in their description.
 
 ## 7. Catalogue and name index
 

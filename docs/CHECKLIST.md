@@ -102,6 +102,9 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Anything that counts statuses must know `care`: `passes()`/`FILTERS`, menu counts, dashboard counters, list dots (`s-care`), verdict colours.
 - [ ] Items already flagged by the avoid list or marked safe are skipped by `careCheck()`. Adding to care asks before moving something off the avoid or safe list.
 - [ ] `S.care` is saved in localStorage, the account sync settings doc and backups.
+- [ ] Use with care has its own menu item under Avoid list with the ingredient count (`nav('care',…)`). It holds
+      ingredients and groups only, never products or brands. Adding one jumps to the page and highlights it (`ui.justCare`).
+      The page lists the ingredients first, then the watchlist products that contain them. The tour has a Use with care step.
 
 ## 5. Adding products
 

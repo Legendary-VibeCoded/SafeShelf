@@ -107,6 +107,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       settings tab and scroll position in sessionStorage (`safeshelf-view`, per tab). A new page needs adding to `VIEWS`.
 - [ ] Menu order: Dashboard, Quick check, Broad filter, then the collapsible **My lists** section (`sec('l',…)`):
       Watchlist, Safe list, Use with care, Avoid list. Then Settings and data, then Recent.
+      List icons are coloured (Watchlist yellow, Safe list green, Use with care orange, Avoid list red; `lc-*`),
+      and a list name turns bold when it has at least 1 item (`has`).
 - [ ] Use with care has its own menu item in My lists with the ingredient count (`nav('care',…)`). It holds
       ingredients and groups only, never products or brands. Adding one jumps to the page and highlights it (`ui.justCare`).
       The page lists the ingredients first, then the watchlist products that contain them. The tour has a Use with care step.

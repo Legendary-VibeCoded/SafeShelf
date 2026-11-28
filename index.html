@@ -59,7 +59,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .brand{color:var(--ink);text-decoration:none}.brand svg{color:var(--brand);width:24px;height:24px;flex:none}.brand svg.logo{width:30px;height:30px;margin:-3px 0}
 .nav{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
 .nav:hover{background:var(--hov)}.nav[aria-current=true]{background:var(--hov);font-weight:600}
-.nav svg{flex:none;width:18px;height:18px}.nav span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav svg{flex:none;width:18px;height:18px}.nav.lc-ok svg{color:var(--ok)}.nav.lc-chk svg{color:var(--chk)}.nav.lc-care svg{color:var(--care)}.nav.lc-bad svg{color:var(--bad)}.nav.has span{font-weight:700}.nav span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav.st svg{width:22px;height:22px;padding:2px;border-radius:50%;margin:-2px}.nav.st-ok svg{color:var(--ok)}.nav.st-chk svg{color:var(--chk)}.nav.st-bad svg{color:var(--bad)}
 .nav.st.on svg{color:var(--onst)}.nav.st-ok.on svg{background:var(--ok)}.nav.st-chk.on svg{background:var(--chk)}.nav.st-bad.on svg{background:var(--bad)}.nav.st-care.on svg{background:var(--care)}.side .n.o{color:var(--care)}
 .nav .n.g{color:var(--ok);font-weight:700}
@@ -696,7 +696,7 @@ function renderSide(){
    ${nav('dash','grid','Dashboard',nb+na||null,nb?'r':na?'a':'',ui.view==='dash')}
    ${nav('quick','scan','Quick check',null,'',ui.view==='quick')}
    ${nav('diet','leaf','Broad filter',S.diet.length||null,'',ui.view==='diet')}
-   ${sec('l','My lists',nav('f:all','list','Watchlist',cnt('all')||null,'',ui.view==='product')+nav('safe','check','Safe list',S.safe.length||null,'',ui.view==='safe')+nav('care','careic','Use with care',S.care.length||null,'',ui.view==='care')+nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid'))}
+   ${sec('l','My lists',nav('f:all','list','Watchlist',cnt('all')||null,'',ui.view==='product','lc-chk'+(cnt('all')?' has':''))+nav('safe','check','Safe list',S.safe.length||null,'',ui.view==='safe','lc-ok'+(S.safe.length?' has':''))+nav('care','careic','Use with care',S.care.length||null,'',ui.view==='care','lc-care'+(S.care.length?' has':''))+nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid','lc-bad'+(S.allergens.length?' has':'')))}
    ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('settings','gear','Settings',null,'',ui.view==='settings')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
    ${sec('r','Recent',recent.map(({p})=>{const a=A.find(r=>r.p===p).a;return`<button class="nav" data-act="sel:${esc(p.id)}" ${ui.view==='product'&&S.sel===p.id?'aria-current="true"':''}><i class="rdot s-${a.status}"></i><span>${esc(p.name)}</span></button>`}).join(''))}
    <div class="foot"><i></i><span id="sync">${esc(syncText)}</span></div>`}

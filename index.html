@@ -1217,7 +1217,8 @@ function combo(input,cfg){
   input.addEventListener('blur',()=>setTimeout(close,120));
   ul.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-j]');if(!li)return;e.preventDefault();const bt=e.target.closest('.sbtn');
     if(bt&&cfg.action){const keep=cfg.action(items[+li.dataset.j],bt.dataset.b);if(keep)draw();else close();return}choose(+li.dataset.j)});
-  return{redraw:()=>{if(document.activeElement===input)draw()}}}
+  let rdq=false;
+  return{redraw:()=>{if(rdq)return;rdq=true;requestAnimationFrame(()=>{rdq=false;if(document.activeElement===input)draw()})}}}
 let online=null;const dbCache={};
 let toastT=0;
 function toast(msg,undo,ms=6000){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button type="button" id="tundo">Undo</button>':''}`;t.hidden=false;clearTimeout(toastT);
@@ -1415,7 +1416,7 @@ function searchStatus(o){
   if(o.kind==='name')return avoidedBy({name:o.label,brand:o.brand})?'bad':'';
   if(o.kind!=='db')return'';
   let x=o.x.db;if(x.idx){if(FULL[x.code])x=FULL[x.code];else{if(avoidedBy({name:x.name,brand:x.brand,code:x.code}))return'bad';
-    if(x.ing&&fullBusy<8&&(ingAvoid().length||S.diet.length)){fullBusy++;const code=x.code;FULL[code]=null;fullDb(x).then(f=>{if(f&&!f.idx)FULL[code]=f;fullBusy--;gsCombo&&gsCombo.redraw()})}return''}}
+    if(x.ing&&!(x.code in FULL)&&fullBusy<8&&(ingAvoid().length||S.diet.length)){fullBusy++;const code=x.code;FULL[code]=null;fullDb(x).then(f=>{if(f&&!f.idx){FULL[code]=f;gsCombo&&gsCombo.redraw()}}).catch(()=>{}).finally(()=>{fullBusy--})}return''}}
   if(!x||!x.ing)return avoidedBy({name:o.x.db.name,brand:o.x.db.brand,code:o.x.db.code})?'bad':'';
   return analyze({name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:[{id:'s',kind:'database',where:x.src,date:x.date||today(),raw:x.ing}]}).status}
 // the same product in another size or pack (Green Punch / Green Punch 4x250ml / blik) counts as one result
@@ -1565,8 +1566,9 @@ function setupForm(){const pb=$('#pb'),pn=$('#pn');if(!pb||pb.dataset.ok)return;
     pick:it=>{pn.value=it.label;if(!pb.value.trim()&&it.x.brand)pb.value=it.x.brand;syncPf();setType(it.x.type);
       ui.pick=it.x.db||null;if(ui.pick&&ui.pick.code)$('#pe').value=ui.pick.code;syncPf()}});
   if(pb.value.trim())loadBrand(pb.value.trim(),()=>nameCombo.redraw())}
-async function loadBrand(brand,done){const k=norm(brand);if(dbCache[k])return;
-  const cb=await cataBrand(brand);if(cb){dbCache[k]=cb;done&&done();return}
+const brandBusy=new Set();
+async function loadBrand(brand,done){const k=norm(brand);if(dbCache[k]||brandBusy.has(k))return;brandBusy.add(k);
+  let cb=null;try{cb=await cataBrand(brand)}finally{brandBusy.delete(k)}if(cb){dbCache[k]=cb;done&&done();return}
   if(online===false)return;dbCache[k]=[];
   const hosts=[['https://world.openbeautyfacts.org','cosmetic','Open Beauty Facts'],['https://world.openfoodfacts.org','food','Open Food Facts']];
   const q=(nl)=>`&tagtype_0=brands&tag_contains_0=contains&tag_0=${encodeURIComponent(brand)}`+(nl?'&tagtype_1=countries&tag_contains_1=contains&tag_1=netherlands':'');

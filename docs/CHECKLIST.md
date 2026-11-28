@@ -115,6 +115,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Unsafe products in search (`searchStatus` / `markUnsafe`) handle every result kind and avoid-entry type,
       and respect the Settings choice (light red or hidden; watchlist items always stay visible).
 
+- [ ] Anything that fetches during search (`searchStatus` FULL lookups, `loadBrand`, live search) must try each item once and only redraw on new data. A fetch that "fails" and redraws will loop and freeze the page. `gsCombo.redraw()` is coalesced to one draw per frame.
+
 ## 7. Catalogue and name index
 
 - [ ] Format changes in `catalogue/b/*.json`, `catalogue/n/*.json` (product names) or `catalogue/i/*.json` (ingredient names)

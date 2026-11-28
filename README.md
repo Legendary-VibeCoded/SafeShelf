@@ -39,3 +39,14 @@ GitHub Pages must be set to **Settings → Pages → Source: GitHub Actions**.
 `tools/build_catalogue.py` builds the catalogue (`catalogue/brands.json` plus one file per brand). The first build takes a while, because the Open Food Facts download is several gigabytes.
 
 Product data and photos: © Open Beauty Facts / Open Food Facts contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+
+## Ingredient lists found by hand
+
+`data/ingredient-sources.json` lists products the open databases don't have yet, with links to pages that publish their full ingredient (INCI) list. The app shows those links on the product page, after a scan, and when a barcode isn't found. To add one:
+
+1. Find a page with the full list (shop, brand site, ingredient site).
+2. Check it's the same product: the barcode, or the exact name and size.
+3. Add an entry with the barcode, brand, name and the source links (`name`, `url`, `what`, `checked` date).
+
+Only links are stored, never copies of the pages. If you're adding a product anyway, also consider adding it to Open Beauty Facts, so it ends up in the catalogue for everyone.
+

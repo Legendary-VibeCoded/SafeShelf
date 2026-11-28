@@ -271,6 +271,8 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .drow.on .dbox{background:var(--ok);border-color:var(--ok);color:var(--onst)}.drow .dbox svg{width:15px;height:15px}.drow input:focus-visible+.dbox{outline:2px solid var(--brand);outline-offset:2px}
 .drow b{font-size:16px}.drow em{font-style:normal;font-size:12px;color:var(--mut);margin-left:8px;border:1px solid var(--line);border-radius:999px;padding:1px 8px}.drow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
 .lead{color:var(--mut);max-width:760px}
+.srccard{margin-top:12px;border-color:color-mix(in srgb,var(--brand) 30%,var(--line))}.srccard>b{display:flex;align-items:center;gap:8px}.srccard>b svg{width:18px;height:18px;color:var(--brand)}
+.srclinks{display:flex;flex-direction:column;gap:6px}.srclinks a{display:flex;flex-direction:column;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--brand);text-decoration:none;font-weight:600}.srclinks a:hover{background:var(--hov)}.srclinks small{color:var(--mut);font-weight:400}
 .chipf .fbr{flex-basis:100%;height:0}.chipf:has(.fbr){row-gap:0}.chipf:has(.fbr) button{margin-bottom:6px}.chipf.lstat{margin-bottom:16px}.chipf.lstat .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}.lcare{margin:10px 0 0}.emptyp{list-style:none;padding:6px 0}.emptyp span{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:14px;font-weight:600}
 .sbtn.cr{color:var(--care);border-color:color-mix(in srgb,var(--care) 45%,var(--line))}.sbtn.cr:hover{background:var(--carebg)}
 .arow.care{border-left:4px solid var(--care)}.arow.carep{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;gap:12px;align-items:center}.arow.carep.on{border-color:var(--care);box-shadow:0 0 0 1px var(--care)}.arow.carep .dot{flex:none;width:12px;height:12px;border-radius:50%}
@@ -930,7 +932,7 @@ function renderDetail(){
         <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
         <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}</div></div></div>`
       :p.id==='quick'&&p.sources[0]&&p.sources[0].id==='pasted'?'<h2>Pasted ingredient list</h2><p class="note">Checked against your avoid list and broad filter. Nothing is saved.</p>':'')
-    +(hasRes||p.matched?actionBar(p):'')+`<div class="row" style="margin:10px 0 0"><button class="btn quiet" data-act="scan">${ic('scan')} Scan another product</button><button class="linkbtn" data-act="quick">Type a barcode</button></div>`+altPanel(p)
+    +(hasRes||p.matched?actionBar(p):'')+srcCard(p.ean)+`<div class="row" style="margin:10px 0 0"><button class="btn quiet" data-act="scan">${ic('scan')} Scan another product</button><button class="linkbtn" data-act="quick">Type a barcode</button></div>`+altPanel(p)
     +(ui.qmsg?`<p class="note">${esc(ui.qmsg)}</p>`:'')
     +(ui.qfound.length?`<h3>Which one is it?</h3><div class="srcs">${ui.qfound.map((x,i)=>`<div class="card src">${thumb({img:x.img,cat:x.cat,cats:x.cats,code:x.code},56)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${x.ing?'has ingredient list':'no ingredient list yet'}</p></div><button class="btn quiet" data-act="qpick:${i}">This one</button></div>`).join('')}</div>`:'')
     +(hasRes?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?(a.dietOnly?'Doesn\'t fit your broad filter':'Not safe for you'):a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh| is listed by /.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>${badgeRow(p,a)}`
@@ -944,7 +946,7 @@ function renderDetail(){
 </div>
     <p class="note" style="margin:4px 0 0">${esc(updLine(p))} ${ui.upd[p.id]==='busy'||(ui.match[p.id]&&ui.match[p.id].busy)?'<span>Checking…</span>':p.ean?'<button class="linkbtn" data-act="info">Check now</button>':'<button class="linkbtn" data-act="info">Find it in the databases</button>'}</p>
     ${p.ean?'':`<form id="fean" class="row" style="margin:6px 0 0"><input id="pean" inputmode="numeric" placeholder="Barcode number from the pack" aria-label="Barcode" style="flex:1 1 180px"><button class="btn quiet" type="submit">Add barcode</button></form>`}
-    </div></div>${actionBar(p)}${altPanel(p)}${badgeRow(p,a)}${p.notFound&&p.ean?addCard(p):''}${matchCard(p)}`+rest();
+    </div></div>${actionBar(p)}${srcCard(p.ean)}${altPanel(p)}${badgeRow(p,a)}${p.notFound&&p.ean?addCard(p):''}${matchCard(p)}`+rest();
   function rest(){return`
     <div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>
     ${mx}
@@ -1147,6 +1149,13 @@ function allergenStrip(p,a){const b=badges(p,a);const con=new Map(b.contains.fil
   return`<div class="algs" aria-label="Allergens">${tiles.join('')}</div>`}
 const LEAF_T={label:'Vegan: says so on the label',analysis:'Vegan: according to the database\'s ingredient analysis',vegan:'Vegan according to the database'};
 const inciLink=(p,txt)=>{const e=String(p.ean||p.code||'').replace(/\D/g,'');return/^\d{8,14}$/.test(e)&&typeOf(p)!=='food'?`<a class="inci" href="https://incibeauty.com/en/produit/${e}" target="_blank" rel="noopener">${txt||'Look it up on INCI Beauty'}</a>`:''};
+// hand-checked pages that publish ingredient lists of products the open databases don't have (data/ingredient-sources.json)
+let SRCS=null;
+function loadSources(){if(SRCS)return;SRCS=new Map();fetch('data/ingredient-sources.json').then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.products))return;
+  j.products.forEach(x=>{const c=String(x.code||'').replace(/\D/g,'');if(c&&Array.isArray(x.sources))SRCS.set(c,{...x,sources:x.sources.filter(s=>safeImg(s.url))})});render()}).catch(()=>{})}
+function srcCard(code){const e=SRCS&&SRCS.get(String(code||'').replace(/\D/g,''));if(!e||!e.sources.length)return'';
+  return`<div class="card srccard"><b>${ic('search')} Ingredient list found online</b><p class="note" style="margin:2px 0 8px">Checked by hand for ${esc(e.brand)} ${esc(e.name)}. Open one, check it matches the box, and paste the list here to check it.</p>
+   <div class="srclinks">${e.sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener"><span>${esc(s.name)}</span><small>${esc(s.what||'')}</small></a>`).join('')}</div></div>`}
 const leaf=st=>st?`<span class="vleaf" title="${esc(LEAF_T[st]||'Vegan')}" aria-label="Vegan">${ic('leaf')}</span>`:'';
 const leafOf=(p,a)=>leaf(veganState(p,a&&a.best?a.best.items:parseList(((p.sources||[])[0]||{}).raw||p.ing||'')));
 function badgeRow(p,a){const b=badges(p,a);if(!b.has)return'';
@@ -1799,7 +1808,7 @@ const canScan=()=>'BarcodeDetector' in window&&!!(navigator.mediaDevices&&naviga
 function quickLanding(){const sc=ui.scanning;
   return`<h2>Quick check</h2><p class="lead">Scan a product's barcode in the shop to see straight away whether it fits your avoid list and broad filter. Nothing is added to your lists unless you choose to.</p>
    <div class="scanbox${sc?' on':''}" ${sc?'':'hidden'}><video id="scanv" playsinline muted autoplay></video><div class="scanframe"><i></i></div><button class="btn quiet scanstop" data-act="scanstop">Stop</button></div>
-   ${ui.qbusy?'<p class="note"><b>Looking it up…</b></p>':''}${ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:''}${ui.qnf?`<p class="note">${inciLink({ean:ui.qnf,cat:'skin'},'Look this barcode up on INCI Beauty')} for the ingredient list. You can paste it into a product on your watchlist to check it.</p>`:''}
+   ${ui.qbusy?'<p class="note"><b>Looking it up…</b></p>':''}${ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:''}${ui.qnf?srcCard(ui.qnf):''}${ui.qnf&&!(SRCS&&SRCS.get(ui.qnf))?`<p class="note">${inciLink({ean:ui.qnf,cat:'skin'},'Look this barcode up on INCI Beauty')} for the ingredient list. You can paste it into a product on your watchlist to check it.</p>`:''}
    ${sc?'<p class="note">Hold the barcode inside the frame. It scans by itself.</p>':`<div class="row" style="margin:14px 0 6px">${canScan()?`<button class="btn big" data-act="scan">${ic('scan')} Scan a barcode</button>`:''}
      ${'BarcodeDetector' in window?`<label class="btn quiet">${ic('scan')} Photo of a barcode<input type="file" id="scanph" accept="image/*" capture="environment" hidden></label>`:''}</div>
      ${canScan()?'':`<p class="note">${'BarcodeDetector' in window?'This page can\'t use the camera directly here. Take a photo of the barcode instead, or type the number.':'This browser can\'t read barcodes with the camera (iPhones can\'t yet). Type the number under the barcode instead.'}</p>`}`}
@@ -1895,7 +1904,7 @@ function tourPlace(){if(!tour.els)return;const st=TOUR[tour.i];const{h,c}=tour.e
       h.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px;--sz:${sz}px;--dx:${(Math.random()-.5)*120}px;--dy:${-90-Math.random()*130}px;--rot:${(Math.random()-.5)*50}deg;--dur:${1.4+Math.random()*.9}s;animation-delay:${i*70}ms;opacity:0`;
       if(i%3===1)h.style.color='var(--bad)';document.body.appendChild(h);h.addEventListener('animationend',()=>h.remove())}})})();
 window.ShelfLoveDebug={parseList,dietCheck,DIETS,veganState,analyze};
-setupGlobal();render();autoRefresh(cur());loadCatalogue();
+setupGlobal();render();autoRefresh(cur());loadCatalogue();loadSources();
 try{if(!localStorage.getItem(TOUR_KEY)&&!S.allergens.length&&!S.products.length&&!S.safe.length)setTimeout(()=>{if(!S.allergens.length&&!S.products.length&&!tour.els)startTour()},700)}catch(e){}
 
 /* ---------- capabilities ---------- */

@@ -1,0 +1,26 @@
+{
+  "about": "Hand-checked pages that publish the full ingredient (INCI) list of products the open databases don't have yet. Add an entry only after checking that the page shows the same product (barcode or exact name and size). ShelfLove links to these pages; it does not copy them.",
+  "updated": "2026-11-28",
+  "products": [
+    {
+      "code": "8051882710961",
+      "brand": "Sens.ùs",
+      "name": "Illumyna Scalp Detox-Hydra Pre Cleanser 150 ml",
+      "sources": [
+        {"name": "Appros (salon shop, Bulgaria)", "url": "https://appros.bg/produkt/%D0%B4%D0%B5%D1%82%D0%BE%D0%BA%D1%81-%D0%BF%D1%80%D0%B5%D0%B4%D1%88%D0%B0%D0%BC%D0%BF%D0%BE%D0%B0%D0%BD-detox-hydra-pre-cleanser-sensus/", "what": "Full INCI list", "checked": "2026-11-28"},
+        {"name": "Vlasy s příběhem (shop, Czech Republic)", "url": "https://www.vlasyspribehem.cz/sens-us-illumyna-scalp-detox-hydra-pre-cleanser-detoxikacni-hydratacni-pripravek-150-ml", "what": "Confirms the barcode", "checked": "2026-11-28"},
+        {"name": "INCI Beauty", "url": "https://incibeauty.com/en/produit/8051882710961", "what": "Ingredient list and rating", "checked": "2026-11-28"}
+      ]
+    },
+    {
+      "code": "8809928132488",
+      "brand": "TIRTIR",
+      "name": "Milk Skin Toner 150 ml",
+      "sources": [
+        {"name": "SkinCarisma", "url": "https://www.skincarisma.com/products/tirtir/milk-skin-toner/ingredient_list", "what": "Full INCI list as printed on the pack (42 ingredients)", "checked": "2026-11-28"},
+        {"name": "SkinSort", "url": "https://skinsort.com/compare/tirtir-milk-skin-vs-tirtir-milk-skin-toner", "what": "Older and newer formula side by side", "checked": "2026-11-28"},
+        {"name": "INCI Beauty", "url": "https://incibeauty.com/en/produit/8809928132488", "what": "Ingredient list and rating", "checked": "2026-11-28"}
+      ]
+    }
+  ]
+}

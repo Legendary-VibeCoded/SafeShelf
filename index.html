@@ -271,6 +271,8 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .drow.on .dbox{background:var(--ok);border-color:var(--ok);color:var(--onst)}.drow .dbox svg{width:15px;height:15px}.drow input:focus-visible+.dbox{outline:2px solid var(--brand);outline-offset:2px}
 .drow b{font-size:16px}.drow em{font-style:normal;font-size:12px;color:var(--mut);margin-left:8px;border:1px solid var(--line);border-radius:999px;padding:1px 8px}.drow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
 .lead{color:var(--mut);max-width:760px}
+.navrow{display:flex;align-items:center;gap:2px}.navrow .nav{flex:1;min-width:0}.navchev{flex:none;display:grid;place-items:center;width:34px;height:34px;border:0;background:none;color:var(--mut);border-radius:8px;cursor:pointer}.navchev:hover{background:var(--hov);color:var(--ink)}.navchev svg{width:18px;height:18px;transition:transform .2s}.navgrp.open .navchev svg{transform:rotate(180deg)}
+.navsub{position:relative;margin:2px 0 4px 20px;padding-left:8px;border-left:1px solid var(--line)}.navsub .nav{font-size:15px}
 .scanbox{position:relative;max-width:520px;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#000;margin:14px 0 8px}.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
 .scanframe{position:absolute;left:10%;right:10%;top:26%;bottom:26%;border:3px solid rgba(255,255,255,.95);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.38)}
 .scanframe i{position:absolute;left:6%;right:6%;top:50%;height:2px;background:var(--btn);box-shadow:0 0 12px var(--btn);animation:scanl 1.6s ease-in-out infinite alternate}
@@ -340,7 +342,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 <div class="scrim" data-act="menu"></div>
 <div>
 <div class="topbar"><button class="tscan" data-act="scan" aria-label="Scan a barcode" title="Scan a barcode"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8v8M11 8v8M14 8v8M17 8v8"/></svg></button><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="tbrand" href="./" data-act="home" style="display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><svg class="logo" width="26" height="26" style="color:var(--brand)" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(16 24.3) scale(1.22) translate(-16 -21.2)"><path d="M16 21.2c-.4 0-7.6-4.4-7.6-9.6a4.1 4.1 0 0 1 7.6-2.2 4.1 4.1 0 0 1 7.6 2.2c0 5.2-7.2 9.6-7.6 9.6z" fill="currentColor"/><path d="M12.6 10.6a2 2 0 0 0-1.9 1.6" fill="none" stroke="var(--bg)" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></g><path d="M4 25.5h24" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><path d="M8 25.5v3M24 25.5v3" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>ShelfLove</a></div>
-<div class="gbar"><div class="gin"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)"><select id="gscope" class="gscope" aria-label="Search in"><option value="all">All</option><option value="ing">Ingredients</option><option value="inci">INCI list</option><option value="prod">Products</option><option value="brand">Brands</option></select><kbd class="kbd" title="Press / to search">/</kbd></div><div class="bellw"><button id="bell" class="bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bdot" id="bdot" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div></div></div>
+<div class="gbar"><div class="gin"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)"><select id="gscope" class="gscope" aria-label="Search in"><option value="all">All</option><option value="ing">Ingredients</option><option value="inci">Paste a list</option><option value="prod">Products</option><option value="brand">Brands</option></select><kbd class="kbd" title="Press / to search">/</kbd></div><div class="bellw"><button id="bell" class="bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bdot" id="bdot" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div></div></div>
 
 <main>
   <section aria-label="Watchlist">
@@ -671,7 +673,7 @@ const ICONS={soy:'<path d="M4 19.5c3 .8 6.5-1 8.5-4s4.5-7.5 7.5-9c-3-1-6.7 1-8.7
  palm:'<path d="M12 21v-9"/><path d="M12 12c-1-4-5-5-8-4M12 12c1-4 5-5 8-4M12 12c-3-2-3-6-1-8M12 12c3-2 3-6 1-8"/>',dot:'<circle cx="12" cy="12" r="4"/>',
  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
-const SECT={};
+const SECT={};try{ui.wlOpen=localStorage.getItem('safeshelf-wl')!=='0'}catch(e){}
 function renderSide(){
   const ps=products();const A=ps.map(p=>({p,a:analyze(p)}));const cnt=f=>A.filter(r=>passes(f,r.p,r.a)).length;
   const isF=f=>ui.view==='product'&&ui.filter===f;
@@ -683,10 +685,11 @@ function renderSide(){
    ${nav('dash','grid','Dashboard',nb+na||null,nb?'r':na?'a':'',ui.view==='dash')}
    ${nav('diet','leaf','Broad filter',S.diet.length||null,'',ui.view==='diet')}
    ${nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid')}
-   ${nav('f:all','list','Watchlist',cnt('all')||null,'',isF('all'))}
+   ${(()=>{const no=cnt('ok'),sub=isF('ok')||isF('attn')||isF('bad'),open=ui.wlOpen!==false||sub;
+     return`<div class="navgrp${open?' open':''}"><div class="navrow">${nav('f:all','list','Watchlist',cnt('all')||null,'',isF('all'))}<button type="button" class="navchev" data-act="wltog" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} watchlist filters" title="${open?'Hide':'Show'} filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
+     <div class="navsub" ${open?'':'hidden'}>${nav('f:ok','check','Looks fine',no,no?'g':'',isF('ok'),'st st-ok'+(no?' on':''))+nav('f:attn','alert','Needs a look',na,na?'a':'',isF('attn'),'st st-chk'+(na?' on':''))+nav('f:bad','x','Not safe',nb,nb?'r':'',isF('bad'),'st st-bad'+(nb?' on':''))}</div></div>`})()}
    ${nav('safe','check','Safe list',S.safe.length||null,'',ui.view==='safe')}
    ${nav('quick','scan','Quick check',null,'',ui.view==='quick')}
-   ${sec('w','Watchlist status',(()=>{const no=cnt('ok');return nav('f:ok','check','Looks fine',no,no?'g':'',isF('ok'),'st st-ok'+(no?' on':''))+nav('f:attn','alert','Needs a look',na,na?'a':'',isF('attn'),'st st-chk'+(na?' on':''))+nav('f:bad','x','Not safe',nb,nb?'r':'',isF('bad'),'st st-bad'+(nb?' on':''))})())}
    ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('settings','gear','Settings',null,'',ui.view==='settings')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
    ${sec('r','Recent',recent.map(({p})=>{const a=A.find(r=>r.p===p).a;return`<button class="nav" data-act="sel:${esc(p.id)}" ${ui.view==='product'&&S.sel===p.id?'aria-current="true"':''}><i class="rdot s-${a.status}"></i><span>${esc(p.name)}</span></button>`}).join(''))}
    <div class="foot"><i></i><span id="sync">${esc(syncText)}</span></div>`}
@@ -837,7 +840,7 @@ function renderDetail(){
     <ol><li><b>1. Set your avoid list.</b> Type what you react to in the search bar at the top, for example coconut, gluten or E471, and tap Add to avoid list. You can also avoid whole brands or single products. Groups such as Coconut, Dairy or Gluten know the Latin, English and Dutch names (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum and more). Something not in the list can be added as your own ingredient with “Avoid …”. Avoid list in the menu shows everything on your list.</li>
     <li><b>Broad filter.</b> Vegan, vegetarian, pescatarian, lactose intolerant, no pork, no beef or no alcohol: tick what fits you and every product is checked for it, including things like gelatin, carmine, beeswax glazing on coffee beans or animal rennet in cheese. Clear conflicts are Not safe; ingredients that can be animal- or plant-based (E471, vitamin D3) are Needs a look. A green leaf after a name means the label or the database says vegan. The 14 food allergens are one-tap buttons on the same page, and food products show allergen icons: filled for contains, dashed for may contain.</li>
     <li><b>Quick check.</b> In the shop, open Quick check (or tap the scan button at the top on your phone) and point the camera at a barcode. You see right away whether the product fits your avoid list and broad filter, without adding it to anything. Works in Chrome and Samsung Internet on Android; on iPhone, type the number instead.</li>
-    <li><b>INCI list.</b> INCI is the official naming system for cosmetic ingredients, the list on every label. Choose INCI list in the search menu and paste a whole ingredient list (from a label, a shop page or INCI Beauty) to check it at once, without adding a product.</li>
+    <li><b>Paste a list.</b> The ingredient list on cosmetics uses INCI, the official naming system for cosmetic ingredients. Choose Paste a list in the search menu and paste a whole ingredient list (from a label, a shop page or INCI Beauty) to check it at once, without adding a product.</li>
     <li><b>2. Add your products.</b> Search the same bar for products by brand, name or barcode, in Dutch or English. Tap Add to watchlist to put a product on your watchlist, or open it to see its info first.</li>
     <li><b>Watchlist.</b> Add each product you buy regularly.</li>
     <li><b>Dashboard.</b> The start page. What needs your attention comes first, then a short overview of your avoid list and watchlist. It can refresh by itself while you leave it open (Settings).</li>
@@ -1489,7 +1492,7 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope
   const best=[...ings,...prod].filter(o=>o.kind!=='ean'&&!o.custom&&strength(o)>=2).sort((a,b)=>strength(b)-strength(a)).slice(0,3);
   const looksLikeProduct=!!brandIn(q)||prod.some(o=>strength(o)>=2||o.kind==='db'||o.kind==='name')||brandList().some(b=>norm(b.label).startsWith(q));
   const ingRest=ings.filter(o=>!best.includes(o)&&!(o.custom&&looksLikeProduct));const room=fitRows();prod=prod.filter(o=>!best.includes(o)).slice(0,Math.max(5,room-best.length-(ingRest.length?ingRest.length+1:0)-man.length-2));
-  if(sc==='ing'||sc==='inci')return ings.length?[{header:true,label:sc==='inci'?'INCI names':'Ingredients'},...ings]:(sc==='inci'?[{header:true,label:'Tip: paste a whole ingredient list here to check it at once'}]:[]);
+  if(sc==='ing'||sc==='inci')return ings.length?[{header:true,label:sc==='inci'?'Ingredient names':'Ingredients'},...ings]:(sc==='inci'?[{header:true,label:'Tip: paste a whole ingredient list here to check it at once'}]:[]);
   if(sc==='prod'){const ps=res.filter(o=>o.kind!=='manual'&&o.kind!=='brand').slice(0,Math.max(8,fitRows()-2));return[...(ps.length?[{header:true,label:'Products'},...ps]:[]),...man]}
   if(best.length)return[{header:true,label:'Best match'},...best,...(prod.length?[{header:true,label:'Products'},...prod]:[]),...(ingRest.length?[{header:true,label:'Ingredients'},...ingRest]:[]),...man];
   if(!ingRest.length)return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),...man];
@@ -1538,7 +1541,7 @@ function setupGlobal(){const gs=$('#gs');if(!gs||gs.dataset.ok)return;gs.dataset
     items:q=>q?gsItems(q):popularItems(),action:gsAction,
     typed:()=>gsLive(norm(gs.value)),pick:it=>gsPick(it,gs),enter:()=>gsEnter(gs)});
   const sc=$('#gscope');if(sc){sc.value=ui.scope;scopeHint();sc.addEventListener('change',()=>{ui.scope=sc.value;try{localStorage.setItem('safeshelf-scope',ui.scope)}catch(e){}scopeHint();gs.focus();gsCombo.redraw()})}}
-const SCOPE_HINT={all:'Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)',ing:'Search ingredients: name, E-number or CI number (e.g. coconut, panthenol, E471)',prod:'Search products: brand, name or barcode',brand:'Search brands (e.g. Andrélon, Neutral)',inci:'Paste a whole INCI ingredient list to check it, or search INCI names (e.g. Aqua, Glycerin, Panthenol)'};
+const SCOPE_HINT={all:'Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)',ing:'Search ingredients: name, E-number or CI number (e.g. coconut, panthenol, E471)',prod:'Search products: brand, name or barcode',brand:'Search brands (e.g. Andrélon, Neutral)',inci:'Paste a whole ingredient list from a label, shop or INCI Beauty to check it at once'};
 function scopeHint(){const gs=$('#gs');if(gs)gs.placeholder=SCOPE_HINT[ui.scope]||SCOPE_HINT.all}
 function runQuick(x){const q=ui.quick;if(!q||!x)return;
   Object.assign(q,{name:x.name,brand:x.brand||ui.qlook.brand,ean:x.code||'',img:x.img||'',page:pageUrl(x),tags:x.tags||[],cat:typeOf(x),matched:true});
@@ -1676,6 +1679,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='tour'){startTour();return}
   if(act==='scan'){closeMenu&&closeMenu();startScan();return}
   if(act==='scanstop'){stopScan();renderDetail();return}
+  if(act==='wltog'){ui.wlOpen=ui.wlOpen===false;try{localStorage.setItem('safeshelf-wl',ui.wlOpen?'1':'0')}catch(e){}render();return}
   if(act==='dtog'){toggleDiet(arg);return}
   if(act==='diet'){ui.view='diet';render();toDetail();return}
   if(act==='alg'){toggleAlg(arg);return}

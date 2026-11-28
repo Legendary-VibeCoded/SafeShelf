@@ -129,6 +129,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Links that mean "home" (logo, phone title, Cancel, empty states) go to the dashboard (`data-act="home"` or `"dash"`).
 - [ ] The auto-refresh countdown line (`barState`), the Settings field and the default (5 minutes) agree. Any input
       (mouse, keys, scroll, touch) turns the line grey and restarts the countdown; it refreshes after a full quiet interval.
+- [ ] Avoid list edges (`avoidImpact()`): red = the entry flags a Not safe product, yellow = only Needs a look products.
+      It maps each flagged ingredient back with `avoidEntryFor()`, so a new entry type needs a case there and in `matchItem()`.
 - [ ] Auto-refresh still only runs on the dashboard while nobody is using the app (`autoOk`, `userActive`), and calls the same `refreshAll()`.
 
 ## 9. Tests before pushing

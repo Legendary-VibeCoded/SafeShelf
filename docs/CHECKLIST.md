@@ -90,6 +90,13 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Search: diet words in `DIET_WORDS` show a Broad filter row with Turn on/off.
 - [ ] `S.diet` is saved in localStorage, the account sync settings doc and backups.
 
+## 4d. Use with care (orange)
+
+- [ ] `S.care` holds ingredients/groups that are fine in small amounts. `withCare()` runs last in `analyze()`: orange (`status:'care'`) when one is in the top quarter or middle of the list, or 2+ are present; low in the list stays ok with a note.
+- [ ] Anything that counts statuses must know `care`: `passes()`/`FILTERS`, menu counts, dashboard counters, list dots (`s-care`), verdict colours.
+- [ ] Items already flagged by the avoid list or marked safe are skipped by `careCheck()`. Adding to care asks before moving something off the avoid or safe list.
+- [ ] `S.care` is saved in localStorage, the account sync settings doc and backups.
+
 ## 5. Adding products
 
 - [ ] Every path that puts a product on the watchlist goes through `guardWatch()` (conflict dialog):

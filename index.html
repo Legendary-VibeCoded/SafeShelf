@@ -271,6 +271,9 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .drow.on .dbox{background:var(--ok);border-color:var(--ok);color:var(--onst)}.drow .dbox svg{width:15px;height:15px}.drow input:focus-visible+.dbox{outline:2px solid var(--brand);outline-offset:2px}
 .drow b{font-size:16px}.drow em{font-style:normal;font-size:12px;color:var(--mut);margin-left:8px;border:1px solid var(--line);border-radius:999px;padding:1px 8px}.drow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
 .lead{color:var(--mut);max-width:760px}
+@media(max-width:1100px){#list .pi::after{content:'';flex:none;width:16px;height:16px;margin-left:2px;background:var(--mut);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .2s}
+  #list .pi{grid-template-columns:44px minmax(0,1fr) auto 16px!important}#list li.open .pi::after{transform:rotate(180deg)}#list li.open .pi{border-bottom-left-radius:4px;border-bottom-right-radius:4px}
+  #list li.open>#detail{margin:8px 0 22px;padding:0 2px}#list li.open #detail .phead>.th,#list li.open #detail .phead .meta>h2,#list li.open #detail .phead .meta>h2+p{display:none}#list li.open #detail .phead{grid-template-columns:minmax(0,1fr)!important;display:block}}
 .chipf .fbr{flex-basis:100%;height:0}.chipf:has(.fbr){row-gap:0}.chipf:has(.fbr) button{margin-bottom:6px}.chipf.lstat{margin-bottom:16px}.chipf.lstat .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}.lcare{margin:10px 0 0}.emptyp{list-style:none;padding:6px 0}.emptyp span{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:14px;font-weight:600}
 .sbtn.cr{color:var(--care);border-color:color-mix(in srgb,var(--care) 45%,var(--line))}.sbtn.cr:hover{background:var(--carebg)}
 .arow.care{border-left:4px solid var(--care)}.arow.carep{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;gap:12px;align-items:center}.arow.carep.on{border-color:var(--care);box-shadow:0 0 0 1px var(--care)}.arow.carep .dot{flex:none;width:12px;height:12px;border-radius:50%}
@@ -743,7 +746,7 @@ function closeSug(){const ul=$('#sug');if(!ul)return;ul.hidden=true;$('#at').set
 function moveSug(d){if(!sug.items.length)return;sug.i=(sug.i+d+sug.items.length)%sug.items.length;
   document.querySelectorAll('#sug li').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.i===sug.i)));
   const li=$('#sg'+sug.i);if(li){li.scrollIntoView({block:'nearest'});$('#at').setAttribute('aria-activedescendant',li.id)}}
-function renderList(){
+function renderList(){const dp=$('#detail'),mn=document.querySelector('main');if(dp&&mn&&dp.parentElement!==mn)mn.appendChild(dp);
   const ps=products();const q=norm(ui.q||'');const A=ps.map(p=>({p,a:analyze(p)}));if(!['all','ok','attn','care','bad'].includes(ui.filter))ui.filter='all';const all=A.filter(r=>passes(ui.filter,r.p,r.a));
   const inCat=r=>ui.cat==='all'||typeOf(r.p)===ui.cat,sc=f=>A.filter(r=>inCat(r)&&passes(f,r.p,r.a)).length;
   $('#lstat').innerHTML=ps.length?[['all','All',''],['ok','Looks fine','ok'],['attn','Needs a look','check'],['care','Use with care','care'],['bad','Not safe','bad']].map(([k,l,d])=>`<button type="button" data-act="f:${k}" aria-pressed="${ui.filter===k}">${d?`<i class="dot s-${d}"></i>`:''}${l}<b>${sc(k)}</b></button>${k==='all'?'<span class="fbr"></span>':''}`).join(''):'';
@@ -962,7 +965,7 @@ function renderDetail(){
     ${p.quick&&p.sources.length?`<div class="row"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Start over</button></div>`:''}
     `}`}
 }
-function render(){if(ui.view!=='quick'&&SCAN.stream)stopScan();if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet','quick','care'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
+function render(){if(ui.view!=='quick'&&SCAN.stream)stopScan();if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet','quick','care'].includes(ui.view));renderList();renderDetail();placeDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
 
 /* ---------- storage ---------- */
 let syncText='Saved on this device.';
@@ -1267,7 +1270,14 @@ function avoidBtn(it){const e=avoidEntryFor(it);return e?`<button type="button" 
   :`<button type="button" class="ibtn add" data-act="avadd:${esc(it.name)}" title="Add ${esc(it.name)} to your avoid list" aria-label="Add ${esc(it.name)} to your avoid list">${ic('plus')}</button>`}
 function ingList(raw){const items=parseList(raw);return`<ul class="ilist">${items.map(it=>{const m=matchItem(it);return`<li class="${m?(m.level==='hit'?'hr':'mr'):'okr'}">${avoidBtn(it)}${safeBtn(it)}<span>${esc(cap(it.name))}</span></li>`}).join('')}</ul>`}
 function clearDraft(){ui.alts=null;ui.msg='';ui.draft={kind:'retailer',where:'',date:today(),url:'',raw:''}}
-function toDetail(){if(innerWidth<=1100)$('#detail').scrollIntoView({behavior:'smooth'})}
+function toDetail(){if(innerWidth<=1100&&!$('#detail').hidden)$('#detail').scrollIntoView({behavior:'smooth'})}
+// narrow screens: the watchlist's product details open under the product you tap, like an accordion
+function placeDetail(){const d=$('#detail'),mn=document.querySelector('main');if(!d||!mn)return;const narrow=matchMedia('(max-width:1100px)').matches;
+  document.querySelectorAll('#list li.open').forEach(x=>x.classList.remove('open'));
+  if(ui.view==='product'&&narrow){const btn=document.querySelector(`#list .pi[data-act="sel:${CSS.escape(S.sel||'')}"]`),li=btn&&btn.closest('li');
+    if(li&&ui.mobOpen===S.sel){li.classList.add('open');li.appendChild(d);d.hidden=false;btn.setAttribute('aria-expanded','true')}else{if(d.parentElement!==mn)mn.appendChild(d);d.hidden=!!(S.products.length&&li)}}
+  else{if(d.parentElement!==mn)mn.appendChild(d);d.hidden=false}}
+addEventListener('resize',()=>{clearTimeout(window.__pdT);window.__pdT=setTimeout(placeDetail,150)});
 function ratingDetails(a){if(!a||!a.src||!a.src.length||!S.allergens.length)return'';
   const flagged=s=>[...s.hits].filter(([,m])=>m.level==='hit').map(([n])=>n),maybe=s=>[...s.hits].filter(([,m])=>m.level==='maybe').map(([n])=>n);
   const list=[...a.src].sort((x,y)=>(y.best-x.best)||String(y.date).localeCompare(String(x.date)));
@@ -1330,7 +1340,7 @@ function openLookup(L){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:L.bra
 function saveQuick(name,brand){const p=ui.quick;if(!p)return;guardWatch({name,brand,code:p.ean||''},()=>saveQuick2(name,brand,p))}
 function saveQuick2(name,brand,p){
   const np={id:uid(),name,brand,ean:p.ean||'',cat:p.matched?typeOf(p):typeOf({name,brand}),sources:p.sources,img:p.img||'',page:p.page||'',tags:p.tags||[],checked:p.ean?today():undefined,added:new Date().toISOString()};
-  S.products.push(np);S.sel=np.id;ui.view='product';ui.filter='all';clearDraft();touch(np.id);render()}
+  S.products.push(np);S.sel=np.id;ui.mobOpen=np.id;ui.view='product';ui.filter='all';clearDraft();touch(np.id);render()}
 /* ---------- global product search ---------- */
 const GS={live:{},timer:null};
 // product-name index from the weekly catalogue: catalogue/n/<first 3 letters of a word>.json
@@ -1447,7 +1457,7 @@ function gsAction(it,act){
   if(act==='pavdel'){pullAvoid(avoidedProduct(prodOf(it)));return true}
   if(act==='add'){const x=prodOf(it);close();
     guardWatch(x,async()=>{const db=it.kind==='db'?await fullDb(it.x.db):null;const np=db?addFromData(db):addByName(it.label,it.brand);
-      S.sel=np.id;ui.view='product';ui.filter='all';clearDraft();render();toDetail();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));autoRefresh(np)});return false}
+      S.sel=np.id;ui.mobOpen=np.id;ui.view='product';ui.filter='all';clearDraft();render();toDetail();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));autoRefresh(np)});return false}
   if(act==='del'){const p=it.kind==='mine'?it.p:onList(it.kind==='db'?it.x.db:{name:it.label,brand:it.brand});if(p)removeProduct(p);return true}
   return false}
 function removeProductSilent(p){const i=S.products.indexOf(p);if(i<0)return;S.products.splice(i,1);touch(p.id);if(S.sel===p.id)S.sel=null;render()}
@@ -1658,7 +1668,7 @@ async function findProducts(q,filt){
   return dedupe(out.sort((a,b)=>((filt&&typeOf(b)===filt)-(filt&&typeOf(a)===filt))||((b.nl?1:0)-(a.nl?1:0)))).slice(0,12)}
 
 /* ---------- events ---------- */
-document.addEventListener('input',e=>{if(e.target.id==='rtext'){rulePreview();return}if(e.target.id==='at'){suggest();return}if(e.target.id==='sq'){ui.q=e.target.value;renderList();return}if(e.target.id==='bk'){ui.bk=e.target.value;return}if(e.target.closest('#detail'))readDraft()});
+document.addEventListener('input',e=>{if(e.target.id==='rtext'){rulePreview();return}if(e.target.id==='at'){suggest();return}if(e.target.id==='sq'){ui.q=e.target.value;(renderList(),placeDetail());return}if(e.target.id==='bk'){ui.bk=e.target.value;return}if(e.target.closest('#detail'))readDraft()});
 function setupAvoid(){const at=$('#at');if(!at||at.dataset.ok)return;at.dataset.ok='1';
 at.addEventListener('focus',suggest);
 at.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if($('#sug').hidden)suggest();else moveSug(1)}else if(e.key==='ArrowUp'){e.preventDefault();moveSug(-1)}else if(e.key==='Escape')closeSug()});
@@ -1684,10 +1694,10 @@ document.addEventListener('submit',async e=>{e.preventDefault();
   if(e.target.id==='frule'){const mode=$('#rmode').value,text=$('#rtext').value.trim();if(norm(text).length<2){$('#rprev').textContent='Type at least 2 letters.';return}
     if(S.allergens.some(a=>a.type==='rule'&&a.mode===mode&&norm(a.text)===norm(text))){$('#rprev').textContent='That rule is already on your list.';return}
     pushAvoid({id:uid(),type:'rule',mode,text},(RULE_MODES[mode]||'Contains')+' “'+text+'”');return}
-  if(e.target.id==='ff'){const q=$('#pf').value.trim();ui.fq=q;if(!q)return;ui.finding=true;ui.found=[];ui.fmsg='';renderList();
+  if(e.target.id==='ff'){const q=$('#pf').value.trim();ui.fq=q;if(!q)return;ui.finding=true;ui.found=[];ui.fmsg='';(renderList(),placeDetail());
     try{ui.found=await findProducts(q,ui.pf.filt);ui.fmsg=ui.found.length?'Found '+ui.found.length+'. Pick yours:':/^\d{8,14}$/.test(q.replace(/\s/g,''))?'This barcode isn\'t in the open databases yet. Fill in brand and name above (the barcode is kept), and you can add it to the databases from the product page.':'Nothing found in the open product databases. Fill in brand and name above instead.';if(!ui.found.length&&/^\d{8,14}$/.test(q.replace(/\s/g,''))){ui.pf.ean=q.replace(/\s/g,'');ui.pf.notFound=true}}
     catch(err){online=false;ui.fmsg='Couldn\'t reach the product databases from here. Pages hosted inside Claude can\'t connect to other websites, so fill in brand and name above for now.'}
-    ui.finding=false;renderList();return}
+    ui.finding=false;(renderList(),placeDetail());return}
   if(e.target.id==='fq'){quickLookup();return}
   if(e.target.id==='fean'){const p=cur();const v=($('#pean').value||'').replace(/\s/g,'');if(!p||!/^\d{8,14}$/.test(v)){ui.upd[p&&p.id]='That doesn\'t look like a barcode: it should be 8 to 14 digits.';renderDetail();return}p.ean=v;touch(p.id);render();refresh(p,false);return}
   if(e.target.id==='fa'){if(!$('#sug').hidden)pick(sug.i)}
@@ -1720,12 +1730,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='wlstart'){const sc=$('#gscope');ui.scope='prod';try{localStorage.setItem('safeshelf-scope','prod')}catch(e){}if(sc)sc.value='prod';scopeHint();const g=$('#gs');g.focus();scrollTo({top:0,behavior:'smooth'});return}
   if(act==='home'||act==='dash'){ui.view='dash';ui.filter='all';ui.adding=false;clearDraft();const g=$('#gs');g.value='';render();scrollTo({top:0,behavior:'smooth'});return}
   if(act==='menu'){$('#app').classList.toggle('open')}
-  else if(act==='sel'){S.sel=arg;ui.view='product';resetDraft();render();autoRefresh(cur())}
+  else if(act==='sel'){const inList=!!b.closest('#list');ui.mobOpen=inList&&ui.mobOpen===arg&&S.sel===arg&&ui.view==='product'?null:arg;S.sel=arg;ui.view='product';resetDraft();render();autoRefresh(cur());if(inList&&matchMedia('(max-width:1100px)').matches){const li=b.closest('li');li&&setTimeout(()=>li.scrollIntoView({block:'start',behavior:'smooth'}),30)}}
   else if(act==='f'){ui.filter=arg;if(ui.view!=='product'){ui.view='product';ui.cat='all';resetDraft()}render();if(innerWidth<=1100)$('#ltitle').scrollIntoView({behavior:'smooth'})}
   else if(act==='addp'){ui.pf={brand:'',name:'',ean:'',cat:'skin',filt:ui.pf.filt||'all',touched:false};ui.pick=null;ui.view='new';render();toDetail();const n=$('#pb');n&&n.focus()}
   else if(act==='usef'){const x=ui.found[+arg];if(!x)return;
     const np={id:uid(),name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:x.ing?[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'',raw:x.ing}]:[],img:x.img||'',page:pageUrl(x),checked:today(),added:new Date().toISOString()};
-    guardWatch({name:np.name,brand:np.brand,code:np.ean},()=>{S.products.push(np);S.sel=np.id;ui.view='product';ui.adding=false;ui.found=[];ui.fmsg='';ui.fq='';resetDraft();touch(np.id);render()})}
+    guardWatch({name:np.name,brand:np.brand,code:np.ean},()=>{S.products.push(np);S.sel=np.id;ui.mobOpen=np.id;ui.view='product';ui.adding=false;ui.found=[];ui.fmsg='';ui.fq='';resetDraft();touch(np.id);render()})}
   else if(act==='filt'){const pb=$('#pb'),pn=$('#pn');if(pb)ui.pf={...ui.pf,brand:pb.value,name:pn.value,ean:$('#pe').value};ui.pf.filt=arg;if(arg!=='all'&&!ui.pf.touched)ui.pf.cat=arg;ui.found=[];ui.fmsg='';renderDetail();$('#pb').focus()}
   else if(act==='avadd'){const t=arg;if(!t)return;const e={id:uid(),type:'term',term:t};S.allergens.push(e);touch('settings');render();
     toast('“'+t+'” added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==e);touch('settings');render()})}
@@ -1749,7 +1759,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   else if(act==='refreshall'){refreshAll()}
   else if(act==='rmphoto'&&p){delete p.photo;touch(p.id);render()}
   else if(act==='search'){const g=$('#gs');g.scrollIntoView({block:'center'});g.focus();return}
-  else if(act==='search-old'){ui.searching=!ui.searching;if(!ui.searching)ui.q='';renderList();renderSide();if(ui.searching){$('#sq').focus();$('#sq').scrollIntoView({block:'center'})}}
+  else if(act==='search-old'){ui.searching=!ui.searching;if(!ui.searching)ui.q='';(renderList(),placeDetail());renderSide();if(ui.searching){$('#sq').focus();$('#sq').scrollIntoView({block:'center'})}}
   else if(act==='quick'){stopScan();quickReset();resetDraft();ui.draft.kind='label';ui.draft.where='In the shop';render();toDetail();setTimeout(()=>{const q=$('#qean');q&&!canScan()&&q.focus({preventScroll:true})},60)}
   else if(act==='avoid'){ui.view='avoid';render();toDetail()}
   else if(act==='backup'||act==='help'){ui.view=act;render();$('#detail').scrollIntoView({behavior:'smooth'})}
@@ -1769,7 +1779,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     await runClaude('Thinking of alternatives…',async()=>{const r=await sample.json(`Suggest up to 5 products widely sold in the Netherlands (Kruidvat, Etos, Albert Heijn, Douglas, bol) that could replace "${p.name}" by "${p.brand||'unknown brand'}" (${p.cat==='food'?'food or drink':typeOf(p)==='hair'?'hair care product':'skin or body care product'}) for someone who must avoid: ${avoid}. Return JSON {"suggestions":[{"name":string,"brand":string,"why":string}]}. Only name products you are fairly confident exist. Keep "why" under 15 words. Formulas change, so never claim a product is safe.`,{modelTier:'default'});
       ui.alts=(r&&Array.isArray(r.suggestions)?r.suggestions:[]).slice(0,5).map(x=>({name:String(x.name||''),brand:String(x.brand||''),why:String(x.why||'')})).filter(x=>x.name)})}
   else if(act==='watch'&&ui.alts){const x=ui.alts[+arg];if(!x)return;const np={id:uid(),name:x.name,brand:x.brand,ean:'',cat:p?typeOf(p):'skin',sources:[],added:new Date().toISOString()};
-    guardWatch({name:np.name,brand:np.brand},()=>{S.products.push(np);S.sel=np.id;ui.view='product';ui.alts=null;touch(np.id);render()})}
+    guardWatch({name:np.name,brand:np.brand},()=>{S.products.push(np);S.sel=np.id;ui.mobOpen=np.id;ui.view='product';ui.alts=null;touch(np.id);render()})}
   else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet,care:S.care}));ui.bkmsg='Copied.'}catch(err){ui.bk=JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet,care:S.care});ui.bkmsg='Copy blocked here. The data is in the box below.'}renderDetail()}
   else if(act==='restore'){try{const v=JSON.parse(ui.bk);if(!Array.isArray(v.products)||!Array.isArray(v.allergens))throw 0;
       const old=S.products.map(x=>x.id);S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);if(Array.isArray(v.safe))S.safe=v.safe.filter(a=>a&&a.id);if(Array.isArray(v.diet))S.diet=normDiet(v.diet);if(Array.isArray(v.care))S.care=v.care.filter(x=>x&&x.id);S.sel=null;

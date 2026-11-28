@@ -17,7 +17,10 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Group exclusions (`not`) still make sense for the new terms (e.g. mineral sulfates are not cleansing sulfates).
 - [ ] Very short terms (4 letters or fewer) can't match inside unrelated words (substring matching).
 - [ ] A name that is also part of other ingredient names (ethanol → phenoxyethanol, triethanolamine) goes in
-      `WORDONLY` so it only matches as a whole word.
+      `WORDONLY` so it only matches as a whole word; if only a few names clash (appel → appelzuur, apple → pineapple),
+      list them in `NOT_INSIDE` instead.
+- [ ] The Popular list in the search bar (`POPULAR_ING`) only points to entries that exist; re-check it against
+      current allergy statistics now and then (last: Nov 2026, ESSCA / RIVM / EuroPrevall / EAACI).
 - [ ] Chemical (IUPAC) names: add the full name **and** a distinctive fragment (e.g. `dimethylbutanamide`), so labels
       written with dots, without brackets or abbreviated still match. Long names also match punctuation-free (`altHit`).
 

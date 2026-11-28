@@ -208,7 +208,7 @@ footer textarea{min-height:70px;font-size:14px}
 .sugbox li.unsafe{background:color-mix(in srgb,var(--bad) 9%,var(--bg))}.sugbox li.unsafe:hover,.sugbox li.unsafe[aria-selected=true]{background:color-mix(in srgb,var(--bad) 15%,var(--bg))}
 .sugbox li.unsafe small{color:var(--bad)}
 main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watchlist"]{display:none}
-.dash .dsub{margin:4px 0 0;color:var(--mut)}
+.dash .dsub{margin:4px 0 0;color:var(--mut)}.dash .dcd{font-size:14px;font-variant-numeric:tabular-nums}
 .dsec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:16px}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;margin-top:16px}
 .dgrid .dsec{margin:0;display:flex;flex-direction:column;gap:12px}
@@ -233,6 +233,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .radios label:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}.radios input{margin-top:3px}
 .btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent);background:var(--card)}.btn.danger:hover{background:var(--badbg)}
 .swrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tbrand{color:inherit;text-decoration:none;font-weight:inherit}
 </style>
 </head>
 <body>
@@ -242,7 +243,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 <div class="dim" aria-hidden="true"></div>
 <div class="scrim" data-act="menu"></div>
 <div>
-<div class="topbar"><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>Safe Shelf</div>
+<div class="topbar"><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="tbrand" href="./" data-act="home">Safe Shelf</a></div>
 <div class="gbar"><div class="gin"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)"><select id="gscope" class="gscope" aria-label="Search in"><option value="all">All</option><option value="ing">Ingredients</option><option value="prod">Products</option><option value="brand">Brands</option></select><kbd class="kbd" title="Press / to search">/</kbd></div><div class="bellw"><button id="bell" class="bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bdot" id="bdot" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div></div></div>
 
 <main>
@@ -340,7 +341,9 @@ let S={allergens:[],products:[],history:[],sel:null};
 try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;}if(l&&Array.isArray(l.history))S.history=l.history.filter(h=>h&&typeof h.t==='string').slice(0,30)}catch(e){}
 // device settings (kept on this device only)
 const PREFS_KEY='safeshelf-prefs';
-const prefs=(()=>{const d={unsafe:'show',auto:true,every:15,lastCheck:0,lastAuto:0};try{return{...d,...JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')}}catch(e){return d}})();
+const prefs=(()=>{const d={unsafe:'show',every:5,lastCheck:0,lastAuto:0};let v=d;try{v={...d,...JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')}}catch(e){}
+  if(v.auto===false)v.every=0;delete v.auto;v.every=Math.max(0,Math.min(1440,Math.round(+v.every)||0));return v})();
+const autoOn=()=>prefs.every>0;
 const savePrefs=()=>{try{localStorage.setItem(PREFS_KEY,JSON.stringify(prefs))}catch(e){}};
 const ui={scope:(()=>{try{const v=localStorage.getItem('safeshelf-scope');return['all','ing','prod','brand'].includes(v)?v:'all'}catch(e){return'all'}})(),cat:'all',afilt:'all',open:{},alt2:{},qlook:{brand:'',name:'',ean:''},qfound:[],qmsg:'',qbusy:false,qpaste:false,match:{},upd:{},allBusy:false,allMsg:'',pf:{brand:'',name:'',ean:'',cat:'skin',filt:'all',touched:false},pick:null,fq:'',found:[],fmsg:'',finding:false,view:'dash',q:'',searching:false,quick:null,bk:'',bkmsg:'',filter:'all',adding:false,busy:'',msg:'',alts:null,draft:{kind:'retailer',where:'',date:today(),url:'',raw:''}};
 let col=null,sample=null,imgOK=false;
@@ -544,8 +547,8 @@ function dashHTML(){
       <div class="row"><button class="btn quiet" data-act="f:all">Open watchlist</button><button class="btn quiet" data-act="wlstart">Add a product</button></div></div>`;
   const dbTile=`<div class="dsec"><p class="dtitle">${ic('refresh')}Database updates</p><p class="dempty">Checks every product with a barcode for a newer ingredient list in the open databases.${CATA&&CATA.updated?` Product catalogue updated ${esc(CATA.updated)}${CATA.count?' ('+CATA.count.toLocaleString('en-GB')+' products)':''}.`:''}</p>
       <p class="dempty">Last checked: <b>${esc(fmtTime(prefs.lastCheck))}</b>${ui.allMsg?` · ${esc(ui.allMsg)}`:''}</p><div class="row"><button class="btn" data-act="refreshall" ${ui.allBusy||noWatch?'disabled':''}>${ui.allBusy?'Checking…':'Check for database updates'}</button></div></div>`;
-  const setTile=`<div class="dsec"><p class="dtitle">${ic('gear')}Settings</p><p class="dempty">Unsafe products in search: <b>${prefs.unsafe==='hide'?'hidden':'shown in light red'}</b><br>Auto-refresh: <b>${prefs.auto?'every '+prefs.every+' minutes':'off'}</b>${prefs.auto?', while this page is open and you\'re not using the app':''}</p><div class="row"><button class="btn quiet" data-act="settings">Open settings</button></div></div>`;
-  return`<div class="dash"><h2>Dashboard</h2><p class="dsub">${prefs.auto?'Refreshes by itself while you leave this page open.':'Auto-refresh is off.'} Last checked ${esc(fmtTime(prefs.lastCheck))}.</p>
+  const setTile=`<div class="dsec"><p class="dtitle">${ic('gear')}Settings</p><p class="dempty">Unsafe products in search: <b>${prefs.unsafe==='hide'?'hidden':'shown in light red'}</b><br>Auto-refresh: <b>${autoOn()?'every '+prefs.every+' minutes':'off'}</b>${autoOn()?', while this page is open and you\'re not using the app':''}</p><div class="row"><button class="btn quiet" data-act="settings">Open settings</button></div></div>`;
+  return`<div class="dash"><h2>Dashboard</h2><p class="dsub">${autoOn()?'Refreshes by itself while you leave this page open.':'Auto-refresh is off.'} Last checked ${esc(fmtTime(prefs.lastCheck))}.</p><p class="dsub dcd" id="autocd" aria-live="off">${esc(autoText())}</p>
     <div class="dsec"><p class="dtitle">${ic('alert')}Needs attention${n?`<span class="n">${n}</span>`:''}</p>${attn}</div>
     <div class="dgrid">${avoidTile}${watchTile}${dbTile}${setTile}</div></div>`}
 function settingsHTML(){
@@ -554,7 +557,7 @@ function settingsHTML(){
      <div class="radios"><label><input type="radio" name="unsafe" data-act="unsafe:show" ${prefs.unsafe!=='hide'?'checked':''}><span><b>Show them, highlighted in light red</b><small>You can still look them up and see why.</small></span></label>
      <label><input type="radio" name="unsafe" data-act="unsafe:hide" ${prefs.unsafe==='hide'?'checked':''}><span><b>Hide them from search</b><small>Products on your own watchlist always stay visible.</small></span></label></div></div></div>
    <h3>Auto-refresh</h3><div class="setrow" style="border-top:0"><div><b>Refresh the dashboard by itself</b><small>Checks your products for database updates and refreshes flags and the “Needs attention” list. It only runs while the dashboard is open and you're not using the app: moving the mouse, typing or opening another page pauses it.</small></div>
-     <div class="swrow"><label class="swrow"><input type="checkbox" id="autoon" ${prefs.auto?'checked':''}> On</label><select id="autoevery" aria-label="How often" ${prefs.auto?'':'disabled'}>${[5,15,30,60].map(m=>`<option value="${m}" ${prefs.every===m?'selected':''}>every ${m} min</option>`).join('')}</select></div></div>
+     <div><label class="swrow">Refresh every <input type="number" id="autoevery" min="0" max="1440" step="1" inputmode="numeric" value="${prefs.every}" style="width:5.5em"> minutes</label><small style="display:block;color:var(--mut);font-size:13px;margin-top:4px">0 turns auto-refresh off. Default: 5.</small></div></div>
    <h3>Reset</h3>
    <div class="setrow"><div><b>Avoid list</b><small>Removes all ${S.allergens.length} entries. You get 10 seconds to undo.</small></div><button class="btn danger" data-act="reset:avoid" ${S.allergens.length?'':'disabled'}>Reset avoid list</button></div>
    <div class="setrow"><div><b>Watchlist</b><small>Removes all ${S.products.length} products and their ingredient lists. You get 10 seconds to undo.</small></div><button class="btn danger" data-act="reset:watch" ${S.products.length?'':'disabled'}>Reset watchlist</button></div>
@@ -571,18 +574,25 @@ async function resetList(kind){
 // auto-refresh: only on the dashboard, only while nobody is using the app
 let lastAct=Date.now();const IDLE_MS=60000;
 ['pointermove','pointerdown','keydown','wheel','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
-const autoOk=()=>prefs.auto&&ui.view==='dash'&&!document.hidden&&Date.now()-lastAct>=IDLE_MS;
+function autoText(){if(!autoOn())return'Auto-refresh is off. You can turn it on in Settings.';if(ui.allBusy)return'Refreshing now…';
+  if(document.hidden)return'Paused while this tab is in the background.';
+  const now=Date.now(),byTime=(prefs.lastAuto||0)+prefs.every*60000,byIdle=lastAct+IDLE_MS,left=Math.max(0,Math.max(byTime,byIdle)-now);
+  const t=Math.floor(left/60000)+':'+String(Math.floor(left%60000/1000)).padStart(2,'0');
+  return'Next refresh in '+t+(byIdle>byTime&&byIdle>now?' · waits until you\'ve left the app alone for a minute':'')}
+setInterval(()=>{const el=$('#autocd');if(el&&ui.view==='dash')el.textContent=autoText()},1000);
+const autoOk=()=>autoOn()&&ui.view==='dash'&&!document.hidden&&Date.now()-lastAct>=IDLE_MS;
 setInterval(async()=>{if(!autoOk()||ui.allBusy)return;
   if(Date.now()-(prefs.lastAuto||0)<prefs.every*60000){if(!document.activeElement||document.activeElement===document.body)renderDetail();return}
   prefs.lastAuto=Date.now();savePrefs();
   if(S.products.some(p=>p.ean))await refreshAll(()=>!autoOk());else{prefs.lastCheck=Date.now();savePrefs()}
-  if(ui.view==='dash')render()},15000);
+  if(ui.view==='dash')render()},5000);
 function renderDetail(){
   const el=$('#detail');
   if(ui.view==='help'){el.innerHTML=`<div class="help"><h2>How it works</h2>
     <ol><li><b>1. Set your avoid list.</b> Type what you react to in the search bar at the top, for example coconut, gluten or E471, and tap Add to avoid list. You can also avoid whole brands or single products. Groups such as Coconut, Dairy or Gluten know the Latin, English and Dutch names (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum and more). Something not in the list can be added as your own ingredient with “Avoid …”. Avoid list in the menu shows everything on your list.</li>
     <li><b>2. Add your products.</b> Search the same bar for products by brand, name or barcode, in Dutch or English. Tap Add to watchlist to put a product on your watchlist, or open it to see its info first.</li>
     <li><b>Watchlist.</b> Add each product you buy regularly.</li>
+    <li><b>Dashboard.</b> The start page. What needs your attention comes first, then a short overview of your avoid list and watchlist. It can refresh by itself while you leave it open (Settings).</li>
     <li><b>Sources.</b> For each product, paste the ingredient list from a shop page or the brand's site, or upload a photo of the label. More sources make the check stronger.</li>
     <li><b>Verdict.</b> Red means a recent source lists something you avoid, even if other sources don't. Amber means sources disagree, the information is old, or an ingredient is often coconut-derived. Green means all sources agree and nothing is flagged.</li>
     <li><b>Updates.</b> Products with a barcode are checked against the open databases when you open them (at most once a week), or use “Check for updates” and “Check all for updates”. A changed ingredient list is added as a new dated source, so you see exactly what changed. This needs the self-hosted version.</li>
@@ -608,9 +618,9 @@ function renderDetail(){
     <textarea id="bk" style="margin-top:12px" aria-label="Paste backup data here" placeholder="Paste backup data here to restore">${esc(ui.bk)}</textarea>`;return}
   const p=cur();
   const akey=ui.view+':'+(p?p.id:'')+':'+(p&&p.quick?p.sources.length+':'+((p.sources[0]||{}).id||''):'');const anim=akey!==lastAnimKey;lastAnimKey=akey;
-  if(!p){el.innerHTML=`<div class="vd s-empty"><div class="tag">Getting started</div><h2>${S.allergens.length?'Add your first product':'Set up your avoid list'}</h2><ul>
-    <li><b>Avoid list:</b> type what you react to in the search bar at the top (e.g. coconut, gluten, E471, or a brand or product) and tap Add to avoid list next to it.</li><li><b>Dashboard:</b> the start page shows what needs your attention first, with a short overview of both lists. Settings let you hide or highlight unsafe products in search and turn auto-refresh on or off.</li><li><b>Watchlist:</b> search for the products you use and tap Add to watchlist.</li><li>Safe Shelf then checks every product against your avoid list, and keeps an eye on changes.</li></ul>
-    <div class="row"><button class="btn" data-act="search">Start searching</button>${S.allergens.length?'':'<button class="btn ghost" data-act="avoid">What is the avoid list?</button>'}</div></div>`;return}
+  if(!p){el.innerHTML=`<div class="vd s-empty"><div class="tag">Watchlist</div><h2>${S.products.length?'Pick a product from the list':'Your watchlist is empty'}</h2><ul>
+    <li>Search for the products you use and tap <b>Add to watchlist</b>. Safe Shelf checks each one against your avoid list and keeps an eye on changes.</li></ul>
+    <div class="row"><button class="btn" data-act="wlstart">Add a product</button><button class="btn quiet" data-act="dash">Back to dashboard</button></div></div>`;return}
   const a=analyze(p);const d=ui.draft;
   let mx='';
   if(a.src.length){const order=[];a.best.items.forEach(i=>order.push(i.name));a.src.forEach(s=>s.items.forEach(i=>{if(!order.includes(i.name))order.push(i.name)}));
@@ -743,7 +753,11 @@ const HAIR_RE=/(^|[^a-z])(haar|hair|shampo|shampoing|conditioner|cremespoeling|s
 const HAIR_ONLY=new Set(['Andrélon','Gliss','Schwarzkopf','Head & Shoulders','Pantene','John Frieda','OGX','Syoss','Guhl','Batiste','Moroccanoil','Olaplex','Kérastase','Redken','Davines']);
 const MIXED=new Set(['Kruidvat','Etos','L\'Oréal Paris','Garnier','Dove','Neutral','Zwitsal','Vichy','Weleda','Lush','Yves Rocher','Holland & Barrett','Dr. Organic','Lavera','Sante','Urtekram','Rituals','Treets','Nivea']);
 const SUPER=new Set(['AH','AH Biologisch','Jumbo','Plus']);
-function typeOf(o){if(!o)return'skin';if(o.cat==='food')return'food';if(o.cat==='hair'||o.cat==='skin')return o.cat;
+// products in the food database whose name is obviously a cosmetic (and the reverse can't be guessed safely)
+const COSMETIC_RE=/(^|[^a-z])(spf ?\d|spf|bb[ -]?cream|cc[ -]?cream|dagcreme|nachtcreme|handcreme|oogcreme|gezichtscreme|bodycreme|voetcreme|body ?lotion|body ?milk|bodymelk|body ?butter|lotion|serum|foundation|concealer|mascara|eyeliner|oogschaduw|eyeshadow|lipstick|lippenstift|lipgloss|lip ?balm|lippenbalsem|nagellak|nail polish|deodorant|deo|anti-?transpirant|douchegel|shower ?gel|doucheschuim|badschuim|bath foam|shampoo|shampoing|droogshampoo|conditioner|cremespoeling|haarmasker|hair ?mask|haarlak|hairspray|haargel|zonnebrand|sunscreen|sun ?cream|after ?sun|zonnemelk|micellair|micellar|make-?up|reinigingsmelk|gezichtsreiniger|cleanser|toner|tandpasta|toothpaste|mondwater|mouthwash|scheerschuim|scheergel|shaving|aftershave|eau de toilette|eau de parfum|huidskleur|huidverzorging|skin ?care|moisturi[sz]er|anti-?rimpel|anti-?aging|handzeep|zeep|soap|gezichtsmasker|face ?mask|sheet ?mask|billendoekjes|luiercreme|zinkzalf|vaseline)([^a-z]|$)/;
+const FOOD_GUARD=/(creme fraiche|slagroom|kookroom|roomijs|saus|soep|chocolade|koek|taart|brood|yoghurt|kaas|thee|koffie|drink|sap|snoep|spread)/;
+function cosmeticName(n){n=norm(n||'');return COSMETIC_RE.test(n)&&!FOOD_GUARD.test(n)}
+function typeOf(o){if(!o)return'skin';if(o.cat==='food'){if(!cosmeticName(o.name))return'food';return HAIR_RE.test(norm(o.name||''))?'hair':'skin'}if(o.cat==='hair'||o.cat==='skin')return o.cat;
   const k=o.brand&&bkey(o.brand);if(k&&HAIR_ONLY.has(k))return'hair';
   return HAIR_RE.test(norm((o.name||'')+' '+(o.cats||'')))?'hair':'skin'}
 function brandTypes(k){const b=BRANDS[k];const t=new Set();
@@ -791,7 +805,7 @@ function badges(p,a){const tags=new Set(p.tags||[]);const items=(a&&a.best&&a.be
   const contains=new Map(),may=new Set(),good=[];const add=(k,why)=>{if(!contains.has(k))contains.set(k,new Set());contains.get(k).add(why)};
   tags.forEach(t=>{const[c,k]=t.split(':');if(c==='A')add(k,'database');if(c==='T')may.add(k)});
   if(has)Object.keys(G2B).forEach(g=>{const hit=items.find(it=>groupHit(it,g));if(hit)add(G2B[g],'ingredients: '+hit.name)});
-  if(p.cat==='food'){contains.delete('fragrance');contains.delete('coconut')}
+  if(typeOf(p)==='food'){contains.delete('fragrance');contains.delete('coconut')}
   const animal=has?items.filter(it=>inList(it,ANIMAL)).map(it=>it.name):[],meat=has?items.filter(it=>inList(it,MEAT)).map(it=>it.name):[];
   const notVegan=animal.length||tags.has('X:non-vegan'),notVeg=meat.length||tags.has('X:non-vegetarian');
   const L=k=>tags.has('L:'+k);
@@ -827,7 +841,7 @@ async function findMatch(p,manual){if(!p||p.quick||p.ean||(!manual&&(p.noMatch||
     try{items=await findProducts(q,typeOf(p))}catch(e){if(!cb)throw e}
     if(cb){const seen=new Set(items.map(x=>x.code));items=[...cb.filter(x=>!seen.has(x.code)),...items]}
     const words=norm(p.name).split(' ').filter(w=>w.length>2);
-    items=dedupe(items).filter(x=>x.img||x.ing).map(x=>({x,score:words.filter(w=>norm(x.name+' '+x.brand).includes(w)).length+(norm(x.brand)===norm(p.brand)?2:0)+((x.cat==='food')===(p.cat==='food')?2:-3)+(x.nl?1:0)+(x.img?.5:0)}))
+    items=dedupe(items).filter(x=>x.img||x.ing).map(x=>({x,score:words.filter(w=>norm(x.name+' '+x.brand).includes(w)).length+(norm(x.brand)===norm(p.brand)?2:0)+((typeOf(x)==='food')===(typeOf(p)==='food')?2:-3)+(x.nl?1:0)+(x.img?.5:0)}))
       .filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,4).map(r=>r.x);
     ui.match[p.id]={busy:false,items,manual}}
   catch(e){ui.match[p.id]={busy:false,items:[],err:online===false?'Can\'t reach the open databases from here.':'The search failed. Try again later.',manual}}
@@ -949,7 +963,7 @@ async function findAlternatives(p){const key=p.id;
   for(const q of[...new Set([kw.g,kw.t])]){try{cands=cands.concat(await findProducts(q,type))}catch(e){live=false}}
   const seen=new Set();const out=[];
   for(const x of cands){const k=x.code||x.name;if(seen.has(k)||!x.ing||x.code===p.ean||norm(x.name)===norm(p.name||''))continue;seen.add(k);
-    if((x.cat==='food')!==(p.cat==='food'))continue;
+    if((typeOf(x)==='food')!==(typeOf(p)==='food'))continue;
     const st=analyze({name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:[{id:'t',kind:'database',where:x.src,date:x.date||today(),raw:x.ing}]}).status;
     if(st==='ok'||st==='check')out.push({x,st})}
   out.sort((a,b)=>((a.st==='ok')?0:1)-((b.st==='ok')?0:1)||((b.x.img?1:0)-(a.x.img?1:0))||((b.x.nl?1:0)-(a.x.nl?1:0)));
@@ -1244,8 +1258,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.active
 const closeMenu=()=>$('#app').classList.remove('open');
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset)return;if(d.dataset.sec)SECT[d.dataset.sec]=d.open;if(d.dataset.open)ui.open[d.dataset.open]=d.open},true);
 document.addEventListener('change',async e=>{
-  if(e.target.id==='autoon'){prefs.auto=e.target.checked;savePrefs();renderDetail();return}
-  if(e.target.id==='autoevery'){prefs.every=+e.target.value||15;savePrefs();return}
+  if(e.target.id==='autoevery'){let v=Math.round(+e.target.value);if(!isFinite(v)||v<0)v=0;if(v>1440)v=1440;prefs.every=v;e.target.value=v;savePrefs();toast(v?'Auto-refresh every '+v+' minute'+(v>1?'s':''):'Auto-refresh is off');return}
   if(e.target.id==='pphoto'&&e.target.files[0]){const p=cur();if(!p||p.quick)return;try{p.photo=await shrink(e.target.files[0]);touch(p.id);render()}catch(err){ui.msg='That photo couldn\'t be read.';renderDetail()}return}
   if(e.target.id==='sk')readDraft();
   if(e.target.id==='sp'&&e.target.files[0]){const f=e.target.files[0];readDraft();

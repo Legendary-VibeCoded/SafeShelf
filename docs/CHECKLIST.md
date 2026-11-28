@@ -42,6 +42,9 @@ Search and flagging use **different code paths**, so a term can easily be findab
       (`listUsable`) **and** dropped by the builder; skin and hair lists with fewer than 3 ingredients get
       "may be incomplete" (`looksIncomplete`), never a plain "Looks fine".
 
+- [ ] Product types: `COSMETIC_RE` / `FOOD_GUARD` in the app and `COSMETIC` / `FOOD_GUARD` in the builder stay identical,
+      and type comparisons use `typeOf()`, not the raw `cat` (which only says which database a product came from).
+
 ## 3. Entries she already saved
 
 - [ ] Never rename a term, code or group key. Add aliases instead; saved entries are linked by their `term` / `key`.
@@ -99,6 +102,7 @@ Search and flagging use **different code paths**, so a term can easily be findab
       If a stored or cached verdict is ever added, recompute it after vocabulary changes, without notifying her about every product.
 - [ ] The scheduled re-check (private data repo, planned) must use the same matching code as the app.
 - [ ] The dashboard's "Needs attention" and counts use the same `analyze()` statuses as the watchlist and the bell.
+- [ ] Links that mean "home" (logo, phone title, Cancel, empty states) go to the dashboard (`data-act="home"` or `"dash"`).
 - [ ] Auto-refresh still only runs on the dashboard while nobody is using the app (`autoOk`), and calls the same `refreshAll()`.
 
 ## 9. Tests before pushing

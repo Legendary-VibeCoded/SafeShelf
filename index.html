@@ -561,7 +561,7 @@ let col=null,sample=null,imgOK=false;
 // norm() is pure and called a lot (every brand name on every keystroke), so results are remembered (cache at the top)
 function norm(s){s=String(s);let v=NORMC.get(s);if(v===undefined){v=normRaw(s);if(NORMC.size>400000)NORMC.clear();NORMC.set(s,v)}return v}
 function normRaw(s){return String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'')
-  .replace(/\be[\s-]?(\d{3,4}[a-z]?)\b/g,'e$1').replace(/\bc\.?\s?i\.?\s?(\d{5})\b/g,'ci $1').replace(/\d+(?:[.,]\d+)?\s*%/g,'').replace(/[*†°]+/g,'')
+  .replace(/\be[\s-]?(\d{3,4}[a-z]?)\b/g,'e$1').replace(/\bc\.?\s?i\.?\s?(\d{5})\b/g,'ci $1').replace(/\d+(?:[.,]\d+)?\s*%/g,'').replace(/(\d)\.(?=\d)/g,'$1,').replace(/[*†°]+/g,'')
   .replace(/^\s*(\+\/-|±|may contain:?|kan sporen bevatten van:?|bevat:?)\s*/,'').replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ')
   .replace(/^[\s.:,-]+|[\s.:,-]+$/g,'').trim().replace(/\S+/g,spell)}
 // British and American spellings compared as one (sulphate = sulfate, aluminium = aluminum, ...)

@@ -23,6 +23,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       current allergy statistics now and then (last: Nov 2026, ESSCA / RIVM / EuroPrevall / EAACI).
 - [ ] Chemical (IUPAC) names: add the full name **and** a distinctive fragment (e.g. `dimethylbutanamide`), so labels
       written with dots, without brackets or abbreviated still match. Long names also match punctuation-free (`altHit`).
+      `normRaw()` turns a dot between digits into a comma (2.4- → 2,4-, after % amounts are stripped), so search,
+      pasted lists and labels all treat 2.4-… and 2,4-… the same. Test the search box with both forms.
 
 ## 2. Spelling and normalising
 

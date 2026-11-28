@@ -259,7 +259,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .alg{display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;text-align:center;font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.2}
 .alg i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:2.5px solid var(--ac);color:var(--ac);background:var(--bg)}.alg i svg{width:26px;height:26px}
 .alg.on i{background:var(--ac);color:#fff}.alg.may i{border-style:dashed}.alg small{font-size:11px;font-weight:500;color:var(--mut)}
-.alg.mine i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--bad)}.alg.mine small{color:var(--bad);font-weight:700}
+.alg.mine i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--bad)}.alg.mine small{color:var(--bad);font-weight:700}.alg.via i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ok)}.alg.via small{color:var(--ok)}.alg.pick.via{cursor:default}
 .algpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 8px;margin:10px 0 24px;max-width:760px}
 .alg.pick{width:auto;border:1px solid transparent;background:none;border-radius:14px;padding:10px 4px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--ink)}.alg.pick:hover{background:var(--hov)}
 .alg.pick:not(.on) i{opacity:.85}.alg.pick.on{background:var(--card);border-color:var(--line)}
@@ -841,7 +841,7 @@ function renderDetail(){
      <h3>I don't eat or drink…</h3><div class="drows">${['lactose','nopork','nobeef','noalcohol'].map(row).join('')}</div>
      <p class="note">Halal and kosher depend on certification, which an ingredient list can't show. ShelfLove shows those labels when a product has them, and <b>No pork</b> and <b>No alcohol</b> check the ingredients.</p>
      <h3>I'm allergic to…</h3><p class="note" style="margin-top:0">The 14 allergens that food labels in the EU must show. Tapping one adds it to your avoid list, or takes it off.</p>
-     <div class="algpick">${EU14.map(e=>`<button type="button" class="alg pick${grp(e[4])?' on mine':''}" style="--ac:${e[3]}" data-act="alg:${e[4]}" aria-pressed="${grp(e[4])}"><i>${ic(e[2])}</i><span>${esc(e[1])}</span><small>${grp(e[4])?'on your avoid list':'tap to avoid'}</small></button>`).join('')}</div>`;return}
+     <div class="algpick">${EU14.map(e=>{const via=algVia(e[0]),g=grp(e[4]),on=g||via.length;return`<button type="button" class="alg pick${on?' on mine':''}${via.length&&!g?' via':''}" style="--ac:${e[3]}" data-act="alg:${e[4]}" aria-pressed="${!!on}" title="${esc(via.length&&!g?'Already filtered out by '+via.join(' and ')+'. Turn that off on this page to change it.':g?'On your avoid list. Tap to remove.':'Tap to add to your avoid list.')}"><i>${ic(e[2])}</i><span>${esc(e[1])}</span><small>${g?'on your avoid list':via.length?'via '+via.join(' + '):'tap to avoid'}</small></button>`}).join('')}</div>`;return}
   if(ui.view==='safe'){const f=ui.sfilt||'all',list=S.safe.filter(x=>f==='all'||(f==='product'?x.type==='product':x.type==='term'));
     const nP=S.safe.filter(x=>x.type==='product').length,nI=S.safe.length-nP;
     el.innerHTML=`<h2>Your safe list</h2>
@@ -1090,11 +1090,14 @@ const EU14=[['gluten','Gluten','wheat','#b5832f','gluten'],['crustaceans','Crust
   ['peanuts','Peanuts','peanut','#c0683a','peanut'],['soybeans','Soy','soy','#5f9630','soy'],['milk','Milk','milk','#3d9fd3','dairy'],['nuts','Tree nuts','acorn','#8a5a2b','nuts'],['celery','Celery','celery','#2f8a4a','celery'],
   ['mustard','Mustard','mustard','#c99107','mustard'],['sesame-seeds','Sesame','sesame','#b8935a','sesame'],['sulphur-dioxide-and-sulphites','Sulphites','sulphite','#7a4fb0','sulphites'],['lupin','Lupin','lupin','#b0548f','lupin'],['molluscs','Molluscs','snail','#857a6e','molluscs']];
 const EU14K=new Set(EU14.map(x=>x[0]));
+// allergens a diet already rules out, so their buttons switch on with the diet
+const DIET_ALG={vegan:['milk','eggs','fish','crustaceans','molluscs'],vegetarian:['fish','crustaceans','molluscs'],lacto:['fish','crustaceans','molluscs','eggs'],ovo:['fish','crustaceans','molluscs','milk'],pesca:[],lactose:['milk']};
+const algVia=k=>S.diet.filter(d=>(DIET_ALG[d]||[]).includes(k)).map(d=>DIETS[d].label);
 const algTile=(e,cls,cap,title)=>`<span class="alg ${cls}" style="--ac:${e[3]}" title="${esc(title)}"><i>${ic(e[2])}</i><span>${esc(e[1])}</span>${cap?`<small>${esc(cap)}</small>`:''}</span>`;
 function allergenStrip(p,a){const b=badges(p,a);const con=new Map(b.contains.filter(c=>EU14K.has(c.k)).map(c=>[c.k,c])),may=b.may.filter(k=>EU14K.has(k));if(!con.size&&!may.length)return'';
   const why=w=>w.map(x=>x==='database'?'listed as an allergen in the database':x.startsWith('ingredients: ')?'ingredient list: '+x.slice(13):x).join('; ');
-  const tiles=EU14.filter(e=>con.has(e[0])).map(e=>{const c=con.get(e[0]);return algTile(e,'on'+(c.avoid?' mine':''),c.avoid?'on your avoid list':'contains','Contains '+e[1].toLowerCase()+' ('+why(c.why)+')')})
-    .concat(EU14.filter(e=>may.includes(e[0])).map(e=>algTile(e,'may'+(S.allergens.some(x=>x.type==='group'&&x.key===e[4])?' mine':''),'may contain','Traces listed in the database: may contain '+e[1].toLowerCase())));
+  const tiles=EU14.filter(e=>con.has(e[0])).map(e=>{const c=con.get(e[0]),via=algVia(e[0]);return algTile(e,'on'+(c.avoid||via.length?' mine':''),c.avoid?'on your avoid list':via.length?'not '+via[0].toLowerCase():'contains','Contains '+e[1].toLowerCase()+' ('+why(c.why)+')')})
+    .concat(EU14.filter(e=>may.includes(e[0])).map(e=>algTile(e,'may'+(S.allergens.some(x=>x.type==='group'&&x.key===e[4])||algVia(e[0]).length?' mine':''),'may contain','Traces listed in the database: may contain '+e[1].toLowerCase())));
   return`<div class="algs" aria-label="Allergens">${tiles.join('')}</div>`}
 const LEAF_T={label:'Vegan: says so on the label',analysis:'Vegan: according to the database\'s ingredient analysis',vegan:'Vegan according to the database'};
 const leaf=st=>st?`<span class="vleaf" title="${esc(LEAF_T[st]||'Vegan')}" aria-label="Vegan">${ic('leaf')}</span>`:'';
@@ -1720,6 +1723,7 @@ function tourView(v){if(v==='watch'){ui.filter='all';if(ui.view!=='product')ui.v
 function toggleDiet(k){if(!DIETS[k])return;const was=S.diet.includes(k);S.diet=was?S.diet.filter(x=>x!==k):[...S.diet,k];touch('settings');render();
   toast((was?'Turned off: ':'Turned on: ')+DIETS[k].label,()=>{S.diet=was?[...S.diet,k]:S.diet.filter(x=>x!==k);touch('settings');render()})}
 function toggleAlg(g){const e=EU14.find(x=>x[4]===g);if(!e||!GROUPS[g])return;const cur=S.allergens.find(x=>x.type==='group'&&x.key===g);
+  const via=algVia(e[0]);if(via.length&&!cur){toast(e[1]+' is already filtered out by '+via.join(' and ')+'.',null,4000);return}
   if(cur){S.allergens=S.allergens.filter(x=>x!==cur);touch('settings');render();toast(e[1]+' removed from your avoid list',()=>{S.allergens.push(cur);touch('settings');render()})}
   else{const n={id:uid(),type:'group',key:g};S.allergens.push(n);touch('settings');render();toast(e[1]+' added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==n);touch('settings');render()})}}
 function startTour(){closeMenu&&closeMenu();if(tour.els)endTour(false);

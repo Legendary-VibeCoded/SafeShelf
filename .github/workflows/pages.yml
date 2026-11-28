@@ -51,7 +51,7 @@ jobs:
 
       - name: Build search indexes (if missing)
         id: index
-        if: steps.build.outcome != 'success' && hashFiles('catalogue/brands.json') != '' && (hashFiles('catalogue/n/*.json') == '' || hashFiles('catalogue/index-v2.txt') == '')
+        if: steps.build.outcome != 'success' && hashFiles('catalogue/brands.json') != '' && (hashFiles('catalogue/n/*.json') == '' || hashFiles('catalogue/index-v3.txt') == '')
         run: python3 tools/build_catalogue.py --index-only catalogue
 
       - name: Save catalogue for the next deploys

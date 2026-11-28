@@ -28,11 +28,11 @@ STORE_TAGS = ("kruidvat", "holland-and-barrett", "holland-barrett", "etos")
 MAX_PER_BRAND = 4000
 WORD = re.compile(r"[a-z][a-z0-9]{2,}")
 STOP = {"and", "the", "with", "for", "van", "met", "voor", "een", "des", "aux", "les", "une", "avec", "pour", "und", "mit", "der", "die", "das", "von"}
-MIN_ING_PRODUCTS = 3
+MIN_ING_PRODUCTS = 1  # every ingredient name that appears on any label, so searches and checks are complete
 # same as COSMETIC_RE / FOOD_GUARD in the app: products in the food dump whose name is obviously a cosmetic
 COSMETIC = re.compile(r"(^|[^a-z])(spf ?\d|spf|bb[ -]?cream|cc[ -]?cream|dagcreme|nachtcreme|handcreme|oogcreme|gezichtscreme|bodycreme|voetcreme|body ?lotion|body ?milk|bodymelk|body ?butter|lotion|serum|foundation|concealer|mascara|eyeliner|oogschaduw|eyeshadow|lipstick|lippenstift|lipgloss|lip ?balm|lippenbalsem|nagellak|nail polish|deodorant|deo|anti-?transpirant|douchegel|shower ?gel|doucheschuim|badschuim|bath foam|shampoo|shampoing|droogshampoo|conditioner|cremespoeling|haarmasker|hair ?mask|haarlak|hairspray|haargel|zonnebrand|sunscreen|sun ?cream|after ?sun|zonnemelk|micellair|micellar|make-?up|reinigingsmelk|gezichtsreiniger|cleanser|toner|tandpasta|toothpaste|mondwater|mouthwash|scheerschuim|scheergel|shaving|aftershave|eau de toilette|eau de parfum|huidskleur|huidverzorging|skin ?care|moisturi[sz]er|anti-?rimpel|anti-?aging|handzeep|zeep|soap|gezichtsmasker|face ?mask|sheet ?mask|billendoekjes|luiercreme|zinkzalf|vaseline)([^a-z]|$)")
 FOOD_GUARD = re.compile(r"(creme fraiche|slagroom|kookroom|roomijs|saus|soep|chocolade|koek|taart|brood|yoghurt|kaas|thee|koffie|drink|sap|snoep|spread)")
-INDEX_VERSION = 2  # bump when index format or cleaning changes: the workflow rebuilds indexes when the marker file is missing
+INDEX_VERSION = 3  # bump when index format or cleaning changes: the workflow rebuilds indexes when the marker file is missing
 ING_JUNK = re.compile(r"(may contain|kan sporen|bevat|contains|ingredi|inci|www\.|http|\d{4,}|:)")
 QTY = re.compile(r"\b\d+([.,]\d+)?\s*(ml|l|g|kg|cl|st|stuks|x)\b")
 

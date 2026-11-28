@@ -105,7 +105,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .sbtns{grid-row:1/3;grid-column:3;display:flex;gap:6px;align-self:center}
 .sbtn{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .sbtn svg{width:18px;height:18px}.sbtn.txt{width:auto;padding:0 12px 0 9px;gap:6px;display:inline-flex;align-items:center;font:600 13px/1 Figtree,system-ui,sans-serif;white-space:nowrap}.sbtn.txt svg{width:16px;height:16px}
-@media(max-width:700px){.sbtn.txt span{display:none}.sbtn.txt{width:36px;padding:0;justify-content:center}}.sbtn[data-b="forget"]{border-color:transparent;background:none;color:var(--mut);width:30px;height:30px}.sbtn[data-b="forget"] svg{width:15px;height:15px}.sbtn:hover{background:var(--hov)}.sbtn.add{color:var(--ok);border-color:var(--ok);background:var(--okbg)}.sbtn.del{color:var(--bad);border-color:var(--bad);background:var(--badbg)}
+@media(max-width:1100px){.sbtn.txt span{display:none}.sbtn.txt{width:36px;padding:0;justify-content:center}}.sbtn[data-b="forget"]{border-color:transparent;background:none;color:var(--mut);width:30px;height:30px}.sbtn[data-b="forget"] svg{width:15px;height:15px}.sbtn:hover{background:var(--hov)}.sbtn.add{color:var(--ok);border-color:var(--ok);background:var(--okbg)}.sbtn.del{color:var(--bad);border-color:var(--bad);background:var(--badbg)}
 .sbtn.avd{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:var(--card)}
 #ask{border:1px solid var(--line);border-radius:16px;padding:22px 24px;width:min(440px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 50px rgba(0,0,0,.25)}
 #ask::backdrop{background:rgba(20,12,15,.55)}#ask h3{margin:0 0 6px;font-size:18px;line-height:1.3}#ask p{margin:0 0 18px;color:var(--mut);line-height:1.45}
@@ -258,6 +258,12 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .savedind{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:4px 10px 4px 8px;border-radius:999px;font-size:13px;color:var(--mut);background:var(--card);border:1px solid var(--line);transition:color .3s,background-color .3s,border-color .3s}
 .savedind svg{width:14px;height:14px;color:var(--ok)}.savedind.flash{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent);background:var(--okbg)}
 .rulecard{max-width:720px;margin-top:12px}.rulef{display:flex;gap:8px;flex-wrap:wrap}.rulef select{flex:0 0 auto;min-width:9em}.rulef input{flex:1 1 180px}
+.ibtn{margin-left:0!important;margin-right:6px}
+.ibtn.sfoff{color:var(--mut)}.ibtn.sfon{color:#fff;background:var(--ok);border-color:var(--ok)}
+.sbtn.sf{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:var(--card)}
+.safeck{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ok);color:#fff;margin-right:6px;vertical-align:-3px}.safeck svg{width:12px;height:12px}
+.arow.safe b svg{width:16px;height:16px;color:var(--ok);vertical-align:-2px;margin-right:6px}
+.ilist li{display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -361,8 +367,8 @@ const nameForm=c=>({kind:'term',term:c.name,label:c.name,ids:c.ids,pre:'Ingredie
 let CAT=null;
 const KEY='safeshelf-v1';
 
-let S={allergens:[],products:[],history:[],sel:null};
-try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;}if(l&&Array.isArray(l.history))S.history=l.history.filter(h=>h&&typeof h.t==='string').slice(0,30)}catch(e){}
+let S={allergens:[],products:[],history:[],safe:[],sel:null};
+try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;if(Array.isArray(l.safe))S.safe=l.safe.filter(x=>x&&x.id);}if(l&&Array.isArray(l.history))S.history=l.history.filter(h=>h&&typeof h.t==='string').slice(0,30)}catch(e){}
 // device settings (kept on this device only)
 const PREFS_KEY='safeshelf-prefs';
 const prefs=(()=>{const d={v:2,unsafe:'show',every:5,dedupe:true,lastCheck:0,lastAuto:0};let raw={};try{raw=JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')||{}}catch(e){}let v={...d,...raw};
@@ -407,6 +413,10 @@ function allergenLabel(a){return a.type==='rule'?(RULE_MODES[a.mode]||'Contains'
 const ingAvoid=()=>S.allergens.filter(x=>x.type==='group'||x.type==='term'||x.type==='rule');
 // custom text rules: an ingredient name that contains / begins with / ends with a piece of text
 const RULE_MODES={contains:'Contains',starts:'Begins with',ends:'Ends with'};
+// safe list: products and ingredients she knows are fine; they win over the avoid list
+const safeProduct=x=>x?S.safe.find(a=>a.type==='product'&&sameProduct(a,x)):null;
+const safeOfC=c=>c&&c.kind!=='group'?S.safe.find(a=>a.type==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(a.term))):null;
+function safeIng(it){if(!S.safe.length)return null;const names=[it.name,...(it.parts||[])].filter(Boolean);return S.safe.find(a=>a.type==='term'&&termAlts(a).some(x=>names.includes(norm(x))))}
 function ruleHit(it,a){const t=norm(a.text||'');if(t.length<2)return false;const names=[it.name,...(it.parts||[])].filter(Boolean);
   if(a.mode==='starts')return names.some(n=>n.startsWith(t));if(a.mode==='ends')return names.some(n=>n.endsWith(t));return it.full.includes(t)||names.some(n=>n.includes(t))}
 const sameProduct=(a,p)=>!!((a.code&&(p.ean===a.code||p.code===a.code))||(a.name&&norm(a.name)===norm(p.name||'')&&norm(a.brand||'')===norm(p.brand||'')));
@@ -414,7 +424,7 @@ const avoidedBrand=b=>b?S.allergens.find(a=>a.type==='brand'&&norm(a.brand)===no
 const avoidedProduct=x=>S.allergens.find(a=>a.type==='product'&&sameProduct(a,x));
 const avoidedBy=p=>p?(avoidedProduct(p)||avoidedBrand(p.brand)):null;
 function matchItem(it){
-  let maybe=null;
+  if(safeIng(it))return null;let maybe=null;
   for(const a of S.allergens){
     if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
       if((g.hit.some(h=>it.full.includes(h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e)))return{level:'hit',label:g.label};
@@ -423,7 +433,9 @@ function matchItem(it){
     else if(a.type==='rule'){if(ruleHit(it,a))return{level:'hit',label:allergenLabel(a)}}}
   return maybe}
 
-function analyze(p){const a=analyzeIng(p);const av=avoidedBy(p);if(!av)return a;
+function analyze(p){const a=analyzeIng(p);const sp=safeProduct(p);
+  if(sp)return{...a,status:'ok',tag:'On your safe list',head:'You marked this as safe',why:['This product is on your safe list, so it always counts as fine for you.',...(a.status==='bad'||a.status==='check'?['Without that, it would say: '+a.head+'.']:[])],short:'On your safe list',safe:sp};
+  const av=avoidedBy(p);if(!av)return a;
   const b=av.type==='brand';
   return{...a,status:'bad',tag:'On your avoid list',head:b?'You avoid '+av.brand:'You avoid this product',
     why:[b?'Every product from '+av.brand+' is on your avoid list.':'This product is on your avoid list.',...(a.status==='bad'?[a.head+'.']:[])],short:b?av.brand+' is on your avoid list':'On your avoid list',avoided:av}}
@@ -503,6 +515,7 @@ function renderSide(){
    ${nav('dash','grid','Dashboard',nb+na||null,nb?'r':na?'a':'',ui.view==='dash')}
    ${nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid')}
    ${sec('w','Watchlist',nav('f:all','list','All products',cnt('all'),'',isF('all'))+(()=>{const no=cnt('ok');return nav('f:ok','check','Looks fine',no,no?'g':'',isF('ok'),'st st-ok'+(no?' on':''))+nav('f:attn','alert','Needs a look',na,na?'a':'',isF('attn'),'st st-chk'+(na?' on':''))+nav('f:bad','x','Not safe',nb,nb?'r':'',isF('bad'),'st st-bad'+(nb?' on':''))})())}
+   ${nav('safe','check','Safe list',S.safe.length||null,'',ui.view==='safe')}
    ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('settings','gear','Settings',null,'',ui.view==='settings')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
    ${sec('r','Recent',recent.map(({p})=>{const a=A.find(r=>r.p===p).a;return`<button class="nav" data-act="sel:${esc(p.id)}" ${ui.view==='product'&&S.sel===p.id?'aria-current="true"':''}><i class="rdot s-${a.status}"></i><span>${esc(p.name)}</span></button>`}).join(''))}
    <div class="foot"><i></i><span id="sync">${esc(syncText)}</span></div>`}
@@ -652,6 +665,13 @@ function renderDetail(){
     <div class="row" style="margin:0"><button class="btn" type="submit">Add to watchlist</button><button class="btn quiet" type="button" data-act="home">Cancel</button></div></form>`;setupForm();return}
   if(ui.view==='dash'){el.innerHTML=dashHTML();wireImgs(el);return}
   if(ui.view==='settings'){el.innerHTML=settingsHTML();return}
+  if(ui.view==='safe'){const f=ui.sfilt||'all',list=S.safe.filter(x=>f==='all'||(f==='product'?x.type==='product':x.type==='term'));
+    const nP=S.safe.filter(x=>x.type==='product').length,nI=S.safe.length-nP;
+    el.innerHTML=`<h2>Your safe list</h2>
+    <p style="margin:6px 0 14px;max-width:62ch">Products and ingredients you know are fine for you. Safe ingredients are never flagged, even when a group on your avoid list would catch them, and safe products always count as fine.</p>
+    <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, search for it in the bar at the top and tap <b>Add to safe list</b>, or tap the ✓ next to an ingredient on a product page.</span><button class="btn" data-act="search">Search to add</button></div>
+    <h3>On your list${S.safe.length?' ('+S.safe.length+')':''}</h3>${S.safe.length?`<div class="chipf" role="group" aria-label="Kind of entry" style="margin:0 0 12px">${[['all','All',S.safe.length],['product','Products',nP],['term','Ingredients',nI]].map(([k,l,n])=>n||k==='all'?`<button type="button" data-act="sf:${k}" aria-pressed="${f===k}">${l}<b>${n}</b></button>`:'').join('')}</div>`:''}
+    <div class="alist">${S.safe.length?(list.length?'':'<p class="note" style="margin:0">Nothing of this kind on your list.</p>')+list.map(x=>`<div class="arow safe${ui.justSafe===x.id?' new':''}"><div><b>${ic('check')}${esc(allergenLabel(x))}</b><small>${esc(x.type==='product'?(x.brand?x.brand+' · ':'')+'Product · always counts as fine':'Ingredient · never flagged'+(termAlts(x).length>1?' (also as '+termAlts(x).slice(1,5).join(', ')+')':''))}</small></div><button class="btn quiet" data-act="rmsafe:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></div>`).join(''):'<p class="note" style="margin:0">Nothing on your safe list yet.</p>'}</div>`;return}
   if(ui.view==='avoid'){el.innerHTML=`<h2>Your avoid list</h2>
     <p style="margin:6px 0 14px;max-width:62ch">Everything you react to or want to stay away from. Every product on your watchlist, and everything you look up, is checked against this list.</p>
     <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, search for it in the bar at the top and tap <b>Add to avoid list</b>. That works for ingredients, but also for whole brands and single products.</span><button class="btn" data-act="search">Search to add</button></div>
@@ -678,8 +698,8 @@ function renderDetail(){
       <details class="otext"><summary>Original text</summary><p>${esc(s.raw)}</p></details></div><div class="sact">${/^https:\/\//.test(s.url||'')?`<a href="${esc(s.url)}" target="_blank" rel="noopener">Open page</a>`:''}<button class="btn quiet" data-act="rms:${esc(s.id)}">Remove</button></div></div>`}).join('');
     mx=`<details class="card ingx" data-open="ing:${esc(p.id)}" ${ui.open['ing:'+p.id]?'open':''}><summary class="xsum"><span><b>Ingredients</b> <span class="xmeta">${order.length} ingredient${order.length===1?'':'s'}${nHit?` · <span class="r">${nHit} on your list</span>`:''}${nMay?` · <span class="a">${nMay} possibly related</span>`:''} · ${a.src.length} source${a.src.length===1?'':'s'}</span></span></summary>
       <div class="scroll" style="margin-top:10px"><table class="mx"><thead><tr><th>Ingredient</th>${a.src.map(s=>`<th><span>${esc(KIND[s.kind]||'Source')}</span>${esc(s.where||'')}<i>${esc(fmtD(s.date))}</i>${s.best?'<em>main source</em>':''}</th>`).join('')}</tr></thead><tbody>${
-      rowsData.map(({n,lv,diff})=>`<tr class="${lv} ${diff?'diff':''}"><td>${esc(cap(n))}${(()=>{for(const s of a.src){const it=s.items.find(i=>i.name===n);if(it)return avoidBtn(it)}return''})()}</td>${a.src.map(s=>{if(!s.set.has(n))return'<td aria-label="not listed">–</td>';const m=s.hits.get(n);return`<td class="${m?(m.level==='hit'?'h':'m'):'g'}" aria-label="listed">●</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
-      <p class="note">Green: fine · amber: possibly related · red: on your avoid list · – not listed in that source · shaded rows: the sources disagree · + / − adds or removes an ingredient from your avoid list</p>
+      rowsData.map(({n,lv,diff})=>`<tr class="${lv} ${diff?'diff':''}"><td>${(()=>{for(const s of a.src){const it=s.items.find(i=>i.name===n);if(it)return avoidBtn(it)+safeBtn(it)}return''})()}${esc(cap(n))}</td>${a.src.map(s=>{if(!s.set.has(n))return'<td aria-label="not listed">–</td>';const m=s.hits.get(n);return`<td class="${m?(m.level==='hit'?'h':'m'):'g'}" aria-label="listed">●</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="note">Green: fine · amber: possibly related · red: on your avoid list · – not listed in that source · shaded rows: the sources disagree · + adds an ingredient to your avoid list, ✓ marks it as safe for you (green ✓: on your safe list)</p>
       <h4 class="xh">Where these come from</h4><div class="srcl">${srcRows}</div></details>`}
   const opts=Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${d.kind===k?'selected':''}>${v}</option>`).join('');
   if(p.quick){const hasRes=p.sources.length>0;
@@ -725,11 +745,11 @@ function render(){if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.no
 let syncText='Saved on this device.';
 const sync=t=>{syncText=t;const e=$('#sync');if(e)e.textContent=t};
 const dirty=new Set();let flushing=false;
-function touch(...keys){try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products,history:S.history}))}catch(e){}
+function touch(...keys){try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe}))}catch(e){}
   if(!col)return;keys.forEach(k=>dirty.add(k));flush()}
 async function flush(){if(flushing)return;flushing=true;let fails=0;
   while(dirty.size&&col){const k=dirty.values().next().value;dirty.delete(k);
-    try{if(k==='settings')await col.doc('settings').set({allergens:S.allergens,history:S.history});
+    try{if(k==='settings')await col.doc('settings').set({allergens:S.allergens,history:S.history,safe:S.safe});
       else{const p=S.products.find(x=>x.id===k);if(p)await col.doc('p-'+k).set({p:JSON.parse(JSON.stringify(p))});else await col.doc('p-'+k).delete()}
       sync('Saved to your Claude account.')}
     catch(e){if(e&&e.code==='invalid_argument'){col=null;sync('Saved on this device only: this link is view-only for you.')}
@@ -950,7 +970,7 @@ function combo(input,cfg){
   let items=[],i=-1;
   const close=()=>{ul.hidden=true;input.setAttribute('aria-expanded','false')};
   const draw=()=>{items=cfg.items(norm(input.value)).slice(0,cfg.max||8);i=-1;
-    const hd=cfg.head&&cfg.head();ul.innerHTML=(hd?`<span class="hd">${esc(hd)}</span>`:'')+items.map((x,j)=>x.header?`<li class="hdr" role="presentation">${esc(x.label)}</li>`:`<li role="option" id="${ul.id}${j}" data-j="${j}" aria-selected="false"${x.cls?` class="${x.cls}"`:''}><b>${esc(x.label)}</b><small>${esc(x.desc||'')}</small>${x.tag?`<em>${esc(x.tag)}</em>`:''}${x.btns&&x.btns.length?`<span class="sbtns">${x.btns.map(b=>`<button type="button" class="sbtn ${b.cls||''}${b.text?' txt':''}" data-b="${esc(b.act)}" title="${esc(b.title)}" aria-label="${esc(b.title)}">${ic(b.icon)}${b.text?`<span>${esc(b.text)}</span>`:''}</button>`).join('')}</span>`:''}</li>`).join('');
+    const hd=cfg.head&&cfg.head();ul.innerHTML=(hd?`<span class="hd">${esc(hd)}</span>`:'')+items.map((x,j)=>x.header?`<li class="hdr" role="presentation">${esc(x.label)}</li>`:`<li role="option" id="${ul.id}${j}" data-j="${j}" aria-selected="false"${x.cls||x.safe?` class="${(x.cls||'')+(x.safe?' safe':'')}"`:''}><b>${x.safe?`<span class="safeck" title="On your safe list">${ic('check')}</span>`:''}${esc(x.label)}</b><small>${esc(x.desc||'')}</small>${x.tag?`<em>${esc(x.tag)}</em>`:''}${x.btns&&x.btns.length?`<span class="sbtns">${x.btns.map(b=>`<button type="button" class="sbtn ${b.cls||''}${b.text?' txt':''}" data-b="${esc(b.act)}" title="${esc(b.title)}" aria-label="${esc(b.title)}">${ic(b.icon)}${b.text?`<span>${esc(b.text)}</span>`:''}</button>`).join('')}</span>`:''}</li>`).join('');
     ul.hidden=!items.length;input.setAttribute('aria-expanded',String(!ul.hidden))};
   const mark=()=>ul.querySelectorAll('li').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.j===i)));
   const choose=j=>{const x=items[j];if(!x||x.header)return;close();cfg.pick(x)};
@@ -974,12 +994,14 @@ function addFromData(x){if(onList(x))return onList(x);
 function addByName(name,brand){const np={id:uid(),name,brand:brand||'',ean:'',cat:typeOf({name,brand}),sources:[],added:new Date().toISOString()};S.products.push(np);touch(np.id);return np}
 function removeProduct(p){const i=S.products.indexOf(p);if(i<0)return;S.products.splice(i,1);touch(p.id);if(S.sel===p.id)S.sel=null;render();
   toast('Removed “'+p.name+'” from your watchlist',()=>{S.products.splice(Math.min(i,S.products.length),0,p);touch(p.id);render()})}
-function avoidEntryFor(it){let maybe=null;for(const a of S.allergens){if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
+function avoidEntryFor(it){if(safeIng(it))return null;let maybe=null;for(const a of S.allergens){if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
     if((g.hit.some(h=>it.full.includes(h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e)))return a;if(!maybe&&g.maybe.some(m=>it.full.includes(m)))maybe=a}
   else if(a.type==='term'&&termAlts(a).some(x=>altHit(it,x)))return a;else if(a.type==='rule'&&ruleHit(it,a))return a}return maybe}
+function safeBtn(it){const e=safeIng(it);return e?`<button type="button" class="ibtn sfon" data-act="rmsafe:${esc(e.id)}" title="${esc(allergenLabel(e))} is on your safe list: tap to remove" aria-label="Remove ${esc(allergenLabel(e))} from your safe list">${ic('check')}</button>`
+  :`<button type="button" class="ibtn sfoff" data-act="sfaddi:${esc(it.name)}" title="Mark ${esc(it.name)} as safe for you" aria-label="Mark ${esc(it.name)} as safe for you">${ic('check')}</button>`}
 function avoidBtn(it){const e=avoidEntryFor(it);return e?`<button type="button" class="ibtn del" data-act="avrm:${esc(e.id)}" title="Remove ${esc(allergenLabel(e))} from your avoid list" aria-label="Remove ${esc(allergenLabel(e))} from your avoid list">${ic('minus')}</button>`
   :`<button type="button" class="ibtn add" data-act="avadd:${esc(it.name)}" title="Add ${esc(it.name)} to your avoid list" aria-label="Add ${esc(it.name)} to your avoid list">${ic('plus')}</button>`}
-function ingList(raw){const items=parseList(raw);return`<ul class="ilist">${items.map(it=>{const m=matchItem(it);return`<li class="${m?(m.level==='hit'?'hr':'mr'):'okr'}"><span>${esc(cap(it.name))}</span>${avoidBtn(it)}</li>`}).join('')}</ul>`}
+function ingList(raw){const items=parseList(raw);return`<ul class="ilist">${items.map(it=>{const m=matchItem(it);return`<li class="${m?(m.level==='hit'?'hr':'mr'):'okr'}">${avoidBtn(it)}${safeBtn(it)}<span>${esc(cap(it.name))}</span></li>`}).join('')}</ul>`}
 function clearDraft(){ui.alts=null;ui.msg='';ui.draft={kind:'retailer',where:'',date:today(),url:'',raw:''}}
 function toDetail(){if(innerWidth<=1100)$('#detail').scrollIntoView({behavior:'smooth'})}
 function ratingDetails(a){if(!a||!a.src||!a.src.length||!S.allergens.length)return'';
@@ -1095,6 +1117,18 @@ async function okToAvoidBrand(b){const ps=S.products.filter(p=>norm(p.brand||'')
   const r=await choose(one?'“'+ps[0].name+'” from '+b+' is on your watchlist':'You have '+ps.length+' products from '+b+' on your watchlist',(one?'It':'They')+' would be marked Not safe once you avoid '+b+'. What do you want to do?',
     [{id:'move',label:'Avoid '+b+' and remove '+(one?'it':'them')+' from my watchlist'},{id:'keep',label:'Keep '+(one?'it':'them')+', don\'t avoid '+b}]);
   if(r!=='move')return false;ps.forEach(p=>{const i=S.products.indexOf(p);if(i>=0)S.products.splice(i,1);touch(p.id);if(S.sel===p.id)S.sel=null});return true}
+function pushSafe(e,label,stay){S.safe.push(e);touch('settings');if(!stay){ui.view='safe';ui.justSafe=e.id;setTimeout(()=>{if(ui.justSafe===e.id){ui.justSafe=null;if(ui.view==='safe')renderDetail()}},4000)}render();if(!stay)toDetail();
+  toast(label+' added to your safe list',()=>{S.safe=S.safe.filter(x=>x!==e);touch('settings');render()})}
+function pullSafe(e){if(!e)return;const i=S.safe.indexOf(e);S.safe.splice(i,1);touch('settings');render();
+  toast(allergenLabel(e)+' removed from your safe list',()=>{S.safe.splice(Math.min(i,S.safe.length),0,e);touch('settings');render()})}
+function dropSafe(e){const i=S.safe.indexOf(e);if(i>=0)S.safe.splice(i,1);touch('settings')}
+async function addSafeIng(c,stay){if(safeOfC(c))return;const av=avoidOf(c);
+  if(av){const r=await choose('“'+c.label+'” is on your avoid list','You\'re marking it as safe. Which list should it be on?',[{id:'move',label:'Move it to my safe list'},{id:'keep',label:'Keep it on my avoid list'}]);if(r!=='move')return render();dropAvoid(av)}
+  pushSafe({id:uid(),type:'term',term:c.term,alts:c.alts||[]},c.label,stay)}
+async function addSafeProd(x,stay){if(safeProduct(x))return;const av=avoidedProduct(x);
+  if(av){const r=await choose('“'+x.name+'” is on your avoid list','You\'re marking it as safe. Which list should it be on?',[{id:'move',label:'Move it to my safe list'},{id:'keep',label:'Keep it on my avoid list'}]);if(r!=='move')return render();dropAvoid(av)}
+  pushSafe({id:uid(),type:'product',name:x.name,brand:x.brand||'',code:x.code||''},x.name,stay)}
+async function okToAvoidSafe(s,label){if(!s)return true;const r=await choose('“'+label+'” is on your safe list','You\'re adding it to your avoid list. Which list should it be on?',[{id:'move',label:'Move it to my avoid list'},{id:'keep',label:'Keep it on my safe list'}]);if(r!=='move')return false;dropSafe(s);return true}
 function pushAvoid(e,label){S.allergens.push(e);ui.justAdded=e.id;setTimeout(()=>{if(ui.justAdded===e.id){ui.justAdded=null;renderAllergens()}},4000);touch('settings');ui.view='avoid';render();toDetail();
   toast(label+' added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==e);touch('settings');render()})}
 function pullAvoid(e){if(!e)return;const i=S.allergens.indexOf(e);S.allergens.splice(i,1);touch('settings');render();
@@ -1102,24 +1136,31 @@ function pullAvoid(e){if(!e)return;const i=S.allergens.indexOf(e);S.allergens.sp
 function prodOf(it){if(it.kind==='mine')return{name:it.p.name,brand:it.p.brand||'',code:it.p.ean||''};if(it.kind==='db')return{name:it.x.db.name,brand:it.x.db.brand||'',code:it.x.db.code||''};return{name:it.label,brand:it.brand||''}}
 async function fullDb(x){if(!x||!x.idx)return x;const list=await cataBrand(x.brand);return(list&&list.find(y=>y.code===x.code))||x}
 function gsBtns(it){
+  const SF=on=>on?{act:'sfdel',icon:'minus',title:'Remove from your safe list',text:'Remove from safe list',cls:'del'}:{act:'sfadd',icon:'check',title:'Mark as safe for you',text:'Add to safe list',cls:'sf'};
+  if(it.kind==='ing'&&it.c&&it.c.kind!=='group'){it.safe=!!safeOfC(it.c)}
+  if(it.kind==='mine'||it.kind==='db'||it.kind==='name'){it.safe=!!safeProduct(prodOf(it))}
   const AV=on=>on?{act:'pavdel',icon:'minus',title:'Remove from your avoid list',text:'Remove from avoid list',cls:'del'}:{act:'pavadd',icon:'ban',title:'Add to your avoid list',text:'Add to avoid list',cls:'avd'};
   const WL=on=>on?{act:'del',icon:'minus',title:'Remove from watchlist',text:'Remove from watchlist',cls:'del'}:{act:'add',icon:'plus',title:'Add to watchlist',text:'Add to watchlist',cls:'add'};
-  if(it.kind==='ing')return[avoidOf(it.c)?{act:'avdel',icon:'minus',title:'Remove from your avoid list',text:'Remove from avoid list',cls:'del'}:{act:'avadd',icon:'ban',title:'Add to your avoid list',text:'Add to avoid list',cls:'avd'}];
+  if(it.kind==='ing'){const av=avoidOf(it.c)?{act:'avdel',icon:'minus',title:'Remove from your avoid list',text:'Remove from avoid list',cls:'del'}:{act:'avadd',icon:'ban',title:'Add to your avoid list',text:'Add to avoid list',cls:'avd'};return it.c.kind==='group'||it.custom?[av]:[av,SF(it.safe)]}
   if(it.kind==='brand'){const on=avoidedBrand(it.b.label);return[on?{act:'bavdel',icon:'minus',title:'Stop avoiding this brand',text:'Remove from avoid list',cls:'del'}:{act:'bavadd',icon:'ban',title:'Avoid every product from this brand',text:'Add to avoid list',cls:'avd'}]}
   const L={act:'look',icon:'search',title:'Look up product info'};
-  if(it.kind==='mine'||it.kind==='db'||it.kind==='name'){const x=prodOf(it);return[L,WL(it.kind==='mine'||!!onList(x)),AV(!!avoidedProduct(x))]}
+  if(it.kind==='mine'||it.kind==='db'||it.kind==='name'){const x=prodOf(it);return[L,WL(it.kind==='mine'||!!onList(x)),AV(!!avoidedProduct(x)),SF(it.safe)]}
   if(it.kind==='ean')return[L];return[]}
 function gsAction(it,act){
   if(act==='forget'){S.history=S.history.filter(h=>norm(h.t)!==norm(it.t));touch('settings');return true}
   if(act==='look'){remember($('#gs').value);$('#gs').value='';gsPick(it,$('#gs'));return false}
   const close=()=>{remember($('#gs').value);const g=$('#gs');g.value='';g.blur()};
   if(it.kind==='ing'){const c=it.c;
-    if(act==='avadd'&&!avoidOf(c)){close();pushAvoid(c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]},c.label);return false}
+    if(act==='sfadd'){close();addSafeIng(c);return false}
+    if(act==='sfdel'){pullSafe(safeOfC(c));return true}
+    if(act==='avadd'&&!avoidOf(c)){close();const sf=safeOfC(c);if(sf){okToAvoidSafe(sf,c.label).then(ok=>ok?pushAvoid(c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]},c.label):render());return false}pushAvoid(c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]},c.label);return false}
     if(act==='avdel'){pullAvoid(avoidOf(c));return true}
     return true}
   if(act==='bavadd'){const b=it.b.label;close();okToAvoidBrand(b).then(ok=>ok?pushAvoid({id:uid(),type:'brand',brand:b},b):render());return false}
   if(act==='bavdel'){pullAvoid(avoidedBrand(it.b.label));return true}
-  if(act==='pavadd'){const x=prodOf(it);close();okToAvoidProduct(x).then(ok=>ok?pushAvoid({id:uid(),type:'product',name:x.name,brand:x.brand,code:x.code||''},x.name):render());return false}
+  if(act==='sfadd'){close();addSafeProd(prodOf(it));return false}
+  if(act==='sfdel'){pullSafe(safeProduct(prodOf(it)));return true}
+  if(act==='pavadd'){const x=prodOf(it);close();okToAvoidSafe(safeProduct(x),x.name).then(ok=>ok?okToAvoidProduct(x):false).then(ok=>ok?pushAvoid({id:uid(),type:'product',name:x.name,brand:x.brand,code:x.code||''},x.name):render());return false}
   if(act==='pavdel'){pullAvoid(avoidedProduct(prodOf(it)));return true}
   if(act==='add'){const x=prodOf(it);close();
     guardWatch(x,async()=>{const db=it.kind==='db'?await fullDb(it.x.db):null;const np=db?addFromData(db):addByName(it.label,it.brand);
@@ -1188,11 +1229,11 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope
   const best=[...ings,...prod].filter(o=>o.kind!=='ean'&&!o.custom&&strength(o)>=2).sort((a,b)=>strength(b)-strength(a)).slice(0,3);
   const looksLikeProduct=!!brandIn(q)||prod.some(o=>strength(o)>=2||o.kind==='db'||o.kind==='name')||brandList().some(b=>norm(b.label).startsWith(q));
   const ingRest=ings.filter(o=>!best.includes(o)&&!(o.custom&&looksLikeProduct));const room=fitRows();prod=prod.filter(o=>!best.includes(o)).slice(0,Math.max(5,room-best.length-(ingRest.length?ingRest.length+1:0)-man.length-2));
-  if(sc==='ing')return ings.length?[{header:true,label:'Ingredients for your avoid list'},...ings]:[];
+  if(sc==='ing')return ings.length?[{header:true,label:'Ingredients'},...ings]:[];
   if(sc==='prod'){const ps=res.filter(o=>o.kind!=='manual'&&o.kind!=='brand').slice(0,Math.max(8,fitRows()-2));return[...(ps.length?[{header:true,label:'Products'},...ps]:[]),...man]}
-  if(best.length)return[{header:true,label:'Best match'},...best,...(prod.length?[{header:true,label:'Products'},...prod]:[]),...(ingRest.length?[{header:true,label:'Ingredients for your avoid list'},...ingRest]:[]),...man];
+  if(best.length)return[{header:true,label:'Best match'},...best,...(prod.length?[{header:true,label:'Products'},...prod]:[]),...(ingRest.length?[{header:true,label:'Ingredients'},...ingRest]:[]),...man];
   if(!ingRest.length)return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),...man];
-  return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),{header:true,label:'Ingredients for your avoid list'},...ings,...man]}
+  return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),{header:true,label:'Ingredients'},...ings,...man]}
 function gsLive(q){clearTimeout(GS.timer);if(q.length<3||/^[\d\s]+$/.test(q)||online===false||GS.live[q])return;
   GS.timer=setTimeout(async()=>{try{const r=await findProducts(q);GS.live[q]=r.slice(0,6);gsCombo&&gsCombo.redraw()}catch(e){}},450)}
 const POPULAR=['zonnebrand','shampoo','douchegel','dagcrème','bodylotion','deodorant','tandpasta','handcrème','conditioner','glutenvrij','pindakaas','havermelk'];
@@ -1369,6 +1410,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(b.tagName==='A')e.preventDefault();const[act,arg]=b.dataset.act.split(/:(.*)/s);const p=cur();
   if(act!=='menu'&&b.closest('#side'))closeMenu();
   const resetDraft=()=>{ui.alts=null;ui.msg='';ui.draft={kind:'retailer',where:'',date:today(),url:'',raw:''}};
+  if(act==='safe'){ui.view='safe';render();toDetail();return}
+  if(act==='sf'){ui.sfilt=arg;renderDetail();return}
+  if(act==='rmsafe'){pullSafe(S.safe.find(x=>x.id===arg));return}
+  if(act==='sfaddi'){addSafeIng({kind:'term',term:cap(arg),label:cap(arg),alts:[]},true);return}
   if(act==='settings'){if(ui.view!=='settings')ui.setFrom=ui.view;ui.view='settings';render();toDetail();return}
   if(act==='setback'){ui.view=ui.setFrom&&ui.setFrom!=='settings'?ui.setFrom:'dash';render();scrollTo({top:0,behavior:'smooth'});return}
   if(act==='unsafe'){prefs.unsafe=arg==='hide'?'hide':'show';savePrefs();flashSaved();return}
@@ -1426,9 +1471,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
       ui.alts=(r&&Array.isArray(r.suggestions)?r.suggestions:[]).slice(0,5).map(x=>({name:String(x.name||''),brand:String(x.brand||''),why:String(x.why||'')})).filter(x=>x.name)})}
   else if(act==='watch'&&ui.alts){const x=ui.alts[+arg];if(!x)return;const np={id:uid(),name:x.name,brand:x.brand,ean:'',cat:p?typeOf(p):'skin',sources:[],added:new Date().toISOString()};
     guardWatch({name:np.name,brand:np.brand},()=>{S.products.push(np);S.sel=np.id;ui.view='product';ui.alts=null;touch(np.id);render()})}
-  else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({allergens:S.allergens,products:S.products,history:S.history}));ui.bkmsg='Copied.'}catch(err){ui.bk=JSON.stringify({allergens:S.allergens,products:S.products,history:S.history});ui.bkmsg='Copy blocked here. The data is in the box below.'}renderDetail()}
+  else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe}));ui.bkmsg='Copied.'}catch(err){ui.bk=JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe});ui.bkmsg='Copy blocked here. The data is in the box below.'}renderDetail()}
   else if(act==='restore'){try{const v=JSON.parse(ui.bk);if(!Array.isArray(v.products)||!Array.isArray(v.allergens))throw 0;
-      const old=S.products.map(x=>x.id);S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);S.sel=null;
+      const old=S.products.map(x=>x.id);S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);if(Array.isArray(v.safe))S.safe=v.safe.filter(a=>a&&a.id);S.sel=null;
       touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Restored.';ui.bk='';render()}catch(err){ui.bkmsg='That doesn\'t look like Safe Shelf data.';renderDetail()}}
 });
 setupGlobal();render();autoRefresh(cur());loadCatalogue();
@@ -1443,9 +1488,9 @@ setupGlobal();render();autoRefresh(cur());loadCatalogue();
     const c=d.collection('data/users/'+id);const snap=await c.get();clearTimeout(timer);col=c;
     if(snap.empty){if(S.products.length){touch('settings',...S.products.map(x=>x.id))}sync('Ready. Changes save to your Claude account.')}
     else{const ps=[];let al=null;
-      snap.docs.forEach(x=>{const v=x.data()||{};if(x.id==='settings'&&Array.isArray(v.allergens)){al=JSON.parse(JSON.stringify(v.allergens));if(Array.isArray(v.history))S.history=JSON.parse(JSON.stringify(v.history)).filter(h=>h&&typeof h.t==='string').slice(0,30)}else if(x.id.startsWith('p-')&&v.p&&v.p.name)ps.push(JSON.parse(JSON.stringify(v.p)))});
+      snap.docs.forEach(x=>{const v=x.data()||{};if(x.id==='settings'&&Array.isArray(v.allergens)){al=JSON.parse(JSON.stringify(v.allergens));if(Array.isArray(v.safe))S.safe=JSON.parse(JSON.stringify(v.safe));if(Array.isArray(v.history))S.history=JSON.parse(JSON.stringify(v.history)).filter(h=>h&&typeof h.t==='string').slice(0,30)}else if(x.id.startsWith('p-')&&v.p&&v.p.name)ps.push(JSON.parse(JSON.stringify(v.p)))});
       if(al)S.allergens=al;S.products=ps.sort((a,b)=>String(a.added||'').localeCompare(String(b.added||'')));
-      try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products,history:S.history}))}catch(e){}
+      try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe}))}catch(e){}
       render();sync('Synced with your Claude account.');autoRefresh(cur())}
   }catch(e){clearTimeout(timer);sync('Saved on this device only.')}
 })();

@@ -66,6 +66,15 @@ Search and flagging use **different code paths**, so a term can easily be findab
       the matching, and the preview on the avoid list page uses the same `ruleHit`.
 - [ ] `analyze()` still marks avoided brands and products Not safe, and alternatives skip them (pass `name`, `brand`, `ean`).
 
+## 4b. Safe list
+
+- [ ] Safe ingredients (`safeIng`) are skipped in **both** `matchItem` and `avoidEntryFor`; they match by name or any
+      of their aliases (exact name, not "contains", so a safe "glycerin" doesn't exempt "ethylhexylglycerin").
+- [ ] Safe products (`safeProduct`) always count as fine in `analyze()`, also over a brand on the avoid list.
+- [ ] Something can't be on both lists: adding to one asks which list to keep (`addSafeIng`, `addSafeProd`, `okToAvoidSafe`).
+- [ ] `S.safe` is saved everywhere the avoid list is: localStorage, Claude account sync (settings doc), backup copy and restore.
+- [ ] Search rows show the ✓ for safe items and offer Add to / Remove from safe list (not for groups or custom text).
+
 ## 5. Adding products
 
 - [ ] Every path that puts a product on the watchlist goes through `guardWatch()` (conflict dialog):
@@ -79,7 +88,7 @@ Search and flagging use **different code paths**, so a term can easily be findab
 
 ## 6. Search results
 
-- [ ] New term types appear under "Ingredients for your avoid list", and show **Remove** when already on her list.
+- [ ] New term types appear under "Ingredients", and show **Remove** when already on her avoid or safe list.
 - [ ] Exact matches still come before typo matches, and typo matches don't drown out real results.
 - [ ] Custom "Avoid “…”" row only shows when nothing real matched.
 - [ ] Every scope in the search dropdown (All, Ingredients, Products, Brands) still shows the right kinds of results;

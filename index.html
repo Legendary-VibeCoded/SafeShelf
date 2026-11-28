@@ -1042,9 +1042,17 @@ const addCard=p=>`<div class="card" style="margin-top:14px"><b>Not in the open d
   <a class="btn ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(addUrl(p))}" target="_blank" rel="noopener">Add it to ${p.cat==='food'?'Open Food Facts':'Open Beauty Facts'}</a></div>`;
 async function lookupEan(ean,cat){
   const hosts=[['https://world.openbeautyfacts.org','cosmetic','Open Beauty Facts'],['https://world.openfoodfacts.org','food','Open Food Facts']].sort((a,b)=>(b[1]===cat)-(a[1]===cat));
-  const res=await Promise.allSettled(hosts.map(([h,c,src])=>offGet(`${h}/api/v2/product/${encodeURIComponent(ean)}.json?fields=${OFF_FIELDS}`,c,src).catch(e=>{if(String(e.message).includes('404'))return[];throw e})));
-  if(res.every(r=>r.status==='rejected')){online=false;throw new Error('unreachable')}
-  online=true;return res.flatMap(r=>r.status==='fulfilled'?r.value:[]).map(x=>({...x,code:x.code||ean}))}
+  /* the same product can be stored as UPC-A (12 digits) or EAN-13 (with a leading 0) */
+  const codes=[ean];if(/^\d{12}$/.test(ean))codes.unshift('0'+ean);else if(/^0\d{12}$/.test(ean))codes.push(ean.slice(1));
+  let failed=0,tried=0;
+  for(const code of codes){
+    const res=await Promise.allSettled(hosts.map(([h,c,src])=>offGet(`${h}/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`,c,src).catch(e=>{if(String(e.message).includes('404'))return[];throw e})));
+    tried+=res.length;failed+=res.filter(r=>r.status==='rejected').length;
+    const found=res.flatMap(r=>r.status==='fulfilled'?r.value:[]).map(x=>({...x,code:x.code||code}));
+    if(found.length){online=true;return found}}
+  if(failed===tried){online=false;throw new Error('unreachable')}
+  online=true;if(failed){const e=new Error('partial');e.partial=true;throw e}
+  return[]}
 async function refresh(p,quiet){
   if(!p||!p.ean||p.quick)return'skip';
   ui.upd[p.id]='busy';if(!quiet)renderDetail();
@@ -1602,7 +1610,7 @@ async function quickLookup(){const L=ui.qlook,ean=(L.ean||'').replace(/\s/g,'');
       if(items.length===1&&items[0].ing){ui.qbusy=false;return runQuick(items[0])}
       ui.qfound=items;ui.qmsg=items.length?'Which one is it?':'No match found. Check the spelling, try the barcode, or add it manually.';if(!items.length)ui.qpaste=true}
     else ui.qmsg='Fill in a brand and product name, or a barcode.'}
-  catch(e){ui.qmsg=online===false?'Can\'t reach the product databases from here.':'The lookup failed. Try again in a moment.';ui.qpaste=true}
+  catch(e){ui.qmsg=online===false?'Can\'t reach the product databases from here.':e&&e.partial?'One of the product databases didn\'t answer, so this barcode couldn\'t be checked fully. Try again in a moment.':'The lookup failed. Try again in a moment.';if(e&&e.partial&&ean)ui.qnf=ean;ui.qpaste=true}
   ui.qbusy=false;renderDetail()}
 function setupQuick(){const qb=$('#qlb'),qn=$('#qln'),qe=$('#qle');if(!qb||qb.dataset.ok)return;qb.dataset.ok='1';
   const sync=()=>{ui.qlook={brand:qb.value,name:qn.value,ean:qe.value}};qe.addEventListener('input',sync);let nc;
@@ -1640,15 +1648,18 @@ async function loadBrand(brand,done){const k=norm(brand);if(dbCache[k]||brandBus
       if(res.every(r=>r.status==='rejected')){online=false;return}online=true;list=res.flatMap(r=>r.status==='fulfilled'?r.value:[]);if(list.length)break}
     if(!list.length){try{list=(await findOnce(brand)).filter(x=>norm(x.brand).includes(k)||norm(x.name).includes(k))}catch(e){}}
     dbCache[k]=photoFirst(dedupe(list));done&&done()}catch(e){}}
+/* product name in any language the databases have; a barcode hit without a name still counts */
+function offName(x,one){const n=String(x.product_name_nl||x.product_name||x.product_name_en||x.product_name_de||x.product_name_fr||x.product_name_es||x.product_name_it||x.generic_name_nl||x.generic_name||'').trim();
+  return n||(one?String(x.brands||'').split(',')[0].trim()||'Product '+String(x.code||''):'')}
 async function offGet(url,cat,src){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),10000);
   try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error('http '+r.status);const j=await r.json();
-    const list=j.product?[j.product]:(Array.isArray(j.products)?j.products:[]);
-    return list.map(x=>({cat,src,code:String(x.code||''),name:String(x.product_name_nl||x.product_name||x.product_name_en||'').trim(),brand:String(x.brands||'').split(',')[0].trim(),qty:String(x.quantity||''),img:safeImg(x.image_front_small_url||x.image_front_url||x.image_small_url||x.image_url),cats:(x.categories_tags||[]).join(' '),tags:compactTags(x),nl:(x.countries_tags||[]).includes('en:netherlands'),
+    const one=!!j.product,list=one?[j.product]:(Array.isArray(j.products)?j.products:[]);
+    return list.map(x=>({cat,src,code:String(x.code||''),name:offName(x,one),brand:String(x.brands||'').split(',')[0].trim(),qty:String(x.quantity||''),img:safeImg(x.image_front_small_url||x.image_front_url||x.image_small_url||x.image_url),cats:(x.categories_tags||[]).join(' '),tags:compactTags(x),nl:(x.countries_tags||[]).includes('en:netherlands'),
       ing:String(x.ingredients_text_nl||x.ingredients_text||x.ingredients_text_en||'').trim(),date:x.last_modified_t?new Date(x.last_modified_t*1000).toISOString().slice(0,10):''})).filter(x=>x.name)}
   finally{clearTimeout(t)}}
 
 /* ---------- product finder (Open Beauty Facts / Open Food Facts) ---------- */
-const OFF_FIELDS='code,product_name,product_name_nl,product_name_en,brands,quantity,ingredients_text,ingredients_text_nl,ingredients_text_en,last_modified_t,countries_tags,image_front_small_url,image_front_url,image_url,image_small_url,categories_tags,labels_tags,allergens_tags,traces_tags,ingredients_analysis_tags';
+const OFF_FIELDS='code,product_name,product_name_nl,product_name_en,product_name_de,product_name_fr,product_name_es,product_name_it,generic_name,generic_name_nl,brands,quantity,ingredients_text,ingredients_text_nl,ingredients_text_en,last_modified_t,countries_tags,image_front_small_url,image_front_url,image_url,image_small_url,categories_tags,labels_tags,allergens_tags,traces_tags,ingredients_analysis_tags';
 async function findOnce(q,filt){
   const ean=q.replace(/\s/g,'');const isEan=/^\d{8,14}$/.test(ean);
   const hosts=[['https://world.openbeautyfacts.org','cosmetic','Open Beauty Facts'],['https://world.openfoodfacts.org','food','Open Food Facts']].filter(([,c])=>!filt||filt==='all'||(filt==='food')===(c==='food'));
@@ -1657,7 +1668,7 @@ async function findOnce(q,filt){
     const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),12000);
     try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok&&!(isEan&&r.status===404))throw new Error('http '+r.status);const j=r.ok?await r.json():{};
       const list=isEan?(j.product?[{...j.product,code:j.product.code||ean}]:[]):(Array.isArray(j.products)?j.products:[]);
-      return list.map(x=>({cat,src,code:String(x.code||''),name:String(x.product_name_nl||x.product_name||x.product_name_en||'').trim(),brand:String(x.brands||'').split(',')[0].trim(),qty:String(x.quantity||''),
+      return list.map(x=>({cat,src,code:String(x.code||''),name:offName(x,isEan),brand:String(x.brands||'').split(',')[0].trim(),qty:String(x.quantity||''),
         img:safeImg(x.image_front_small_url||x.image_front_url||x.image_small_url||x.image_url),cats:(x.categories_tags||[]).join(' '),tags:compactTags(x),nl:(x.countries_tags||[]).includes('en:netherlands'),ing:String(x.ingredients_text_nl||x.ingredients_text||x.ingredients_text_en||'').trim(),date:x.last_modified_t?new Date(x.last_modified_t*1000).toISOString().slice(0,10):''})).filter(x=>x.name)}
     finally{clearTimeout(t)}}));
   if(res.every(r=>r.status==='rejected'))throw new Error('unreachable');
@@ -1816,10 +1827,16 @@ function tourView(v){if(v==='watch'){ui.filter='all';if(ui.view!=='product')ui.v
 /* ---------- quick check: scan a barcode with the phone camera ---------- */
 const SCAN={stream:null,timer:null,det:null};
 const canScan=()=>'BarcodeDetector' in window&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+function qnfHelp(code){const e=encodeURIComponent(code),a=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`;
+  return`<div class="card qnf"><p style="margin:0 0 6px"><b>Find the ingredient list</b></p><ul style="margin:0;padding-left:20px;line-height:1.7">
+   <li>${a('https://www.google.com/search?q='+e,'Search the web for this barcode')}: shops often show the ingredients</li>
+   <li>Cosmetics: ${inciLink({ean:code,cat:'skin'},'INCI Beauty')}</li>
+   <li>Help others: add it to ${a('https://world.openfoodfacts.org/cgi/product.pl?type=search_or_add&action=process&code='+e,'Open Food Facts')} (food and drink) or ${a('https://world.openbeautyfacts.org/cgi/product.pl?type=search_or_add&action=process&code='+e,'Open Beauty Facts')} (cosmetics)</li></ul>
+   <p class="note" style="margin:8px 0 0">Found the list? Choose <b>Paste a list</b> in the search bar to check it straight away.</p></div>`}
 function quickLanding(){const sc=ui.scanning;
   return`<h2>Quick check</h2><p class="lead">Scan a product's barcode in the shop to see straight away whether it fits your avoid list and broad filter. Nothing is added to your lists unless you choose to.</p>
    <div class="scanbox${sc?' on':''}" ${sc?'':'hidden'}><video id="scanv" playsinline muted autoplay></video><div class="scanframe"><i></i></div><button class="btn quiet scanstop" data-act="scanstop">Stop</button></div>
-   ${ui.qbusy?'<p class="note"><b>Looking it up…</b></p>':''}${ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:''}${ui.qnf?srcCard(ui.qnf):''}${ui.qnf&&!(SRCS&&SRCS.get(ui.qnf))?`<p class="note">${inciLink({ean:ui.qnf,cat:'skin'},'Look this barcode up on INCI Beauty')} for the ingredient list. You can paste it into a product on your watchlist to check it.</p>`:''}
+   ${ui.qbusy?'<p class="note"><b>Looking it up…</b></p>':''}${ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:''}${ui.qnf?srcCard(ui.qnf):''}${ui.qnf&&!(SRCS&&SRCS.get(ui.qnf))?qnfHelp(ui.qnf):''}
    ${sc?'<p class="note">Hold the barcode inside the frame. It scans by itself.</p>':`<div class="row" style="margin:14px 0 6px">${canScan()?`<button class="btn big" data-act="scan">${ic('scan')} Scan a barcode</button>`:''}
      ${'BarcodeDetector' in window?`<label class="btn quiet">${ic('scan')} Photo of a barcode<input type="file" id="scanph" accept="image/*" capture="environment" hidden></label>`:''}</div>
      ${canScan()?'':`<p class="note">${'BarcodeDetector' in window?'This page can\'t use the camera directly here. Take a photo of the barcode instead, or type the number.':'This browser can\'t read barcodes with the camera (iPhones can\'t yet). Type the number under the barcode instead.'}</p>`}`}

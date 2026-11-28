@@ -16,7 +16,7 @@
 --bg:light-dark(#ffffff,#141113);--ink:light-dark(#22181c,#f3ecee);--mut:light-dark(#6b5d62,#b8a9ae);
 --line:light-dark(#eadfe2,#3a2e33);--band:light-dark(#f6ddd5,#33201f);--card:light-dark(#fbf7f8,#1d181a);
 --brand:light-dark(#8c1d40,#f19ab6);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde8e6,#3d1715);
---side:light-dark(#f8f6f4,#1a1517);--hov:light-dark(#efebe8,#2a2326);--chk:light-dark(#8a5300,#ffc163);--chkbg:light-dark(#fff1d6,#3a2a0e);--ok:light-dark(#22663f,#7fd6a0);--okbg:light-dark(#e3f4e9,#12301f)}
+--side:light-dark(#f8f6f4,#1a1517);--hov:light-dark(#efebe8,#2a2326);--chk:light-dark(#8c6a00,#ffd54f);--chkbg:light-dark(#fff6d2,#373010);--ok:light-dark(#22663f,#7fd6a0);--okbg:light-dark(#e3f4e9,#12301f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -110,7 +110,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 #ask{border:1px solid var(--line);border-radius:16px;padding:22px 24px;width:min(440px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 50px rgba(0,0,0,.25)}
 #ask::backdrop{background:rgba(20,12,15,.55)}#ask h3{margin:0 0 6px;font-size:18px;line-height:1.3}#ask p{margin:0 0 18px;color:var(--mut);line-height:1.45}
 .askb{display:flex;flex-direction:column;gap:8px}.askb .btn{width:100%;justify-content:center}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100vw - 32px);font-size:15px}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100vw - 32px);font-size:15px}
 .toast button{font:inherit;font-weight:700;background:none;border:0;color:var(--bg);text-decoration:underline;cursor:pointer;min-height:36px}
 .ibtn{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--bg);display:inline-grid;place-items:center;cursor:pointer;padding:0;vertical-align:middle;margin-left:6px}
 .ibtn svg{width:14px;height:14px}.ibtn.add{color:var(--ok)}.ibtn.del{color:var(--bad);border-color:var(--bad)}
@@ -195,7 +195,19 @@ table.mx{border-collapse:collapse;font-size:14px;width:100%}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .alts{display:grid;gap:8px;margin-top:10px}
 .empty{padding:40px 0;color:var(--mut)}
-footer{padding:20px max(4vw,16px) 40px;max-width:1240px;margin:0 auto;color:var(--mut);font-size:14px}
+footer{padding:0 max(4vw,16px) 56px;max-width:1240px;margin:0 auto;color:var(--mut);font-size:14px;text-align:center}footer p{margin:0 auto;max-width:80ch}
+.credit{position:fixed;left:260px;right:0;bottom:0;z-index:5;text-align:center;font-size:12px;color:var(--mut);padding:5px 12px 6px;background:linear-gradient(transparent,var(--bg) 45%);pointer-events:none;letter-spacing:.01em}.credit span{font-size:14px;display:inline-block;margin-left:3px}
+@media(max-width:900px){.credit{left:0}}
+.tblock{position:fixed;inset:0;z-index:59;background:transparent}
+.thole{position:fixed;z-index:60;border-radius:14px;pointer-events:none;box-shadow:0 0 0 3px var(--brand),0 0 0 6px color-mix(in srgb,var(--brand) 25%,transparent),0 0 0 200vmax rgba(20,12,15,.55);transition:top .35s ease,left .35s ease,width .35s ease,height .35s ease}
+.thole.none{width:0!important;height:0!important;box-shadow:0 0 0 200vmax rgba(20,12,15,.55)}
+.tcard{position:fixed;z-index:61;width:min(380px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px 18px 14px;box-shadow:0 16px 48px rgba(0,0,0,.28);transition:top .35s ease,left .35s ease}
+.tcard .tstep{font-size:12px;font-weight:700;color:var(--brand);letter-spacing:.04em;text-transform:uppercase}
+.tcard h3{margin:4px 0 6px;font-size:19px}.tcard p{margin:0 0 6px;color:var(--mut);font-size:15px}
+.tcard .tdots{display:flex;gap:5px;margin:10px 0 12px}.tcard .tdots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.tcard .tdots i.on{background:var(--brand);width:16px;border-radius:3px}
+.tcard .trow{display:flex;gap:8px;align-items:center}.tcard .trow .sp{flex:1}.tcard .btn{min-height:40px;padding:8px 14px}.tcard .tskip{border:1px solid var(--line);border-radius:10px;background:none;color:var(--mut);font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:8px 14px;min-height:40px}.tcard .tskip:hover{color:var(--ink)}
+.tmark{position:relative;z-index:61!important;box-shadow:0 0 0 2px var(--brand)!important;background:var(--bg)!important;border-radius:9px}
+@media (prefers-reduced-motion:reduce){.thole,.tcard{transition:none}}
 footer textarea{min-height:70px;font-size:14px}
 @media(max-width:600px){.vd{padding:18px}}
 @media(prefers-reduced-motion:no-preference){.vd.anim{animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
@@ -222,11 +234,20 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .allgood{display:flex;gap:10px;align-items:center;color:var(--ok);font-weight:600;margin-top:10px}.allgood svg{width:22px;height:22px}
 .dstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dstat button{min-width:0;font-size:12px;line-height:1.25;padding:8px}
 .dstat button{flex:1 1 92px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);text-align:left;cursor:pointer;font:inherit;color:var(--mut);font-size:13px}
-.dstat button:hover{background:var(--hov)}.dstat b{display:block;font-size:22px;color:var(--ink)}.dstat .g b{color:var(--ok)}.dstat .a b{color:var(--chk)}.dstat .r b{color:var(--bad)}
+.dstat button:hover{background:var(--hov)}.dstat .g{--bc:var(--ok)}.dstat .a{--bc:var(--chk)}.dstat .r{--bc:var(--bad)}
+.dstat button.blink{animation:cblink .8s step-end infinite;animation-delay:var(--ph,0ms)}@keyframes cblink{0%{border-color:var(--bc);box-shadow:0 0 0 1px var(--bc)}50%{border-color:var(--line);box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.dstat button.blink{animation:none;border-color:var(--bc)}}
+.dstat b{display:block;font-size:22px;color:var(--ink)}.dstat .g b{color:var(--ok)}.dstat .a b{color:var(--chk)}.dstat .r b{color:var(--bad)}
 .dchips{display:flex;flex-wrap:wrap;gap:6px}.dchips span{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;background:var(--bg)}
 .dchips span b{color:var(--mut);font-weight:600;margin-left:4px}
 .dempty{color:var(--mut);margin:0}
-.setsec>*:not(.dhead){max-width:760px}.setsec h3{margin:26px 0 4px}
+.setsec h3{margin:4px 0 4px}
+.setgrid{display:grid;grid-template-columns:240px minmax(0,760px);gap:32px;margin-top:22px;align-items:start}
+.setnav{display:flex;flex-direction:column;gap:4px;position:sticky;top:96px}
+.setnav button{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid transparent;background:none;border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--ink)}
+.setnav button:hover{background:var(--hov)}.setnav button[aria-current=true]{background:var(--card);border-color:var(--line)}.setnav button[aria-current=true] svg{color:var(--brand)}
+.setnav svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--mut)}.setnav b{display:block;font-size:15px}.setnav small{display:block;font-size:12.5px;color:var(--mut);line-height:1.35}
+@media(max-width:800px){.setgrid{grid-template-columns:minmax(0,1fr);gap:14px}.setnav{flex-direction:row;overflow-x:auto;position:static;gap:6px;padding-bottom:2px}.setnav button{flex:none;padding:8px 12px;border-color:var(--line);border-radius:999px;align-items:center}.setnav small{display:none}.setnav svg{margin-top:0}}
 .setrow{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)}
 .setrow>div{flex:1 1 300px}.setrow b{display:block}.setrow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
 .radios{display:grid;gap:8px;margin-top:8px}.radios label{font-weight:400;display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--card)}
@@ -291,6 +312,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 </footer>
 </div>
 </div>
+<div class="credit">Created by Legendary out of love! <span aria-hidden="true">🐵</span></div>
 
 <script>
 {
@@ -586,7 +608,7 @@ function dashHTML(){
   const ok=A.filter(r=>r.a.status==='ok').length;const tc=t=>S.products.filter(p=>typeOf(p)===t).length;
   const watchTile=noWatch?`<div class="dsec"><p class="dtitle">${ic('list')}Watchlist</p><p class="dempty">Your watchlist is empty. Search for the products you use and add them, so Safe Shelf can keep an eye on them.</p><div class="row"><button class="btn" data-act="wlstart">Add your first product</button></div></div>`
     :`<div class="dsec"><p class="dtitle">${ic('list')}Watchlist<span class="n">${S.products.length} product${S.products.length>1?'s':''}</span></p>
-      <div class="dstat"><button class="g" data-act="f:ok"><b>${ok}</b>Looks fine</button><button class="a" data-act="f:attn"><b>${chk.length+emp.length}</b>Needs a look</button><button class="r" data-act="f:bad"><b>${bad.length}</b>Not safe</button></div>
+      <div class="dstat" style="--ph:-${Date.now()%800}ms"><button class="g${ok?' blink':''}" data-act="f:ok"><b>${ok}</b>Looks fine</button><button class="a${chk.length+emp.length?' blink':''}" data-act="f:attn"><b>${chk.length+emp.length}</b>Needs a look</button><button class="r${bad.length?' blink':''}" data-act="f:bad"><b>${bad.length}</b>Not safe</button></div>
       <div class="dchips">${[['skin','Skin & body'],['hair','Hair'],['food','Food & drink']].map(([k,l])=>tc(k)?`<span>${l}<b>${tc(k)}</b></span>`:'').join('')}</div>
       <div class="row"><button class="btn quiet" data-act="f:all">Open watchlist</button></div></div>`;
   const dbTile=`<div class="dsec dwide"><p class="dtitle">${ic('refresh')}Database updates</p><p class="dempty">Checks your watchlist products for changed ingredient lists.${CATA&&CATA.updated?`<br><small style="font-size:13px">Product catalogue: ${CATA.count?CATA.count.toLocaleString('en-GB')+' products, ':''}updated ${esc(new Date(CATA.updated).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))}</small>`:''}</p>
@@ -594,18 +616,24 @@ function dashHTML(){
   return`<div class="dash"><div class="dhead"><div><h2>Dashboard</h2><p class="dsub">${autoOn()?'Refreshes by itself while you leave this page open.':'Auto-refresh is off.'}</p></div><button class="dgear" type="button" data-act="settings" aria-label="Settings" title="Settings">${ic('gear')}</button></div>${autoOn()?(()=>{const b=barState();return`<div class="arbar${b.wait?' wait':''}" id="autocd" role="progressbar" aria-label="Time until the next auto-refresh" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${b.pct}" aria-valuetext="${esc(b.text)}" title="${esc(b.text)}"><i style="width:${b.pct}%"></i></div>`})():''}
     <div class="dsec"><p class="dtitle">${ic('alert')}Needs attention${n?`<span class="n">${n}</span>`:''}</p>${attn}</div>
     <div class="dgrid">${avoidTile}${watchTile}${dbTile}</div></div>`}
-function settingsHTML(){
-  return`<div class="setsec"><div class="dhead"><div><h2>Settings</h2><p class="savedind" id="savedind" aria-live="polite">${ic('check')}<span>Changes save automatically · kept on this device</span></p></div><button class="dgear" type="button" data-act="setback" aria-label="Back" title="Back">${ic('back')}</button></div>
-   <h3>Search</h3><div class="setrow" style="border-top:0;padding-top:4px"><div><b>Products that aren't safe for you</b><small>Based on your avoid list. Applies to products in the search bar.</small>
+const SETTABS=[['search','search','Search','What shows up in the search bar'],['dash','grid','Dashboard','Auto-refresh and updates'],['lists','shield','Lists and data','Reset lists, backup'],['help','help','Help','Guided tour and how it works']];
+function settingsHTML(){const tab=SETTABS.some(t=>t[0]===ui.setTab)?ui.setTab:'search';
+  const body={
+   search:`<h3>Search</h3><div class="setrow" style="border-top:0;padding-top:4px"><div><b>Products that aren't safe for you</b><small>Based on your avoid list. Applies to products in the search bar.</small>
      <div class="radios"><label><input type="radio" name="unsafe" data-act="unsafe:show" ${prefs.unsafe!=='hide'?'checked':''}><span><b>Show them, highlighted in light red</b><small>You can still look them up and see why.</small></span></label>
      <label><input type="radio" name="unsafe" data-act="unsafe:hide" ${prefs.unsafe==='hide'?'checked':''}><span><b>Hide them from search</b><small>Products on your own watchlist always stay visible.</small></span></label></div></div></div>
-   <div class="setrow"><div><b>Hide duplicate search results</b><small>Shows the same product only once when it comes in other sizes or packs (for example a bottle and a 4×250 ml multipack). The entry with an ingredient list is kept.</small></div><label class="swrow"><input type="checkbox" id="dedupe" ${prefs.dedupe?'checked':''}> On</label></div>
-   <h3>Auto-refresh</h3><div class="setrow" style="border-top:0"><div><b>Refresh the dashboard by itself</b><small>Checks your products for database updates and refreshes flags and the “Needs attention” list. It only runs while the dashboard is open and you're not using the app: moving the mouse, scrolling or typing pauses the countdown, and it starts again from the beginning once you stop.</small></div>
+   <div class="setrow"><div><b>Hide duplicate search results</b><small>Shows the same product only once when it comes in other sizes or packs (for example a bottle and a 4×250 ml multipack). The entry with an ingredient list is kept.</small></div><label class="swrow"><input type="checkbox" id="dedupe" ${prefs.dedupe?'checked':''}> On</label></div>`,
+   dash:`<h3>Dashboard</h3><div class="setrow" style="border-top:0"><div><b>Refresh the dashboard by itself</b><small>Checks your products for database updates and refreshes flags and the “Needs attention” list. It only runs while the dashboard is open and you're not using the app: moving the mouse, scrolling or typing pauses the countdown, and it starts again from the beginning once you stop.</small></div>
      <div><label class="swrow">Refresh every <input type="number" id="autoevery" min="0" max="1440" step="1" inputmode="numeric" value="${prefs.every}" style="width:5.5em"> minutes</label><small style="display:block;color:var(--mut);font-size:13px;margin-top:4px">0 turns auto-refresh off. Default: 5.</small></div></div>
-   <h3>Reset</h3>
-   <div class="setrow"><div><b>Avoid list</b><small>Removes all ${S.allergens.length} entries. You get 10 seconds to undo.</small></div><button class="btn danger" data-act="reset:avoid" ${S.allergens.length?'':'disabled'}>Reset avoid list</button></div>
-   <div class="setrow"><div><b>Watchlist</b><small>Removes all ${S.products.length} products and their ingredient lists. You get 10 seconds to undo.</small></div><button class="btn danger" data-act="reset:watch" ${S.products.length?'':'disabled'}>Reset watchlist</button></div>
-   <div class="setrow"><div><b>Backup and restore</b><small>Save everything to a file before big changes.</small></div><button class="btn quiet" data-act="backup">Open backup</button></div></div>`}
+   <div class="setrow"><div><b>Check now</b><small>Last checked: ${esc(fmtTime(prefs.lastCheck))}.</small></div><button class="btn quiet" data-act="refreshall" ${ui.allBusy||!S.products.length?'disabled':''}>${ui.allBusy?'Checking…':'Check for database updates'}</button></div>`,
+   lists:`<h3>Lists and data</h3>
+   <div class="setrow" style="border-top:0"><div><b>Backup and restore</b><small>Save everything to a file before big changes.</small></div><button class="btn quiet" data-act="backup">Open backup</button></div>
+   <div class="setrow"><div><b>Reset avoid list</b><small>Removes all ${S.allergens.length} entries. You get 10 seconds to undo.</small></div><button class="btn danger" data-act="reset:avoid" ${S.allergens.length?'':'disabled'}>Reset avoid list</button></div>
+   <div class="setrow"><div><b>Reset watchlist</b><small>Removes all ${S.products.length} products and their ingredient lists. You get 10 seconds to undo.</small></div><button class="btn danger" data-act="reset:watch" ${S.products.length?'':'disabled'}>Reset watchlist</button></div>`,
+   help:`<h3>Help</h3><div class="setrow" style="border-top:0"><div><b>Guided tour</b><small>A one-minute walk through the app: avoid list, watchlist, verdicts and safe list.</small></div><button class="btn" data-act="tour">Restart the tour</button></div>
+   <div class="setrow"><div><b>How it works</b><small>The full explanation, including how ingredient names and groups are matched.</small></div><button class="btn quiet" data-act="help">Open</button></div>`}[tab];
+  return`<div class="setsec"><div class="dhead"><div><h2>Settings</h2><p class="savedind" id="savedind" aria-live="polite">${ic('check')}<span>Changes save automatically · kept on this device</span></p></div><button class="dgear" type="button" data-act="setback" aria-label="Back" title="Back">${ic('back')}</button></div>
+   <div class="setgrid"><nav class="setnav" aria-label="Settings categories">${SETTABS.map(([k,i,l,d])=>`<button type="button" data-act="settab:${k}" ${k===tab?'aria-current="true"':''}>${ic(i)}<span><b>${l}</b><small>${d}</small></span></button>`).join('')}</nav><div class="setbody">${body}</div></div></div>`}
 let savedT=null;
 function flashSaved(){const el=$('#savedind');if(!el)return;el.classList.add('flash');el.querySelector('span').textContent='Saved';clearTimeout(savedT);
   savedT=setTimeout(()=>{el.classList.remove('flash');el.querySelector('span').textContent='Changes save automatically · kept on this device'},1600)}
@@ -646,7 +674,7 @@ setInterval(async()=>{if(!autoOk()||ui.allBusy||userActive()||Date.now()<nextAut
   if(ui.view==='dash')render()},1000);
 function renderDetail(){
   const el=$('#detail');
-  if(ui.view==='help'){el.innerHTML=`<div class="help"><h2>How it works</h2>
+  if(ui.view==='help'){el.innerHTML=`<div class="help"><div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h2>How it works</h2><button class="btn quiet" data-act="tour">Take the guided tour</button></div>
     <ol><li><b>1. Set your avoid list.</b> Type what you react to in the search bar at the top, for example coconut, gluten or E471, and tap Add to avoid list. You can also avoid whole brands or single products. Groups such as Coconut, Dairy or Gluten know the Latin, English and Dutch names (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum and more). Something not in the list can be added as your own ingredient with “Avoid …”. Avoid list in the menu shows everything on your list.</li>
     <li><b>2. Add your products.</b> Search the same bar for products by brand, name or barcode, in Dutch or English. Tap Add to watchlist to put a product on your watchlist, or open it to see its info first.</li>
     <li><b>Watchlist.</b> Add each product you buy regularly.</li>
@@ -811,7 +839,7 @@ function autoRefresh(p){if(p&&!p.ean&&!p.img&&!p.photo){findMatch(p,false);retur
   const age=p.checked?(Date.now()-Date.parse(p.checked))/864e5:999;if(age<7)return;autoTried.add(p.id);refresh(p,true)}
 async function refreshAll(stop){if(ui.allBusy)return;let stopped=false;const list=S.products.filter(p=>p.ean);ui.allBusy=true;let n=0,c=0;
   for(const p of list){if(stop&&stop()){stopped=true;break}n++;ui.allMsg='Checking '+n+' of '+list.length+'…';renderSide();const r=await refresh(p,true);if(r==='changed')c++;if(online===false)break;await new Promise(r=>setTimeout(r,400))}
-  ui.allBusy=false;if(!stopped){prefs.lastCheck=Date.now();savePrefs()}ui.allMsg=stopped?'Paused while you use the app.':online===false?'Can\'t reach the databases from here.':list.length?(c?c+' product'+(c>1?'s':'')+' changed. ':'No changes. ')+'Checked '+n+'.':'Add barcodes to products to check them.';render()}
+  ui.allBusy=false;if(!stopped){prefs.lastCheck=Date.now();savePrefs()}ui.allMsg=stopped?'Paused while you use the app.':online===false?'Can\'t reach the databases from here.':list.length?(c?c+' product'+(c>1?'s':'')+' changed.':'No changes.'):'Add barcodes to products to check them.';render()}
 
 /* ---------- product types: skin & body / hair / food & drink ---------- */
 const TYPES={skin:'Skin & body',hair:'Hair',food:'Food & drink'};
@@ -1410,6 +1438,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(b.tagName==='A')e.preventDefault();const[act,arg]=b.dataset.act.split(/:(.*)/s);const p=cur();
   if(act!=='menu'&&b.closest('#side'))closeMenu();
   const resetDraft=()=>{ui.alts=null;ui.msg='';ui.draft={kind:'retailer',where:'',date:today(),url:'',raw:''}};
+  if(act==='tour'){startTour();return}
+  if(act==='settab'){ui.setTab=arg;renderDetail();return}
   if(act==='safe'){ui.view='safe';render();toDetail();return}
   if(act==='sf'){ui.sfilt=arg;renderDetail();return}
   if(act==='rmsafe'){pullSafe(S.safe.find(x=>x.id===arg));return}
@@ -1476,7 +1506,55 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
       const old=S.products.map(x=>x.id);S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);if(Array.isArray(v.safe))S.safe=v.safe.filter(a=>a&&a.id);S.sel=null;
       touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Restored.';ui.bk='';render()}catch(err){ui.bkmsg='That doesn\'t look like Safe Shelf data.';renderDetail()}}
 });
+
+/* ---------- guided tour ---------- */
+const TOUR_KEY='safeshelf-tour';
+const TOUR=[
+ {view:'dash',title:'Welcome to Safe Shelf',text:['A quick tour of how it works. It takes about a minute.','You can stop at any time and replay it later from Settings.']},
+ {view:'dash',el:'.gwrap',title:'One search bar for everything',text:['Search ingredients, products, brands, barcodes or E-numbers here, in Dutch or English.','The dropdown on the right narrows the search to just ingredients, products or brands. Every result has buttons to add it to your lists.']},
+ {view:'avoid',el:'#detail',mark:'#side [data-act="avoid"]',title:'1. Your avoid list',text:['Start here: add everything you react to. Ingredients, groups like Coconut or Sulfates, E-numbers, whole brands or single products.','You can also make your own rules, like “contains oxynol”.']},
+ {view:'watch',el:'section[aria-label="Watchlist"]',mark:'#side [data-act="f:all"]',title:'2. Your watchlist',text:['Add the products you use. Each one is checked against your avoid list, ingredient by ingredient.']},
+ {view:'dash',el:'.dgrid > .dsec:nth-child(2)',title:'3. One glance verdict',text:['Every product gets a colour: green looks fine, yellow needs a look, red is not safe for you.','Tap a counter to see those products.']},
+ {view:'dash',el:'.dash > .dsec',title:'Needs attention',text:['Anything that needs your attention shows up here first, with the reason.']},
+ {view:'safe',el:'#detail',mark:'#side [data-act="safe"]',title:'Your safe list',text:['Products and ingredients you know are fine for you. They get a checkmark in search and are never flagged.']},
+ {view:'dash',el:'#bell',title:'Notifications',text:['The bell lights up when a product on your watchlist needs a look.']},
+ {view:'dash',el:'.dwide',title:'Ingredient lists change',text:['Brands change their formulas. Safe Shelf checks your products for new ingredient lists, and refreshes the dashboard by itself while it is open.']},
+ {view:'dash',el:'.dgear',title:'Settings',text:['Choose whether unsafe products show up in search, how often to refresh, and replay this tour.','Remember: the packaging in your hand is always the final word.'],last:true}];
+const tour={i:-1,els:null,tick:null};
+function tourView(v){if(v==='watch'){ui.filter='all';if(ui.view!=='product')ui.view='product'}else ui.view=v;render()}
+function startTour(){closeMenu&&closeMenu();if(tour.els)endTour(false);
+  const b=document.createElement('div');b.className='tblock';const h=document.createElement('div');h.className='thole none';const c=document.createElement('div');c.className='tcard';c.setAttribute('role','dialog');c.setAttribute('aria-modal','true');c.setAttribute('aria-labelledby','ttitle');
+  document.body.append(b,h,c);tour.els={b,h,c};
+  c.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;const k=t.dataset.t;if(k==='next')tourGo(tour.i+1);else if(k==='back')tourGo(tour.i-1);else endTour('skip')});
+  addEventListener('keydown',tourKey,true);addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,{passive:true});
+  tour.tick=setInterval(tourPlace,400);tourGo(0)}
+function tourKey(e){if(!tour.els)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();endTour('skip')}else if(e.key==='ArrowRight'){e.preventDefault();tourGo(tour.i+1)}else if(e.key==='ArrowLeft'){e.preventDefault();tourGo(tour.i-1)}}
+function endTour(done){if(!tour.els)return;const{b,h,c}=tour.els;b.remove();h.remove();c.remove();tour.els=null;clearInterval(tour.tick);document.querySelectorAll('.tmark').forEach(x=>x.classList.remove('tmark'));
+  removeEventListener('keydown',tourKey,true);removeEventListener('resize',tourPlace);removeEventListener('scroll',tourPlace);
+  try{localStorage.setItem(TOUR_KEY,'1')}catch(e){}if(done){ui.view='dash';render();scrollTo({top:0,behavior:done==='skip'?'instant':'smooth'})}if(done==='skip')toast('You can restart the tour any time from Settings → Help.',null,5000)}
+function tourGo(i){if(i>=TOUR.length){endTour(true);return}if(i<0)return;tour.i=i;const st=TOUR[i];tourView(st.view);
+  const{c}=tour.els;c.innerHTML=`<div class="tstep">Step ${i+1} of ${TOUR.length}</div><h3 id="ttitle">${esc(st.title)}</h3>${st.text.map(t=>`<p>${esc(t)}</p>`).join('')}<div class="tdots">${TOUR.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
+   <div class="trow">${st.last?'':'<button class="tskip" data-t="skip">Skip</button>'}<span class="sp"></span>${i?'<button class="btn quiet" data-t="back">Back</button>':''}<button class="btn" data-t="next">${st.last?'Done':i?'Next':'Show me'}</button></div>`;
+  const el=tourEl();if(el){const r=el.getBoundingClientRect();const top=(document.querySelector('.gbar')||{offsetHeight:0}).offsetHeight+(innerWidth<=900?60:0);
+    if(st.el==='.gwrap'||st.el==='#bell')scrollTo({top:0,behavior:'instant'});else if(r.top<top+10||r.top>innerHeight*.45)scrollTo({top:Math.max(0,r.top+scrollY-top-24),behavior:'instant'})}else scrollTo({top:0,behavior:'instant'});
+  tourPlace();requestAnimationFrame(tourPlace);const n=c.querySelector('[data-t="next"]');n&&n.focus({preventScroll:true})}
+function tourEl(){const st=TOUR[tour.i];if(!st||!st.el)return null;const el=document.querySelector(st.el);if(!el)return null;const r=el.getBoundingClientRect();return r.width&&r.height?el:null}
+function tourPlace(){if(!tour.els)return;const st=TOUR[tour.i];const{h,c}=tour.els;
+  document.querySelectorAll('.tmark').forEach(x=>{if(!st.mark||!x.matches(st.mark))x.classList.remove('tmark')});
+  if(st.mark&&innerWidth>900){const m=document.querySelector(st.mark);m&&m.classList.add('tmark')}
+  const el=tourEl();const cw=c.offsetWidth,ch=c.offsetHeight,vw=innerWidth,vh=innerHeight,pad=8;
+  if(!el){h.classList.add('none');h.style.cssText=`left:${vw/2}px;top:${vh/2}px`;c.style.left=Math.round((vw-cw)/2)+'px';c.style.top=Math.round(Math.max(12,(vh-ch)/2))+'px';return}
+  h.classList.remove('none');const r=el.getBoundingClientRect();
+  let t=Math.max(r.top-pad,6),b=Math.min(r.bottom+pad,vh-6);const maxH=vh-ch-48;if(b-t>maxH)b=t+Math.max(120,maxH);
+  if(b+14+ch>vh-12&&t-ch-14<12)b=Math.max(t+60,vh-ch-26);
+  const l=Math.max(r.left-pad,6),rr=Math.min(r.right+pad,vw-6);
+  h.style.cssText=`left:${l}px;top:${t}px;width:${rr-l}px;height:${Math.max(0,b-t)}px`;
+  let ct=b+14<=vh-ch-12?b+14:t-ch-14>=12?t-ch-14:vh-ch-12;
+  let cl=Math.min(Math.max(12,(l+rr)/2-cw/2),vw-cw-12);
+  if(rr-l<vw*.5&&b-t>vh*.5){const right=rr+14;if(right+cw<vw-12){cl=right;ct=Math.max(12,Math.min(t,vh-ch-12))}else if(l-cw-14>12){cl=l-cw-14;ct=Math.max(12,Math.min(t,vh-ch-12))}}
+  c.style.left=Math.round(cl)+'px';c.style.top=Math.round(ct)+'px'}
 setupGlobal();render();autoRefresh(cur());loadCatalogue();
+try{if(!localStorage.getItem(TOUR_KEY)&&!S.allergens.length&&!S.products.length&&!S.safe.length)setTimeout(()=>{if(!S.allergens.length&&!S.products.length&&!tour.els)startTour()},700)}catch(e){}
 
 /* ---------- capabilities ---------- */
 (async()=>{if(!window.claude||!window.claude.use){sync('Saved on this device.');return}

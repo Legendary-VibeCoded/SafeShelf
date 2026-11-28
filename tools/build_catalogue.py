@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build Safe Shelf's product catalogue from the Open Beauty Facts / Open Food Facts dumps.
 
-Keeps products sold in the Netherlands (or tagged as sold at Kruidvat, Holland & Barrett
-or Etos) that have a name, a brand and a photo or ingredient list, and writes:
+Keeps every cosmetic product, and food sold in the Netherlands (or tagged as sold at Kruidvat,
+Holland & Barrett or Etos) plus food from Belgium, Germany, Italy and Spain that has an ingredient
+list. Each product needs a name, a brand and a photo or ingredient list. Writes:
 
   <out>/brands.json          {"updated": "...", "count": N, "brands": [[name, slug, count, types], ...]}
   <out>/b/<slug>.json        {"brand": name, "products": [[code, name, type, qty, img, ingredients, tags, date], ...]}
@@ -24,6 +25,10 @@ Usage: build_catalogue.py dumpfile.jsonl.gz:b [dumpfile.jsonl.gz:f ...] outdir
 import collections, datetime, gzip, json, os, re, shutil, sys, unicodedata
 
 STORE_KEYS = (b"kruidvat", b"holland-and-barrett", b"holland-barrett", b"etos")
+# cosmetics: every country (she orders from Italy, Spain, Germany, and Korean brands sell through them)
+# food: the Netherlands, plus nearby countries she buys from, but only products with an ingredient list
+FOOD_EXTRA = ("en:belgium", "en:germany", "en:italy", "en:spain")
+FOOD_EXTRA_KEYS = tuple(c.encode() for c in FOOD_EXTRA)
 STORE_TAGS = ("kruidvat", "holland-and-barrett", "holland-barrett", "etos")
 MAX_PER_BRAND = 4000
 WORD = re.compile(r"[a-z][a-z0-9]{2,}")
@@ -272,7 +277,8 @@ def main(argv):
             for n, line in enumerate(fh):
                 if n and n % 500000 == 0:
                     print(f"  {n:,} lines, {stats['kept']:,} kept", flush=True)
-                if b"en:netherlands" not in line and not any(k in line for k in STORE_KEYS):
+                if kind == "f" and b"en:netherlands" not in line and not any(k in line for k in STORE_KEYS) \
+                        and not (any(k in line for k in FOOD_EXTRA_KEYS) and b'"ingredients_text' in line):
                     continue
                 try:
                     p = json.loads(line)
@@ -280,7 +286,9 @@ def main(argv):
                     continue
                 countries = p.get("countries_tags") or []
                 stores = " ".join(p.get("stores_tags") or []) + " " + str(p.get("stores") or "").lower()
-                if "en:netherlands" not in countries and not any(s in stores for s in STORE_TAGS):
+                dutch = "en:netherlands" in countries or any(s in stores for s in STORE_TAGS)
+                extra = kind == "f" and not dutch and any(c in countries for c in FOOD_EXTRA)
+                if kind == "f" and not dutch and not extra:
                     continue
                 code = str(p.get("code") or p.get("_id") or "").strip()
                 name = first(p.get("product_name_nl"), p.get("product_name"), p.get("product_name_en"))
@@ -296,6 +304,10 @@ def main(argv):
                 if not img and not ing:
                     stats["skip_empty"] += 1
                     continue
+                if extra and not ing:  # foreign food without an ingredient list: no use for checking
+                    stats["skip_empty"] += 1
+                    continue
+                stats["foreign"] += (not dutch)
                 if kind == "f":
                     typ = "f"
                     nn = norm(name)
@@ -350,7 +362,7 @@ def main(argv):
     with open(os.path.join(out, "brands.json"), "w", encoding="utf-8") as fh:
         json.dump({"updated": datetime.date.today().isoformat(), "count": stats["kept"], "brands": index}, fh,
                   ensure_ascii=False, separators=(",", ":"))
-    print(f"Done: {stats['kept']:,} products ({stats['with_image']:,} with photo, {stats['with_ingredients']:,} with ingredients) "
+    print(f"Done: {stats['kept']:,} products ({stats['with_image']:,} with photo, {stats['with_ingredients']:,} with ingredients, {stats['foreign']:,} not tagged as sold in NL) "
           f"in {len(index):,} brands ({stats['merged']:,} duplicates merged, {stats['junk_ingredients']:,} broken ingredient lists dropped, {stats['moved_to_cosmetic']:,} cosmetics moved out of food). Skipped {stats['skip_incomplete']:,} incomplete, {stats['skip_empty']:,} without photo or ingredients.")
     return 0
 

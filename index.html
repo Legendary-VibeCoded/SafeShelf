@@ -903,7 +903,7 @@ function renderDetail(){
     if(!p.matched&&!hasRes&&!ui.qfound.length){el.innerHTML=quickLanding();return}
     el.innerHTML=(p.matched?`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''} · not on your watchlist</p>
         <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
-        ${safeImg(p.page)?`<div class="plinks"><a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a></div>`:''}</div></div>`
+        <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}</div></div></div>`
       :'')
     +(hasRes||p.matched?actionBar(p):'')+`<div class="row" style="margin:10px 0 0"><button class="btn quiet" data-act="scan">${ic('scan')} Scan another product</button><button class="linkbtn" data-act="quick">Type a barcode</button></div>`+altPanel(p)
     +(ui.qmsg?`<p class="note">${esc(ui.qmsg)}</p>`:'')
@@ -914,7 +914,7 @@ function renderDetail(){
     return}
   el.innerHTML=`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''}</p>
     <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
-    <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}
+    <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}
       <label>${p.photo?'Change your photo':'Add your own photo'}<input type="file" id="pphoto" accept="image/*" hidden></label>${p.photo?'<button data-act="rmphoto">Remove your photo</button>':''}
 </div>
     <p class="note" style="margin:4px 0 0">${esc(updLine(p))} ${ui.upd[p.id]==='busy'||(ui.match[p.id]&&ui.match[p.id].busy)?'<span>Checking…</span>':p.ean?'<button class="linkbtn" data-act="info">Check now</button>':'<button class="linkbtn" data-act="info">Find it in the databases</button>'}</p>
@@ -1121,6 +1121,7 @@ function allergenStrip(p,a){const b=badges(p,a);const con=new Map(b.contains.fil
     .concat(EU14.filter(e=>may.includes(e[0])).map(e=>algTile(e,'may'+(S.allergens.some(x=>x.type==='group'&&x.key===e[4])||algVia(e[0]).length?' mine':''),'may contain','Traces listed in the database: may contain '+e[1].toLowerCase())));
   return`<div class="algs" aria-label="Allergens">${tiles.join('')}</div>`}
 const LEAF_T={label:'Vegan: says so on the label',analysis:'Vegan: according to the database\'s ingredient analysis',vegan:'Vegan according to the database'};
+const inciLink=(p,txt)=>{const e=String(p.ean||p.code||'').replace(/\D/g,'');return/^\d{8,14}$/.test(e)&&typeOf(p)!=='food'?`<a class="inci" href="https://incibeauty.com/en/produit/${e}" target="_blank" rel="noopener">${txt||'Look it up on INCI Beauty'}</a>`:''};
 const leaf=st=>st?`<span class="vleaf" title="${esc(LEAF_T[st]||'Vegan')}" aria-label="Vegan">${ic('leaf')}</span>`:'';
 const leafOf=(p,a)=>leaf(veganState(p,a&&a.best?a.best.items:parseList(((p.sources||[])[0]||{}).raw||p.ing||'')));
 function badgeRow(p,a){const b=badges(p,a);if(!b.has)return'';
@@ -1530,7 +1531,7 @@ function runQuick(x){const q=ui.quick;if(!q||!x)return;
 async function quickLookup(){const L=ui.qlook,ean=(L.ean||'').replace(/\s/g,'');ui.qbusy=true;ui.qmsg='';ui.qfound=[];renderDetail();
   try{
     if(/^\d{8,14}$/.test(ean)){const f=await lookupEan(ean,'cosmetic');const x=f.find(y=>y.ing)||f[0];if(x){ui.qbusy=false;return runQuick(x)}
-      ui.qmsg='Barcode '+ean+' isn\'t in the open databases yet. Search for the product by name in the bar at the top, or scan another one.';ui.qpaste=true}
+      ui.qnf=ean;ui.qmsg='Barcode '+ean+' isn\'t in the open databases yet. Search for the product by name in the bar at the top, or scan another one.';ui.qpaste=true}
     else if(L.brand.trim()||L.name.trim()){let items=[];const cb=await cataBrand(L.brand.trim());
       if(cb)items=rank(cb,norm(L.name.trim()),x=>x.name).slice(0,6);
       if(cb&&L.name.trim()&&items.length===1&&items[0].ing){ui.qbusy=false;return runQuick(items[0])}
@@ -1752,13 +1753,13 @@ const canScan=()=>'BarcodeDetector' in window&&!!(navigator.mediaDevices&&naviga
 function quickLanding(){const sc=ui.scanning;
   return`<h2>Quick check</h2><p class="lead">Scan a product's barcode in the shop to see straight away whether it fits your avoid list and broad filter. Nothing is added to your lists unless you choose to.</p>
    <div class="scanbox${sc?' on':''}" ${sc?'':'hidden'}><video id="scanv" playsinline muted autoplay></video><div class="scanframe"><i></i></div><button class="btn quiet scanstop" data-act="scanstop">Stop</button></div>
-   ${ui.qbusy?'<p class="note"><b>Looking it up…</b></p>':''}${ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:''}
+   ${ui.qbusy?'<p class="note"><b>Looking it up…</b></p>':''}${ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:''}${ui.qnf?`<p class="note">${inciLink({ean:ui.qnf,cat:'skin'},'Look this barcode up on INCI Beauty')} for the ingredient list. You can paste it into a product on your watchlist to check it.</p>`:''}
    ${sc?'<p class="note">Hold the barcode inside the frame. It scans by itself.</p>':`<div class="row" style="margin:14px 0 6px">${canScan()?`<button class="btn big" data-act="scan">${ic('scan')} Scan a barcode</button>`:''}
      ${'BarcodeDetector' in window?`<label class="btn quiet">${ic('scan')} Photo of a barcode<input type="file" id="scanph" accept="image/*" capture="environment" hidden></label>`:''}</div>
      ${canScan()?'':`<p class="note">${'BarcodeDetector' in window?'This page can\'t use the camera directly here. Take a photo of the barcode instead, or type the number.':'This browser can\'t read barcodes with the camera (iPhones can\'t yet). Type the number under the barcode instead.'}</p>`}`}
    <form id="fqean" class="row" style="margin:10px 0 0;max-width:520px"><input id="qean" inputmode="numeric" autocomplete="off" placeholder="Or type the barcode number" aria-label="Barcode number" style="flex:1 1 200px" value="${esc(ui.qlook&&ui.qlook.ean||'')}"><button class="btn quiet" type="submit">Check</button></form>
    <p class="note" style="margin-top:14px">You can also search for any product by name in the bar at the top.</p>`}
-function quickReset(){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false}
+function quickReset(){ui.view='quick';ui.qnf='';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false}
 function quickEan(code){code=String(code||'').replace(/\D/g,'');if(!/^\d{8,14}$/.test(code)){ui.qmsg='That doesn\'t look like a barcode number (8 to 14 digits).';renderDetail();return}
   quickReset();ui.qlook={brand:'',name:'',ean:code};quickLookup()}
 async function startScan(){stopScan();quickReset();if(!canScan()){render();toDetail();return}

@@ -106,6 +106,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Use with care has its own menu item under Avoid list with the ingredient count (`nav('care',…)`). It holds
       ingredients and groups only, never products or brands. Adding one jumps to the page and highlights it (`ui.justCare`).
       The page lists the ingredients first, then the watchlist products that contain them. The tour has a Use with care step.
+- [ ] The "To add something, search…" card on the Avoid list, Use with care and Safe list pages only shows while that
+      list is empty, in the same layout with a Search to add button.
 
 ## 5. Adding products
 

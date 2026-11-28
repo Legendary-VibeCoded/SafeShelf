@@ -245,6 +245,13 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .arbar i{display:block;height:100%;border-radius:3px;background:var(--brand);box-shadow:0 0 6px color-mix(in srgb,var(--brand) 70%,transparent),0 0 14px color-mix(in srgb,var(--brand) 35%,transparent);transition:width 1s linear,background-color .6s,box-shadow .6s}
 .arbar.wait i{background:var(--line);box-shadow:none;transition:width .6s ease,background-color .6s,box-shadow .6s}
 @media (prefers-reduced-motion:reduce){.arbar i{transition:none}}
+.attn button:not(.e){position:relative;--glint:var(--bad)}.attn button.a{--glint:var(--chk)}
+.attn button:not(.e)::before{content:'';position:absolute;inset:-4px;padding:2px;border-radius:16px;pointer-events:none;
+  background:linear-gradient(120deg,transparent 0 36%,color-mix(in srgb,var(--glint) 35%,transparent) 43%,var(--glint) 50%,color-mix(in srgb,var(--glint) 35%,transparent) 57%,transparent 64% 100%) 150% 0/300% 100% no-repeat;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:glint 4s ease-in-out infinite}
+@keyframes glint{0%{background-position:150% 0}50%,100%{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){.attn button:not(.e)::before{animation:none;background:color-mix(in srgb,var(--glint) 30%,transparent)}}
 </style>
 </head>
 <body>

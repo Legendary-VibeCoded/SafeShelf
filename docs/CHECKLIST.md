@@ -108,7 +108,7 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Menu order: Dashboard, Quick check, Broad filter, then the collapsible **My lists** section (`sec('l',…)`):
       Watchlist, Safe list, Use with care, Avoid list. Then Settings and data, then Recent.
       List icons are coloured (Watchlist plain/black, Safe list green, Use with care yellow, Avoid list red; `lc-*`),
-      and a list name turns bold when it has at least 1 item (`has`).
+      and a list name turns bold, in the same colour, when it has at least 1 item (`has`); Watchlist stays black.
 - [ ] Use with care has its own menu item in My lists with the ingredient count (`nav('care',…)`). It holds
       ingredients and groups only, never products or brands. Adding one jumps to the page and highlights it (`ui.justCare`).
       The page lists the ingredients first, then the watchlist products that contain them. The tour has a Use with care step.

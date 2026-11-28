@@ -1,4 +1,4 @@
-# Safe Shelf change checklist
+# ShelfLove change checklist
 
 Run through this after **any change to search, the ingredient vocabulary, the avoid list or the product
 catalogue**. The goal: everything search can find is also flagged on product labels, and nothing that

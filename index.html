@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Safe Shelf</title>
+<title>ShelfLove</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%238c1d40'/%3E%3Cg transform='translate(32 48.5) scale(1.12) translate(-32 -43)'%3E%3Cpath d='M32 43c-.8 0-15.5-8.9-15.5-19.4a8.3 8.3 0 0 1 15.5-4.5 8.3 8.3 0 0 1 15.5 4.5C47.5 34.1 32.8 43 32 43z' fill='%23fff'/%3E%3C/g%3E%3Cpath d='M11 51h42' stroke='%23f6ddd5' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -50,7 +51,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;z-index:20}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;padding:4px 10px 14px}
-.brand{color:var(--ink);text-decoration:none}.brand svg{color:var(--brand);width:24px;height:24px;flex:none}
+.brand{color:var(--ink);text-decoration:none}.brand svg{color:var(--brand);width:24px;height:24px;flex:none}.brand svg.logo{width:30px;height:30px;margin:-3px 0}
 .nav{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
 .nav:hover{background:var(--hov)}.nav[aria-current=true]{background:var(--hov);font-weight:600}
 .nav svg{flex:none;width:18px;height:18px}.nav span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -294,7 +295,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 <div class="dim" aria-hidden="true"></div>
 <div class="scrim" data-act="menu"></div>
 <div>
-<div class="topbar"><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="tbrand" href="./" data-act="home">Safe Shelf</a></div>
+<div class="topbar"><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="tbrand" href="./" data-act="home" style="display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><svg class="logo" width="26" height="26" style="color:var(--brand)" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(16 24.3) scale(1.22) translate(-16 -21.2)"><path d="M16 21.2c-.4 0-7.6-4.4-7.6-9.6a4.1 4.1 0 0 1 7.6-2.2 4.1 4.1 0 0 1 7.6 2.2c0 5.2-7.2 9.6-7.6 9.6z" fill="currentColor"/><path d="M12.6 10.6a2 2 0 0 0-1.9 1.6" fill="none" stroke="var(--bg)" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></g><path d="M4 25.5h24" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><path d="M8 25.5v3M24 25.5v3" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>ShelfLove</a></div>
 <div class="gbar"><div class="gin"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)"><select id="gscope" class="gscope" aria-label="Search in"><option value="all">All</option><option value="ing">Ingredients</option><option value="prod">Products</option><option value="brand">Brands</option></select><kbd class="kbd" title="Press / to search">/</kbd></div><div class="bellw"><button id="bell" class="bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bdot" id="bdot" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div></div></div>
 
 <main>
@@ -533,7 +534,7 @@ function renderSide(){
   const sec=(k,title,body)=>`<details data-sec="${k}" ${SECT[k]===false?'':'open'}><summary>${esc(title)}</summary>${body}</details>`;
   const nb=cnt('bad'),na=cnt('attn');
   const recent=[...ps].map(p=>({p,d:(p.sources||[]).reduce((m,s)=>s.date>m?s.date:m,'')})).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5);
-  $('#side').innerHTML=`<a class="brand" href="./" data-act="home">${ic('shield')}Safe Shelf</a>
+  $('#side').innerHTML=`<a class="brand" href="./" data-act="home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(16 24.3) scale(1.22) translate(-16 -21.2)"><path d="M16 21.2c-.4 0-7.6-4.4-7.6-9.6a4.1 4.1 0 0 1 7.6-2.2 4.1 4.1 0 0 1 7.6 2.2c0 5.2-7.2 9.6-7.6 9.6z" fill="currentColor"/><path d="M12.6 10.6a2 2 0 0 0-1.9 1.6" fill="none" stroke="var(--bg)" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></g><path d="M4 25.5h24" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><path d="M8 25.5v3M24 25.5v3" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>ShelfLove</a>
    ${nav('dash','grid','Dashboard',nb+na||null,nb?'r':na?'a':'',ui.view==='dash')}
    ${nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid')}
    ${sec('w','Watchlist',nav('f:all','list','All products',cnt('all'),'',isF('all'))+(()=>{const no=cnt('ok');return nav('f:ok','check','Looks fine',no,no?'g':'',isF('ok'),'st st-ok'+(no?' on':''))+nav('f:attn','alert','Needs a look',na,na?'a':'',isF('attn'),'st st-chk'+(na?' on':''))+nav('f:bad','x','Not safe',nb,nb?'r':'',isF('bad'),'st st-bad'+(nb?' on':''))})())}
@@ -606,7 +607,7 @@ function dashHTML(){
       <div class="dchips">${S.allergens.slice(-8).reverse().map(x=>`<span>${esc(allergenLabel(x))}</span>`).join('')}${S.allergens.length>8?`<span>+${S.allergens.length-8} more</span>`:''}</div><div class="row"><button class="btn quiet" data-act="avoid">Open avoid list</button></div></div>`;
   // watchlist overview
   const ok=A.filter(r=>r.a.status==='ok').length;const tc=t=>S.products.filter(p=>typeOf(p)===t).length;
-  const watchTile=noWatch?`<div class="dsec"><p class="dtitle">${ic('list')}Watchlist</p><p class="dempty">Your watchlist is empty. Search for the products you use and add them, so Safe Shelf can keep an eye on them.</p><div class="row"><button class="btn" data-act="wlstart">Add your first product</button></div></div>`
+  const watchTile=noWatch?`<div class="dsec"><p class="dtitle">${ic('list')}Watchlist</p><p class="dempty">Your watchlist is empty. Search for the products you use and add them, so ShelfLove can keep an eye on them.</p><div class="row"><button class="btn" data-act="wlstart">Add your first product</button></div></div>`
     :`<div class="dsec"><p class="dtitle">${ic('list')}Watchlist<span class="n">${S.products.length} product${S.products.length>1?'s':''}</span></p>
       <div class="dstat" style="--ph:-${Date.now()%800}ms"><button class="g${ok?' blink':''}" data-act="f:ok"><b>${ok}</b>Looks fine</button><button class="a${chk.length+emp.length?' blink':''}" data-act="f:attn"><b>${chk.length+emp.length}</b>Needs a look</button><button class="r${bad.length?' blink':''}" data-act="f:bad"><b>${bad.length}</b>Not safe</button></div>
       <div class="dchips">${[['skin','Skin & body'],['hair','Hair'],['food','Food & drink']].map(([k,l])=>tc(k)?`<span>${l}<b>${tc(k)}</b></span>`:'').join('')}</div>
@@ -715,7 +716,7 @@ function renderDetail(){
   const p=cur();
   const akey=ui.view+':'+(p?p.id:'')+':'+(p&&p.quick?p.sources.length+':'+((p.sources[0]||{}).id||''):'');const anim=akey!==lastAnimKey;lastAnimKey=akey;
   if(!p){el.innerHTML=`<div class="vd s-empty"><div class="tag">Watchlist</div><h2>${S.products.length?'Pick a product from the list':'Your watchlist is empty'}</h2><ul>
-    <li>Search for the products you use and tap <b>Add to watchlist</b>. Safe Shelf checks each one against your avoid list and keeps an eye on changes.</li></ul>
+    <li>Search for the products you use and tap <b>Add to watchlist</b>. ShelfLove checks each one against your avoid list and keeps an eye on changes.</li></ul>
     <div class="row"><button class="btn" data-act="wlstart">Add a product</button><button class="btn quiet" data-act="dash">Back to dashboard</button></div></div>`;return}
   const a=analyze(p);const d=ui.draft;
   let mx='';
@@ -807,7 +808,7 @@ function shrink(file,max=360){return new Promise((res,rej)=>{const url=URL.creat
 const fmtDay=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');return m?(+m[3])+' '+MON[+m[2]-1]+' '+m[1]:''};
 function updLine(p){const u=ui.upd[p.id];
   if(u&&u!=='busy')return u;
-  if(!p.ean)return'Add the barcode to let Safe Shelf check the open databases for updates.';
+  if(!p.ean)return'Add the barcode to let ShelfLove check the open databases for updates.';
   return p.checked?'Last checked for updates on '+fmtDay(p.checked)+'.':'Not checked for updates yet.'}
 const addUrl=p=>(p.cat==='food'?'https://world.openfoodfacts.org':'https://world.openbeautyfacts.org')+'/cgi/product.pl?type=search_or_add&action=process&code='+encodeURIComponent(p.ean);
 const addCard=p=>`<div class="card" style="margin-top:14px"><b>Not in the open databases yet</b><p class="note" style="margin:4px 0 8px">Adding it means it can be found and checked for updates next time, by you and everyone else. The easiest way is their free phone app: scan the barcode and take photos of the front and the ingredient list. Or use the website:</p>
@@ -1504,13 +1505,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe}));ui.bkmsg='Copied.'}catch(err){ui.bk=JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe});ui.bkmsg='Copy blocked here. The data is in the box below.'}renderDetail()}
   else if(act==='restore'){try{const v=JSON.parse(ui.bk);if(!Array.isArray(v.products)||!Array.isArray(v.allergens))throw 0;
       const old=S.products.map(x=>x.id);S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);if(Array.isArray(v.safe))S.safe=v.safe.filter(a=>a&&a.id);S.sel=null;
-      touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Restored.';ui.bk='';render()}catch(err){ui.bkmsg='That doesn\'t look like Safe Shelf data.';renderDetail()}}
+      touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Restored.';ui.bk='';render()}catch(err){ui.bkmsg='That doesn\'t look like ShelfLove data.';renderDetail()}}
 });
 
 /* ---------- guided tour ---------- */
 const TOUR_KEY='safeshelf-tour';
 const TOUR=[
- {view:'dash',title:'Welcome to Safe Shelf',text:['A quick tour of how it works. It takes about a minute.','You can stop at any time and replay it later from Settings.']},
+ {view:'dash',title:'Welcome to ShelfLove',text:['A quick tour of how it works. It takes about a minute.','You can stop at any time and replay it later from Settings.']},
  {view:'dash',el:'.gwrap',title:'One search bar for everything',text:['Search ingredients, products, brands, barcodes or E-numbers here, in Dutch or English.','The dropdown on the right narrows the search to just ingredients, products or brands. Every result has buttons to add it to your lists.']},
  {view:'avoid',el:'#detail',mark:'#side [data-act="avoid"]',title:'1. Your avoid list',text:['Start here: add everything you react to. Ingredients, groups like Coconut or Sulfates, E-numbers, whole brands or single products.','You can also make your own rules, like “contains oxynol”.']},
  {view:'watch',el:'section[aria-label="Watchlist"]',mark:'#side [data-act="f:all"]',title:'2. Your watchlist',text:['Add the products you use. Each one is checked against your avoid list, ingredient by ingredient.']},
@@ -1518,7 +1519,7 @@ const TOUR=[
  {view:'dash',el:'.dash > .dsec',title:'Needs attention',text:['Anything that needs your attention shows up here first, with the reason.']},
  {view:'safe',el:'#detail',mark:'#side [data-act="safe"]',title:'Your safe list',text:['Products and ingredients you know are fine for you. They get a checkmark in search and are never flagged.']},
  {view:'dash',el:'#bell',title:'Notifications',text:['The bell lights up when a product on your watchlist needs a look.']},
- {view:'dash',el:'.dwide',title:'Ingredient lists change',text:['Brands change their formulas. Safe Shelf checks your products for new ingredient lists, and refreshes the dashboard by itself while it is open.']},
+ {view:'dash',el:'.dwide',title:'Ingredient lists change',text:['Brands change their formulas. ShelfLove checks your products for new ingredient lists, and refreshes the dashboard by itself while it is open.']},
  {view:'dash',el:'.dgear',title:'Settings',text:['Choose whether unsafe products show up in search, how often to refresh, and replay this tour.','Remember: the packaging in your hand is always the final word.'],last:true}];
 const tour={i:-1,els:null,tick:null};
 function tourView(v){if(v==='watch'){ui.filter='all';if(ui.view!=='product')ui.view='product'}else ui.view=v;render()}

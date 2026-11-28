@@ -96,6 +96,9 @@ Search and flagging use **different code paths**, so a term can easily be findab
 
 - [ ] `S.care` holds ingredients/groups that are fine in small amounts. `withCare()` runs last in `analyze()`: orange (`status:'care'`) when one is in the top quarter or middle of the list, or 2+ are present; low in the list stays ok with a note.
 - [ ] The watchlist page has two filter rows that combine: status (`ui.filter`: all/ok/attn/care/bad, chips in `#lstat`) and type (`ui.cat`). The selected product follows the filters. A new status needs a chip there.
+      Counts on the chips are **products**. The care filter shows "Watching for:" with her care ingredients and an empty
+      pill that names them (`careEmpty()`). An empty filter hides the product page (`ui.lempty`); a product picked from
+      outside the list (search, Recent, add) that the filters hide resets both filters to All (`ui.lastSel`/`ui.listPick`).
 - [ ] Anything that counts statuses must know `care`: `passes()`/`FILTERS`, menu counts, dashboard counters, list dots (`s-care`), verdict colours.
 - [ ] Items already flagged by the avoid list or marked safe are skipped by `careCheck()`. Adding to care asks before moving something off the avoid or safe list.
 - [ ] `S.care` is saved in localStorage, the account sync settings doc and backups.

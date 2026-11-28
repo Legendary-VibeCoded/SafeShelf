@@ -273,7 +273,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .lead{color:var(--mut);max-width:760px}
 .srccard{margin-top:12px;border-color:color-mix(in srgb,var(--brand) 30%,var(--line))}.srccard>b{display:flex;align-items:center;gap:8px}.srccard>b svg{width:18px;height:18px;color:var(--brand)}
 .srclinks{display:flex;flex-direction:column;gap:6px}.srclinks a{display:flex;flex-direction:column;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--brand);text-decoration:none;font-weight:600}.srclinks a:hover{background:var(--hov)}.srclinks small{color:var(--mut);font-weight:400}
-.chipf .fbr{flex-basis:100%;height:0}.chipf:has(.fbr){row-gap:0}.chipf:has(.fbr) button{margin-bottom:6px}.chipf.lstat{margin-bottom:16px}.chipf.lstat .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}.lcare{margin:10px 0 0}.lcare .lcn{color:var(--mut);font-size:13px;margin-left:4px}.lcare .lcalso{display:block;margin-top:6px;color:var(--mut)}.emptyp{list-style:none;padding:6px 0}.emptyp span{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:14px;font-weight:600}
+.chipf .fbr{flex-basis:100%;height:0}.chipf:has(.fbr){row-gap:0}.chipf:has(.fbr) button{margin-bottom:6px}.chipf.lstat{margin-bottom:16px}.chipf.lstat .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}.lcare{margin:10px 0 0}.lcare .lcw{color:var(--mut);margin-right:2px}.lcare .lcing{display:inline-block;padding:2px 10px;margin:2px 2px 2px 0;border-radius:999px;background:var(--carebg);color:var(--care);font-weight:600;font-size:13px}.lcare .lcn{color:var(--mut);font-size:13px;margin-left:4px}.lcare .lcalso{display:block;margin-top:6px;color:var(--mut)}.emptyp{list-style:none;padding:6px 0}.emptyp span{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:14px;font-weight:600}
 .sbtn.cr{color:var(--care);border-color:color-mix(in srgb,var(--care) 45%,var(--line))}.sbtn.cr:hover{background:var(--carebg)}
 .arow.care{border-left:4px solid var(--care)}.arow.carep{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;gap:12px;align-items:center}.arow.carep.on{border-color:var(--care);box-shadow:0 0 0 1px var(--care)}.arow.carep .dot{flex:none;width:12px;height:12px;border-radius:50%}
 .carehow{max-width:760px;color:var(--mut);margin:4px 0 10px}.carehow b{color:var(--ink)}.ctag{color:var(--care);font-weight:700}
@@ -745,20 +745,27 @@ function closeSug(){const ul=$('#sug');if(!ul)return;ul.hidden=true;$('#at').set
 function moveSug(d){if(!sug.items.length)return;sug.i=(sug.i+d+sug.items.length)%sug.items.length;
   document.querySelectorAll('#sug li').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.i===sug.i)));
   const li=$('#sg'+sug.i);if(li){li.scrollIntoView({block:'nearest'});$('#at').setAttribute('aria-activedescendant',li.id)}}
+function careEmpty(A,inCat){const rs=A.filter(inCat),n=rs.length,where=ui.cat!=='all'?' '+TYPES[ui.cat].toLowerCase():'';
+  if(!S.care.length)return'Nothing to watch for yet';
+  const what=S.care.length===1?careLabel(S.care[0]):'these ingredients';
+  if(rs.some(r=>r.a.care&&r.a.care.length))return`None of your${where} products have ${what} high in the list`;
+  return n?`None of your ${n}${where} product${n===1?'':'s'} contain${n===1?'s':''} ${what}`:`No${where} products on your watchlist yet`}
 function renderList(){
   const ps=products();const q=norm(ui.q||'');const A=ps.map(p=>({p,a:analyze(p)}));if(!['all','ok','attn','care','bad'].includes(ui.filter))ui.filter='all';const all=A.filter(r=>passes(ui.filter,r.p,r.a));
   const inCat=r=>ui.cat==='all'||typeOf(r.p)===ui.cat,sc=f=>A.filter(r=>inCat(r)&&passes(f,r.p,r.a)).length;
   $('#lstat').innerHTML=ps.length?[['all','All',''],['ok','Looks fine','ok'],['attn','Needs a look','check'],['care','Use with care','care'],['bad','Not safe','bad']].map(([k,l,d])=>`<button type="button" data-act="f:${k}" aria-pressed="${ui.filter===k}">${d?`<i class="dot s-${d}"></i>`:''}${l}<b>${sc(k)}</b></button>${k==='all'?'<span class="fbr"></span>':''}`).join(''):'';
   const lc=$('#lcare');lc.hidden=ui.filter!=='care';if(ui.filter==='care'){const other=A.filter(r=>inCat(r)&&r.a.care&&r.a.care.length&&r.a.status!=='care'),by=k=>other.filter(r=>k==='attn'?(r.a.status==='check'||r.a.status==='empty'):r.a.status===k).length;
     const parts=[['bad','Not safe'],['attn','Needs a look'],['ok','Looks fine']].filter(([k])=>by(k)).map(([k,l])=>`<button class="linkbtn" data-act="f:${k}">${l} (${by(k)})</button>`);
-    lc.innerHTML=`<button class="linkbtn" data-act="care">Edit your use-with-care ingredients</button> <span class="lcn">${S.care.length} ingredient${S.care.length===1?'':'s'}</span>`+(parts.length?`<span class="lcalso">${other.length} product${other.length===1?' contains':'s contain'} one of them but ${other.length===1?'is':'are'} listed under ${parts.join(', ')}.</span>`:'')}
+    lc.innerHTML=(S.care.length?`<span class="lcw">Watching for:</span> ${S.care.map(e=>`<span class="lcing">${esc(careLabel(e))}</span>`).join(' ')} <button class="linkbtn" data-act="care">Edit</button>`:`You haven't picked any use-with-care ingredients yet. <button class="linkbtn" data-act="care">Add some</button>`)+(parts.length?`<span class="lcalso">${other.length} product${other.length===1?' contains':'s contain'} one of them but ${other.length===1?'is':'are'} listed under ${parts.join(', ')}.</span>`:'')}
   const tc=t=>all.filter(r=>t==='all'||typeOf(r.p)===t).length;
   $('#lcats').innerHTML=ps.length?[['all','All'],['skin','Skin & body'],['hair','Hair'],['food','Food & drink']].map(([k,l])=>`<button type="button" data-act="cat:${k}" aria-pressed="${ui.cat===k}">${l}<b>${tc(k)}</b></button>${k==='all'?'<span class="fbr"></span>':''}`).join(''):'';
   const rows=all.filter(r=>ui.cat==='all'||typeOf(r.p)===ui.cat).filter(r=>true&&(!q||smartMatch(r.p.name+' '+(r.p.brand||'')+' '+(r.p.ean||''),q))).sort((x,y)=>RANK[x.a.status]-RANK[y.a.status]);
-  if(ui.view==='product'&&rows.length&&!rows.some(r=>r.p.id===S.sel))S.sel=rows[0].p.id;else if(!ps.some(p=>p.id===S.sel))S.sel=ps[0]?.id;
+  if(ui.view==='product'&&S.sel&&S.sel!==ui.lastSel&&!ui.listPick&&!rows.some(r=>r.p.id===S.sel)&&(ui.filter!=='all'||ui.cat!=='all')){ui.filter='all';ui.cat='all';return renderList()}ui.listPick=false;
+  ui.lempty=ui.view==='product'&&ps.length>0&&!rows.length;
+  if(ui.view==='product'&&rows.length&&!rows.some(r=>r.p.id===S.sel))S.sel=rows[0].p.id;else if(!ps.some(p=>p.id===S.sel))S.sel=ps[0]?.id;ui.lastSel=S.sel;
   setTimeout(()=>wireImgs($('#list')),0);
   $('#ltitle').textContent='Watchlist';
-  $('#list').innerHTML=rows.map(({p,a})=>`<li><button class="pi" data-act="sel:${esc(p.id)}" aria-current="${p.id===S.sel}">${thumb(p,44)}<span><b>${esc(p.name)}${leafOf(p,a)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${esc(a.short)}</small>${miniIcons(p,a)}</span><span class="dot s-${a.status}"></span></button></li>`).join('')||(ps.length&&!ui.q?`<li class="emptyp"><span>${esc(({all:'No products',ok:'No products look fine',attn:'Nothing needs a look',care:'No products turn orange',bad:'Nothing unsafe'})[ui.filter]||'No products')}${ui.cat!=='all'?' in '+esc(TYPES[ui.cat]):''} right now</span></li>`:`<li class="note">${ui.q?'No products match that search.':'No products yet. Search above and tap Add to watchlist to add one.'}</li>`);
+  $('#list').innerHTML=rows.map(({p,a})=>`<li><button class="pi" data-act="sel:${esc(p.id)}" aria-current="${p.id===S.sel}">${thumb(p,44)}<span><b>${esc(p.name)}${leafOf(p,a)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${esc(a.short)}</small>${miniIcons(p,a)}</span><span class="dot s-${a.status}"></span></button></li>`).join('')||(ps.length&&!ui.q?`<li class="emptyp"><span>${ui.filter==='care'?esc(careEmpty(A,inCat)):esc((({all:'No products',ok:'No products look fine',attn:'Nothing needs a look',bad:'Nothing unsafe'})[ui.filter]||'No products')+(ui.cat!=='all'?' in '+TYPES[ui.cat]:'')+' right now')}</span></li>`:`<li class="note">${ui.q?'No products match that search.':'No products yet. Search above and tap Add to watchlist to add one.'}</li>`);
 }
 let lastAnimKey='';
 /* ---------- dashboard ---------- */
@@ -910,6 +917,7 @@ function renderDetail(){
   if(ui.view==='backup'){el.innerHTML=`<h2>Backup and restore</h2><p class="note">Everything saves automatically. A backup is handy before big changes or for moving to another account.</p>
     <div class="row"><button class="btn quiet" data-act="copy">Copy my data</button><button class="btn quiet" data-act="restore">Restore from the box below</button><span class="note" style="margin:0">${esc(ui.bkmsg)}</span></div>
     <textarea id="bk" style="margin-top:12px" aria-label="Paste backup data here" placeholder="Paste backup data here to restore">${esc(ui.bk)}</textarea>`;return}
+  if(ui.view==='product'&&ui.lempty){el.innerHTML='';lastAnimKey='';return}
   const p=cur();
   const akey=ui.view+':'+(p?p.id:'')+':'+(p&&p.quick?p.sources.length+':'+((p.sources[0]||{}).id||''):'');const anim=akey!==lastAnimKey;lastAnimKey=akey;
   if(!p){el.innerHTML=`<div class="vd s-empty"><div class="tag">Watchlist</div><h2>${S.products.length?'Pick a product from the list':'Your watchlist is empty'}</h2><ul>
@@ -1731,7 +1739,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='wlstart'){const sc=$('#gscope');ui.scope='prod';try{localStorage.setItem('safeshelf-scope','prod')}catch(e){}if(sc)sc.value='prod';scopeHint();const g=$('#gs');g.focus();scrollTo({top:0,behavior:'smooth'});return}
   if(act==='home'||act==='dash'){ui.view='dash';ui.filter='all';ui.adding=false;clearDraft();const g=$('#gs');g.value='';render();scrollTo({top:0,behavior:'smooth'});return}
   if(act==='menu'){$('#app').classList.toggle('open')}
-  else if(act==='sel'){S.sel=arg;ui.view='product';resetDraft();render();autoRefresh(cur())}
+  else if(act==='sel'){if(b.closest('#list'))ui.listPick=true;S.sel=arg;ui.view='product';resetDraft();render();autoRefresh(cur())}
   else if(act==='f'){ui.filter=arg;if(ui.view!=='product'){ui.view='product';ui.cat='all';resetDraft()}render();if(innerWidth<=1100)$('#ltitle').scrollIntoView({behavior:'smooth'})}
   else if(act==='addp'){ui.pf={brand:'',name:'',ean:'',cat:'skin',filt:ui.pf.filt||'all',touched:false};ui.pick=null;ui.view='new';render();toDetail();const n=$('#pb');n&&n.focus()}
   else if(act==='usef'){const x=ui.found[+arg];if(!x)return;

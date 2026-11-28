@@ -113,7 +113,7 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] The scheduled re-check (private data repo, planned) must use the same matching code as the app.
 - [ ] The dashboard's "Needs attention" and counts use the same `analyze()` statuses as the watchlist and the bell.
 - [ ] Links that mean "home" (logo, phone title, Cancel, empty states) go to the dashboard (`data-act="home"` or `"dash"`).
-- [ ] The auto-refresh countdown, the Settings field and the default (5 minutes) agree; the first refresh comes one
+- [ ] The auto-refresh countdown line (`barState`), the Settings field and the default (5 minutes) agree; the first refresh comes one
       interval after opening the dashboard.
 - [ ] Auto-refresh still only runs on the dashboard while nobody is using the app (`autoOk`), and calls the same `refreshAll()`.
 

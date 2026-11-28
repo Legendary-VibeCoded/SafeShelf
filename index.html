@@ -241,6 +241,10 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .dgear{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--mut);display:grid;place-items:center;cursor:pointer;margin-top:4px}.dgear:hover{background:var(--hov);color:var(--ink)}.dgear svg{width:20px;height:20px}
 .dgrid .dwide{grid-column:1/-1}
+.arbar{height:3px;margin:14px 0 2px;border-radius:3px;background:color-mix(in srgb,var(--line) 45%,transparent);overflow:visible}
+.arbar i{display:block;height:100%;border-radius:3px;background:var(--brand);box-shadow:0 0 6px color-mix(in srgb,var(--brand) 70%,transparent),0 0 14px color-mix(in srgb,var(--brand) 35%,transparent);transition:width 1s linear,background-color .6s,box-shadow .6s}
+.arbar.wait i{background:var(--line);box-shadow:none;transition:width .6s ease,background-color .6s,box-shadow .6s}
+@media (prefers-reduced-motion:reduce){.arbar i{transition:none}}
 </style>
 </head>
 <body>
@@ -554,7 +558,7 @@ function dashHTML(){
       <div class="row"><button class="btn quiet" data-act="f:all">Open watchlist</button><button class="btn quiet" data-act="wlstart">Add a product</button></div></div>`;
   const dbTile=`<div class="dsec dwide"><p class="dtitle">${ic('refresh')}Database updates</p><p class="dempty">Checks every product with a barcode for a newer ingredient list in the open databases.${CATA&&CATA.updated?` Product catalogue updated ${esc(CATA.updated)}${CATA.count?' ('+CATA.count.toLocaleString('en-GB')+' products)':''}.`:''}</p>
       <p class="dempty">Last checked: <b>${esc(fmtTime(prefs.lastCheck))}</b>${ui.allMsg?` · ${esc(ui.allMsg)}`:''}</p><div class="row"><button class="btn" data-act="refreshall" ${ui.allBusy||noWatch?'disabled':''}>${ui.allBusy?'Checking…':'Check for database updates'}</button></div></div>`;
-  return`<div class="dash"><div class="dhead"><div><h2>Dashboard</h2><p class="dsub">${autoOn()?'Refreshes by itself while you leave this page open.':'Auto-refresh is off.'} Last checked ${esc(fmtTime(prefs.lastCheck))}.</p><p class="dsub dcd" id="autocd" aria-live="off">${esc(autoText())}</p></div><button class="dgear" type="button" data-act="settings" aria-label="Settings" title="Settings">${ic('gear')}</button></div>
+  return`<div class="dash"><div class="dhead"><div><h2>Dashboard</h2><p class="dsub">${autoOn()?'Refreshes by itself while you leave this page open.':'Auto-refresh is off.'} Last checked ${esc(fmtTime(prefs.lastCheck))}.</p></div><button class="dgear" type="button" data-act="settings" aria-label="Settings" title="Settings">${ic('gear')}</button></div>${autoOn()?(()=>{const b=barState();return`<div class="arbar${b.wait?' wait':''}" id="autocd" role="progressbar" aria-label="Time until the next auto-refresh" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${b.pct}" aria-valuetext="${esc(b.text)}" title="${esc(b.text)}"><i style="width:${b.pct}%"></i></div>`})():''}
     <div class="dsec"><p class="dtitle">${ic('alert')}Needs attention${n?`<span class="n">${n}</span>`:''}</p>${attn}</div>
     <div class="dgrid">${avoidTile}${watchTile}${dbTile}</div></div>`}
 function settingsHTML(){
@@ -588,7 +592,11 @@ function autoText(){if(!autoOn())return'Auto-refresh is off. You can turn it on 
   const left=Math.max(0,nextAuto()-Date.now()),fmt=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms%60000/1000)).padStart(2,'0');
   if(left>0)return'Next refresh in '+fmt(left)+(idleLeft()>0?' · runs once you\'ve left the app alone for a minute':'');
   return'Refresh due · waiting until you\'ve left the app alone for a minute ('+fmt(idleLeft())+')'}
-setInterval(()=>{const el=$('#autocd');if(el&&ui.view==='dash')el.textContent=autoText()},1000);
+// countdown line: shrinks over the interval; full and grey while a refresh waits or runs
+function barState(){const text=autoText();const left=nextAuto()-Date.now(),total=prefs.every*60000;
+  const wait=ui.allBusy||document.hidden||left<=0;return{wait,text,pct:wait?100:Math.max(0,Math.min(100,Math.round(left/total*1000)/10))}}
+setInterval(()=>{const el=$('#autocd');if(!el||ui.view!=='dash')return;const b=barState(),i=el.firstElementChild;
+  el.classList.toggle('wait',b.wait);i.style.width=b.pct+'%';el.title=b.text;el.setAttribute('aria-valuenow',b.pct);el.setAttribute('aria-valuetext',b.text)},1000);
 const autoOk=()=>autoOn()&&ui.view==='dash'&&!document.hidden&&Date.now()-lastAct>=IDLE_MS;
 const autoDue=()=>Date.now()>=nextAuto();
 setInterval(async()=>{if(!autoOk()||ui.allBusy)return;

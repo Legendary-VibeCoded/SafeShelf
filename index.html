@@ -974,7 +974,7 @@ function renderDetail(){
     ${p.quick&&p.sources.length?`<div class="row"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Start over</button></div>`:''}
     `}`}
 }
-function render(){if(ui.view!=='quick'&&SCAN.stream)stopScan();if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet','quick','care'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
+function render(){if(ui.view!=='quick'&&SCAN.stream)stopScan();if(typeof saveView==='function')queueMicrotask(saveView);if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet','quick','care'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
 
 /* ---------- storage ---------- */
 let syncText='Saved on this device.';
@@ -1915,7 +1915,19 @@ function tourPlace(){if(!tour.els)return;const st=TOUR[tour.i];const{h,c}=tour.e
       h.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px;--sz:${sz}px;--dx:${(Math.random()-.5)*120}px;--dy:${-90-Math.random()*130}px;--rot:${(Math.random()-.5)*50}deg;--dur:${1.4+Math.random()*.9}s;animation-delay:${i*70}ms;opacity:0`;
       if(i%3===1)h.style.color='var(--bad)';document.body.appendChild(h);h.addEventListener('animationend',()=>h.remove())}})})();
 window.ShelfLoveDebug={parseList,dietCheck,DIETS,veganState,analyze,catalog,knownIng,norm,termAlts,GROUPS,ENUMS,E2CI};
-setupGlobal();render();autoRefresh(cur());loadCatalogue();loadSources();
+/* stay on the same page after a refresh or pull-down (per tab, so a fresh visit still opens the dashboard) */
+const VIEWKEY='safeshelf-view',VIEWS=['dash','product','diet','avoid','care','safe','quick','settings','backup','help'];
+function saveView(){try{sessionStorage.setItem(VIEWKEY,JSON.stringify({view:ui.view,filter:ui.filter,cat:ui.cat,sel:S.sel,setTab:ui.setTab,afilt:ui.afilt,sfilt:ui.sfilt,y:Math.round(scrollY)}))}catch(e){}}
+function restoreView(){let v=null;try{v=JSON.parse(sessionStorage.getItem(VIEWKEY)||'null')}catch(e){}
+  if(!v||!VIEWS.includes(v.view))return 0;
+  if(v.view==='quick'){quickReset()}else ui.view=v.view;
+  ui.filter=v.filter||'all';ui.cat=v.cat||'all';ui.afilt=v.afilt||'all';if(v.sfilt)ui.sfilt=v.sfilt;if(v.setTab)ui.setTab=v.setTab;
+  if(v.sel&&S.products.some(p=>p.id===v.sel))S.sel=v.sel;return v.y||0}
+try{history.scrollRestoration='manual'}catch(e){}
+const restoreY=restoreView();
+addEventListener('pagehide',saveView);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveView()});
+let saveViewT=0;addEventListener('scroll',()=>{clearTimeout(saveViewT);saveViewT=setTimeout(saveView,250)},{passive:true});
+setupGlobal();render();if(restoreY)requestAnimationFrame(()=>scrollTo({top:restoreY,behavior:'instant'}));autoRefresh(cur());loadCatalogue();loadSources();
 try{if(!localStorage.getItem(TOUR_KEY)&&!S.allergens.length&&!S.products.length&&!S.safe.length)setTimeout(()=>{if(!S.allergens.length&&!S.products.length&&!tour.els)startTour()},700)}catch(e){}
 
 /* ---------- capabilities ---------- */

@@ -103,6 +103,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Anything that counts statuses must know `care`: `passes()`/`FILTERS`, menu counts, dashboard counters, list dots (`s-care`), verdict colours.
 - [ ] Items already flagged by the avoid list or marked safe are skipped by `careCheck()`. Adding to care asks before moving something off the avoid or safe list.
 - [ ] `S.care` is saved in localStorage, the account sync settings doc and backups.
+- [ ] A refresh or pull-down stays on the same page: `saveView()`/`restoreView()` keep view, filters, selected product,
+      settings tab and scroll position in sessionStorage (`safeshelf-view`, per tab). A new page needs adding to `VIEWS`.
 - [ ] Menu order: Dashboard, Quick check, Broad filter, then the collapsible **My lists** section (`sec('l',…)`):
       Watchlist, Safe list, Use with care, Avoid list. Then Settings and data, then Recent.
 - [ ] Use with care has its own menu item in My lists with the ingredient count (`nav('care',…)`). It holds

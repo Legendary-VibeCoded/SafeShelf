@@ -119,6 +119,7 @@ Search and flagging use **different code paths**, so a term can easily be findab
 
 ## 7. Catalogue and name index
 
+- [ ] Search speed with the big catalogue (~48,500 brands): `norm()` is memoised (`NORMC`) and `brandList()` is cached; never call `normRaw()` in a per-keystroke loop. Test with CPU throttling (t77, 4×): every keystroke should stay well under 300 ms.
 - [ ] Which products the build keeps: all cosmetics; food from NL (and NL stores) plus `FOOD_EXTRA` countries when they have an ingredient list. Watch the catalogue size in the build log ("not tagged as sold in NL" count) when changing this.
 
 - [ ] Format changes in `catalogue/b/*.json`, `catalogue/n/*.json` (product names) or `catalogue/i/*.json` (ingredient names)

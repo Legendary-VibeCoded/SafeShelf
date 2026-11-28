@@ -271,6 +271,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .drow.on .dbox{background:var(--ok);border-color:var(--ok);color:var(--onst)}.drow .dbox svg{width:15px;height:15px}.drow input:focus-visible+.dbox{outline:2px solid var(--brand);outline-offset:2px}
 .drow b{font-size:16px}.drow em{font-style:normal;font-size:12px;color:var(--mut);margin-left:8px;border:1px solid var(--line);border-radius:999px;padding:1px 8px}.drow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
 .lead{color:var(--mut);max-width:760px}
+.chipf.lstat{margin-bottom:6px}.chipf.lstat .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}.lcare{margin:8px 0 0}
 .sbtn.cr{color:var(--care);border-color:color-mix(in srgb,var(--care) 45%,var(--line))}.sbtn.cr:hover{background:var(--carebg)}
 .arow.care{border-left:4px solid var(--care)}.arow.carep{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;gap:12px;align-items:center}.arow.carep.on{border-color:var(--care);box-shadow:0 0 0 1px var(--care)}.arow.carep .dot{flex:none;width:12px;height:12px;border-radius:50%}
 .carehow{max-width:760px;color:var(--mut);margin:4px 0 10px}.carehow b{color:var(--ink)}.ctag{color:var(--care);font-weight:700}
@@ -355,7 +356,9 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
     <div class="row" style="margin-top:0;justify-content:space-between">
       <h2 id="ltitle">Watchlist</h2>
     </div>
+    <div class="chipf lstat" id="lstat" role="group" aria-label="Status"></div>
     <div class="chipf" id="lcats" role="group" aria-label="Product type"></div>
+    <p class="note lcare" id="lcare" hidden></p>
     <ul class="plist" id="list" style="margin-top:12px"></ul>
   </section>
   <section id="detail" aria-live="polite"></section>
@@ -691,9 +694,7 @@ function renderSide(){
    ${nav('dash','grid','Dashboard',nb+na||null,nb?'r':na?'a':'',ui.view==='dash')}
    ${nav('diet','leaf','Broad filter',S.diet.length||null,'',ui.view==='diet')}
    ${nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid')}
-   ${(()=>{const no=cnt('ok'),nc=cnt('care'),sub=isF('ok')||isF('attn')||isF('bad')||ui.view==='care',open=ui.wlOpen!==false||sub;
-     return`<div class="navgrp${open?' open':''}"><div class="navrow">${nav('f:all','list','Watchlist',cnt('all')||null,'',isF('all'))}<button type="button" class="navchev" data-act="wltog" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} watchlist filters" title="${open?'Hide':'Show'} filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
-     <div class="navsub" ${open?'':'hidden'}>${nav('f:ok','check','Looks fine',no,no?'g':'',isF('ok'),'st st-ok'+(no?' on':''))+nav('f:attn','alert','Needs a look',na,na?'a':'',isF('attn'),'st st-chk'+(na?' on':''))+nav('care','careic','Use with care',nc||null,nc?'o':'',ui.view==='care','st st-care'+(nc?' on':''))+nav('f:bad','x','Not safe',nb,nb?'r':'',isF('bad'),'st st-bad'+(nb?' on':''))}</div></div>`})()}
+   ${nav('f:all','list','Watchlist',cnt('all')||null,'',ui.view==='product')}
    ${nav('safe','check','Safe list',S.safe.length||null,'',ui.view==='safe')}
    ${nav('quick','scan','Quick check',null,'',ui.view==='quick')}
    ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('settings','gear','Settings',null,'',ui.view==='settings')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
@@ -743,13 +744,16 @@ function moveSug(d){if(!sug.items.length)return;sug.i=(sug.i+d+sug.items.length)
   document.querySelectorAll('#sug li').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.i===sug.i)));
   const li=$('#sg'+sug.i);if(li){li.scrollIntoView({block:'nearest'});$('#at').setAttribute('aria-activedescendant',li.id)}}
 function renderList(){
-  const ps=products();const q=norm(ui.q||'');const all=ps.map(p=>({p,a:analyze(p)})).filter(r=>passes(ui.filter,r.p,r.a));
+  const ps=products();const q=norm(ui.q||'');const A=ps.map(p=>({p,a:analyze(p)}));if(!['all','ok','attn','care','bad'].includes(ui.filter))ui.filter='all';const all=A.filter(r=>passes(ui.filter,r.p,r.a));
+  const inCat=r=>ui.cat==='all'||typeOf(r.p)===ui.cat,sc=f=>A.filter(r=>inCat(r)&&passes(f,r.p,r.a)).length;
+  $('#lstat').innerHTML=ps.length?[['all','All',''],['ok','Looks fine','ok'],['attn','Needs a look','check'],['care','Use with care','care'],['bad','Not safe','bad']].map(([k,l,d])=>`<button type="button" data-act="f:${k}" aria-pressed="${ui.filter===k}">${d?`<i class="dot s-${d}"></i>`:''}${l}<b>${sc(k)}</b></button>`).join(''):'';
+  const lc=$('#lcare');lc.hidden=ui.filter!=='care';if(ui.filter==='care')lc.innerHTML=`Orange: ingredients from your use-with-care list are high in the list, or there are several. <button class="linkbtn" data-act="care">Your use-with-care ingredients (${S.care.length})</button>`;
   const tc=t=>all.filter(r=>t==='all'||typeOf(r.p)===t).length;
   $('#lcats').innerHTML=ps.length?[['all','All'],['skin','Skin & body'],['hair','Hair'],['food','Food & drink']].map(([k,l])=>`<button type="button" data-act="cat:${k}" aria-pressed="${ui.cat===k}">${l}<b>${tc(k)}</b></button>`).join(''):'';
   const rows=all.filter(r=>ui.cat==='all'||typeOf(r.p)===ui.cat).filter(r=>true&&(!q||smartMatch(r.p.name+' '+(r.p.brand||'')+' '+(r.p.ean||''),q))).sort((x,y)=>RANK[x.a.status]-RANK[y.a.status]);
-  if(!ps.some(p=>p.id===S.sel))S.sel=ps[0]?.id;
+  if(ui.view==='product'&&rows.length&&!rows.some(r=>r.p.id===S.sel))S.sel=rows[0].p.id;else if(!ps.some(p=>p.id===S.sel))S.sel=ps[0]?.id;
   setTimeout(()=>wireImgs($('#list')),0);
-  $('#ltitle').textContent=FILTERS[ui.filter]||'Watchlist';
+  $('#ltitle').textContent='Watchlist';
   $('#list').innerHTML=rows.map(({p,a})=>`<li><button class="pi" data-act="sel:${esc(p.id)}" aria-current="${p.id===S.sel}">${thumb(p,44)}<span><b>${esc(p.name)}${leafOf(p,a)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${esc(a.short)}</small>${miniIcons(p,a)}</span><span class="dot s-${a.status}"></span></button></li>`).join('')||`<li class="note">${ui.q?'No products match that search.':ps.length?(ui.cat!=='all'?'No '+TYPES[ui.cat].toLowerCase()+' products here.':'Nothing here right now.'):'No products yet. Search above and tap Add to watchlist to add one.'}</li>`;
 }
 let lastAnimKey='';
@@ -773,7 +777,7 @@ function dashHTML(){
   const ok=A.filter(r=>r.a.status==='ok').length;const tc=t=>S.products.filter(p=>typeOf(p)===t).length;
   const watchTile=noWatch?`<div class="dsec"><p class="dtitle">${ic('list')}Watchlist</p><p class="dempty">Your watchlist is empty. Search for the products you use and add them, so ShelfLove can keep an eye on them.</p><div class="row"><button class="btn" data-act="wlstart">Add your first product</button></div></div>`
     :`<div class="dsec"><p class="dtitle">${ic('list')}Watchlist<span class="n">${S.products.length} product${S.products.length>1?'s':''}</span></p>
-      <div class="dstat" style="--ph:-${Date.now()%800}ms"><button class="g${ok?' blink':''}" data-act="f:ok"><b>${ok}</b>Looks fine</button><button class="a${chk.length+emp.length?' blink':''}" data-act="f:attn"><b>${chk.length+emp.length}</b>Needs a look</button><button class="o" data-act="care"><b>${A.filter(r=>r.a.status==='care').length}</b>Use with care</button><button class="r${bad.length?' blink':''}" data-act="f:bad"><b>${bad.length}</b>Not safe</button></div>
+      <div class="dstat" style="--ph:-${Date.now()%800}ms"><button class="g${ok?' blink':''}" data-act="f:ok"><b>${ok}</b>Looks fine</button><button class="a${chk.length+emp.length?' blink':''}" data-act="f:attn"><b>${chk.length+emp.length}</b>Needs a look</button><button class="o" data-act="f:care"><b>${A.filter(r=>r.a.status==='care').length}</b>Use with care</button><button class="r${bad.length?' blink':''}" data-act="f:bad"><b>${bad.length}</b>Not safe</button></div>
       <div class="dchips">${[['skin','Skin & body'],['hair','Hair'],['food','Food & drink']].map(([k,l])=>tc(k)?`<span>${l}<b>${tc(k)}</b></span>`:'').join('')}</div>
       <div class="row"><button class="btn quiet" data-act="f:all">Open watchlist</button></div></div>`;
   const dbTile=`<div class="dsec dwide"><p class="dtitle">${ic('refresh')}Database updates</p><p class="dempty">Checks your watchlist products for changed ingredient lists.${CATA&&CATA.updated?`<br><small style="font-size:13px">Product catalogue: ${CATA.count?CATA.count.toLocaleString('en-GB')+' products, ':''}updated ${esc(new Date(CATA.updated).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))}</small>`:''}</p>
@@ -1717,7 +1721,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='home'||act==='dash'){ui.view='dash';ui.filter='all';ui.adding=false;clearDraft();const g=$('#gs');g.value='';render();scrollTo({top:0,behavior:'smooth'});return}
   if(act==='menu'){$('#app').classList.toggle('open')}
   else if(act==='sel'){S.sel=arg;ui.view='product';resetDraft();render();autoRefresh(cur())}
-  else if(act==='f'){ui.filter=arg;if(ui.view!=='product'){ui.view='product';resetDraft()}render();if(innerWidth<=1100)$('#ltitle').scrollIntoView({behavior:'smooth'})}
+  else if(act==='f'){ui.filter=arg;if(ui.view!=='product'){ui.view='product';ui.cat='all';resetDraft()}render();if(innerWidth<=1100)$('#ltitle').scrollIntoView({behavior:'smooth'})}
   else if(act==='addp'){ui.pf={brand:'',name:'',ean:'',cat:'skin',filt:ui.pf.filt||'all',touched:false};ui.pick=null;ui.view='new';render();toDetail();const n=$('#pb');n&&n.focus()}
   else if(act==='usef'){const x=ui.found[+arg];if(!x)return;
     const np={id:uid(),name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:x.ing?[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'',raw:x.ing}]:[],img:x.img||'',page:pageUrl(x),checked:today(),added:new Date().toISOString()};
@@ -1727,7 +1731,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     toast('“'+t+'” added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==e);touch('settings');render()})}
   else if(act==='avrm'){const i=S.allergens.findIndex(x=>x.id===arg);if(i<0)return;const e=S.allergens[i];S.allergens.splice(i,1);touch('settings');render();
     toast(allergenLabel(e)+' removed from your avoid list',()=>{S.allergens.splice(Math.min(i,S.allergens.length),0,e);touch('settings');render()})}
-  else if(act==='cat'){ui.cat=arg;renderList()}
+  else if(act==='cat'){ui.cat=arg;render()}
   else if(act==='af'){ui.afilt=arg;renderDetail();renderAllergens()}
   else if(act==='qpick'){runQuick(ui.qfound[+arg])}
   else if(act==='qadd'&&p&&p.quick){if(p.matched&&p.name)saveQuick(p.name,p.brand||'');else{const q=$('#qn');if(q){q.focus();q.scrollIntoView({block:'center'})}}}

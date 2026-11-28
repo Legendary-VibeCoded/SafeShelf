@@ -73,6 +73,9 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Every scope in the search dropdown (All, Ingredients, Products, Brands) still shows the right kinds of results;
       new result kinds are assigned to a scope in `gsItems`.
 - [ ] Ingredients are ranked by their own name (`ingScore`), not by words in their description.
+- [ ] Every result kind does something when its row is clicked (`gsPick`), not only via its buttons.
+- [ ] Unsafe products in search (`searchStatus` / `markUnsafe`) handle every result kind and avoid-entry type,
+      and respect the Settings choice (light red or hidden; watchlist items always stay visible).
 
 ## 7. Catalogue and name index
 
@@ -91,6 +94,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Verdicts and the bell are calculated live, so new terms apply immediately.
       If a stored or cached verdict is ever added, recompute it after vocabulary changes, without notifying her about every product.
 - [ ] The scheduled re-check (private data repo, planned) must use the same matching code as the app.
+- [ ] The dashboard's "Needs attention" and counts use the same `analyze()` statuses as the watchlist and the bell.
+- [ ] Auto-refresh still only runs on the dashboard while nobody is using the app (`autoOk`), and calls the same `refreshAll()`.
 
 ## 9. Tests before pushing
 

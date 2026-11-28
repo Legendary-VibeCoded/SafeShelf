@@ -96,6 +96,14 @@ Search and flagging use **different code paths**, so a term can easily be findab
       Otherwise they only appear after the Monday rebuild.
 - [ ] After deploy: check a shard on the live site, e.g. `catalogue/n/ket.json` and `catalogue/i/pan.json`.
 
+## 7b. Where to buy
+
+- [ ] Shop search links (`SHOPS` in the app) were checked in Nov 2026 against real links and the shops' robots.txt.
+      If a shop redesigns and a link lands on an error page, update its entry; DA uses a Google site search
+      because it has no public search link.
+- [ ] Shops' robots.txt files forbid automated access to their search pages, so any automatic "in stock" check
+      must stay user-triggered, low-volume and cached, or use an official API.
+
 ## 8. Verdicts
 
 - [ ] Verdicts and the bell are calculated live, so new terms apply immediately.

@@ -234,6 +234,10 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent);background:var(--card)}.btn.danger:hover{background:var(--badbg)}
 .swrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tbrand{color:inherit;text-decoration:none;font-weight:inherit}
+.shops{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0}.shops>span{font-size:13px;font-weight:600;color:var(--mut);margin-right:4px}
+.shop{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--card)}
+.shop svg{width:12px;height:12px;color:var(--mut)}.shop:hover{background:var(--hov)}
+.shops.mini{margin-top:8px;gap:4px}.shops.mini>span{font-size:12px}.shops.mini .shop{padding:3px 8px;font-size:12px}
 </style>
 </head>
 <body>
@@ -443,7 +447,7 @@ const cur=()=>ui.view==='quick'?ui.quick:products().find(x=>x.id===S.sel);
 const RANK={bad:0,check:1,empty:2,ok:3};
 const FILTERS={all:'All products',attn:'Needs a look',bad:'Not safe for you',ok:'Looks fine','cat:skin':'Skin & body','cat:hair':'Hair','cat:food':'Food & drink'};
 const passes=(f,p,a)=>f==='all'||(f==='attn'&&(a.status==='check'||a.status==='empty'))||(f==='bad'&&a.status==='bad')||(f==='ok'&&a.status==='ok')||(f.startsWith('cat:')&&typeOf(p)===f.slice(4));
-const ICONS={grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+const ICONS={ext:'<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
  scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',
  list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',alert:'<path d="M12 3.5l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
  x:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
@@ -945,10 +949,25 @@ function ratingDetails(a){if(!a||!a.src||!a.src.length||!S.allergens.length)retu
   return`<details class="rate"><summary>How was this rated?</summary><p class="rsum">${esc(sum)}</p>
     <div class="scroll"><table class="rt"><thead><tr><th>Source</th><th>Result</th><th>Compared with the main source</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="rsum">The main source is the most trustworthy recent one: your own label photo counts most, then the brand's site, then shop pages, then databases, and newer counts more than older. <b>Red</b>: a source from the last 18 months (or the main source) lists something on your avoid list, even if others don't. <b>Amber</b>: sources disagree, an ingredient is possibly related, or the newest information is over a year old. <b>Green</b>: everything agrees and nothing is flagged.</p></details>`}
+/* ---------- where to buy: search links on Dutch shop sites (checked Nov 2026) ---------- */
+const SHOPS={
+  kruidvat:['Kruidvat',q=>'https://www.kruidvat.nl/search?q='+q+'&text='+q+'&searchType=manual'],
+  etos:['Etos',q=>'https://www.etos.nl/search/?q='+q],
+  da:['DA',q=>'https://www.google.com/search?q='+encodeURIComponent('site:da.nl ')+q,'Google search on da.nl (DA has no public search link)'],
+  bol:['bol.com',q=>'https://www.bol.com/nl/nl/s/?searchtext='+q],
+  action:['Action',q=>'https://www.action.com/nl-nl/search/?q='+q],
+  hb:['Holland & Barrett',q=>'https://www.hollandandbarrett.nl/search/?isSearch=true&query='+q],
+  ah:['Albert Heijn',q=>'https://www.ah.nl/zoeken?query='+q],
+  jumbo:['Jumbo',q=>'https://www.jumbo.com/producten/?searchType=keyword&searchTerms='+q]};
+const SHOPSETS={skin:['kruidvat','etos','da','bol','action','hb','ah'],hair:['kruidvat','etos','da','bol','action','hb','ah'],food:['ah','jumbo','hb','kruidvat','action','bol']};
+function shopQuery(x){let n=String(x.name||'').replace(/\b\d+([.,]\d+)?\s*(ml|l|g|kg|cl|st|stuks|x)\b/gi,' ').replace(/\s+/g,' ').trim();
+  const b=String(x.brand||'').trim();if(b&&!norm(n).startsWith(norm(b)))n=b+' '+n;return n.slice(0,90)}
+function shopLinks(x,cls){if(!x||!x.name)return'';const q=encodeURIComponent(shopQuery(x));const set=SHOPSETS[typeOf(x)]||SHOPSETS.skin;
+  return`<div class="shops ${cls||''}"><span>Where to buy</span>${set.map(k=>{const[l,u,t]=SHOPS[k];return`<a class="shop" href="${esc(u(q))}" target="_blank" rel="noopener" title="${esc(t||'Search '+l+' for “'+shopQuery(x)+'”')}">${esc(l)}${ic('ext')}</a>`}).join('')}</div>`}
 function actionBar(p){const busy=ui.upd[p.id]==='busy'||(ui.match[p.id]&&ui.match[p.id].busy)||(p.quick&&ui.qbusy);
   const b=(act,icon,label,cls)=>`<button class="btn quiet act ${cls||''}" data-act="${act}">${ic(icon)}<span>${label}</span></button>`;
   if(p.quick&&!p.matched)return`<div class="actions">${b('qadd','plus','Add to watchlist','primary')}</div>`;
-  return`<div class="actions">${p.quick?b('qadd','plus','Add to watchlist','primary'):b('rmp','minus','Remove from watchlist','danger')}${b('alts','sprout','Find alternatives')}</div>`}
+  return`<div class="actions">${p.quick?b('qadd','plus','Add to watchlist','primary'):b('rmp','minus','Remove from watchlist','danger')}${b('alts','sprout','Find alternatives')}</div>`+shopLinks(p)}
 const PROPS=new Set(['dandruff','curl','volume','repair','colour','sensitive','dry skin','oily','anti-ageing','ointment','kids','men','fragrance free','gluten free','lactose free','sugar free','vegan','baby']);
 function typeKeyword(p){const n=norm(p.name||'');let best=null;
   SYN.forEach(g=>{if(PROPS.has(g[0]))return;g.forEach(t=>{if(t.length<3)return;if(new RegExp('(^|[^a-z])'+esc_re(t)+'(?![a-z])').test(n)||(t.length>=6&&n.includes(t))){if(!best||t.length>best.t.length)best={g:g[0],t}}})});
@@ -972,9 +991,9 @@ async function findAlternatives(p){const key=p.id;
 function altPanel(p){const m=ui.alt2[p.id];if(!m&&!ui.alts)return'';let h='';
   if(m){if(m.busy)h='<p class="note">Looking for alternatives…</p>';else if(m.err)h=`<p class="note">${esc(m.err)}</p>`;
     else h=`<p class="note" style="margin:4px 0 10px">${m.items.length?`Other ${esc(m.kw)} products with nothing from your avoid list in their ingredients:`:'No safe alternatives found in the open databases.'}</p>`+
-      (m.items.length?`<div class="srcs">${m.items.map((r,i)=>`<div class="card src" style="background:var(--bg)">${thumb({img:r.x.img,cat:r.x.cat,cats:r.x.cats},56)}<div style="flex:1 1 160px"><b>${esc(r.x.name)}</b><p>${esc(r.x.brand||'')} · ${r.st==='ok'?'looks fine':'needs a look'}</p></div><button class="btn quiet" data-act="altv:${i}">View</button></div>`).join('')}</div>`:'')}
+      (m.items.length?`<div class="srcs">${m.items.map((r,i)=>`<div class="card src" style="background:var(--bg)">${thumb({img:r.x.img,cat:r.x.cat,cats:r.x.cats},56)}<div style="flex:1 1 160px"><b>${esc(r.x.name)}</b><p>${esc(r.x.brand||'')} · ${r.st==='ok'?'looks fine':'needs a look'}</p>${shopLinks(r.x,'mini')}</div><button class="btn quiet" data-act="altv:${i}">View</button></div>`).join('')}</div>`:'')}
   if(sample)h+=`<div class="row"><button class="btn ghost" data-act="alt" ${ui.busy?'disabled':''}>Ask Claude for more ideas</button></div>`;
-  if(ui.alts)h+=`<div class="alts">${ui.alts.length?ui.alts.map((x,i)=>`<div class="card src"><div><b>${esc(x.name)}</b> · ${esc(x.brand)}<p>${esc(x.why)}</p></div><button class="btn quiet" data-act="watch:${i}">Watch and check</button></div>`).join(''):'<p class="note">No suggestions came back.</p>'}<p class="note">Ideas from Claude's general knowledge, which can be out of date. Check each one before buying.</p></div>`;
+  if(ui.alts)h+=`<div class="alts">${ui.alts.length?ui.alts.map((x,i)=>`<div class="card src"><div><b>${esc(x.name)}</b> · ${esc(x.brand)}<p>${esc(x.why)}</p>${shopLinks({name:x.name,brand:x.brand,cat:p.cat},'mini')}</div><button class="btn quiet" data-act="watch:${i}">Watch and check</button></div>`).join(''):'<p class="note">No suggestions came back.</p>'}<p class="note">Ideas from Claude's general knowledge, which can be out of date. Check each one before buying.</p></div>`;
   return`<div class="card" style="margin-top:14px"><b>Alternatives</b>${h}</div>`}
 function openPreview(x){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;clearDraft();ui.draft.kind='label';runQuick(x);toDetail()}
 function openLookup(L){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:L.brand||'',name:L.name||'',ean:L.ean||''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;clearDraft();ui.draft.kind='label';render();toDetail();quickLookup()}

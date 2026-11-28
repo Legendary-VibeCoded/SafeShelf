@@ -1905,7 +1905,7 @@ function tourPlace(){if(!tour.els)return;const st=TOUR[tour.i];const{h,c}=tour.e
     for(let i=0;i<9;i++){const h=document.createElement('span');h.className='lheart';h.innerHTML=H;const sz=10+Math.random()*12;
       h.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px;--sz:${sz}px;--dx:${(Math.random()-.5)*120}px;--dy:${-90-Math.random()*130}px;--rot:${(Math.random()-.5)*50}deg;--dur:${1.4+Math.random()*.9}s;animation-delay:${i*70}ms;opacity:0`;
       if(i%3===1)h.style.color='var(--bad)';document.body.appendChild(h);h.addEventListener('animationend',()=>h.remove())}})})();
-window.ShelfLoveDebug={parseList,dietCheck,DIETS,veganState,analyze};
+window.ShelfLoveDebug={parseList,dietCheck,DIETS,veganState,analyze,catalog,knownIng,norm,termAlts,GROUPS,ENUMS,E2CI};
 setupGlobal();render();autoRefresh(cur());loadCatalogue();loadSources();
 try{if(!localStorage.getItem(TOUR_KEY)&&!S.allergens.length&&!S.products.length&&!S.safe.length)setTimeout(()=>{if(!S.allergens.length&&!S.products.length&&!tour.els)startTour()},700)}catch(e){}
 

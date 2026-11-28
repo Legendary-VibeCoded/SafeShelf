@@ -694,12 +694,9 @@ function renderSide(){
   const recent=[...ps].map(p=>({p,d:(p.sources||[]).reduce((m,s)=>s.date>m?s.date:m,'')})).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5);
   $('#side').innerHTML=`<a class="brand" href="./" data-act="home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(16 24.3) scale(1.22) translate(-16 -21.2)"><path d="M16 21.2c-.4 0-7.6-4.4-7.6-9.6a4.1 4.1 0 0 1 7.6-2.2 4.1 4.1 0 0 1 7.6 2.2c0 5.2-7.2 9.6-7.6 9.6z" fill="currentColor"/><path d="M12.6 10.6a2 2 0 0 0-1.9 1.6" fill="none" stroke="var(--bg)" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></g><path d="M4 25.5h24" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><path d="M8 25.5v3M24 25.5v3" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>ShelfLove</a>
    ${nav('dash','grid','Dashboard',nb+na||null,nb?'r':na?'a':'',ui.view==='dash')}
-   ${nav('diet','leaf','Broad filter',S.diet.length||null,'',ui.view==='diet')}
-   ${nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid')}
-   ${nav('care','careic','Use with care',S.care.length||null,'',ui.view==='care')}
-   ${nav('f:all','list','Watchlist',cnt('all')||null,'',ui.view==='product')}
-   ${nav('safe','check','Safe list',S.safe.length||null,'',ui.view==='safe')}
    ${nav('quick','scan','Quick check',null,'',ui.view==='quick')}
+   ${nav('diet','leaf','Broad filter',S.diet.length||null,'',ui.view==='diet')}
+   ${sec('l','My lists',nav('f:all','list','Watchlist',cnt('all')||null,'',ui.view==='product')+nav('safe','check','Safe list',S.safe.length||null,'',ui.view==='safe')+nav('care','careic','Use with care',S.care.length||null,'',ui.view==='care')+nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid'))}
    ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('settings','gear','Settings',null,'',ui.view==='settings')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
    ${sec('r','Recent',recent.map(({p})=>{const a=A.find(r=>r.p===p).a;return`<button class="nav" data-act="sel:${esc(p.id)}" ${ui.view==='product'&&S.sel===p.id?'aria-current="true"':''}><i class="rdot s-${a.status}"></i><span>${esc(p.name)}</span></button>`}).join(''))}
    <div class="foot"><i></i><span id="sync">${esc(syncText)}</span></div>`}
@@ -1911,9 +1908,9 @@ function tourPlace(){if(!tour.els)return;const st=TOUR[tour.i];const{h,c}=tour.e
   if(rr-l<vw*.5&&b-t>vh*.5){const right=rr+14;if(right+cw<vw-12){cl=right;ct=Math.max(12,Math.min(t,vh-ch-12))}else if(l-cw-14>12){cl=l-cw-14;ct=Math.max(12,Math.min(t,vh-ch-12))}}
   c.style.left=Math.round(cl)+'px';c.style.top=Math.round(ct)+'px'}
 
-/* a little secret: ctrl/cmd-click the monkey */
+/* a little secret: click the monkey */
 (()=>{const m=document.getElementById('monkey');if(!m)return;const H='<svg viewBox="0 0 32 32" width="100%" height="100%"><path d="M16 27c-.5 0-12-7-12-15a6 6 0 0 1 12-3 6 6 0 0 1 12 3c0 8-11.5 15-12 15z" fill="currentColor"/></svg>';
-  m.addEventListener('click',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const r=m.getBoundingClientRect();
+  m.addEventListener('click',e=>{e.preventDefault();const r=m.getBoundingClientRect();
     for(let i=0;i<9;i++){const h=document.createElement('span');h.className='lheart';h.innerHTML=H;const sz=10+Math.random()*12;
       h.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px;--sz:${sz}px;--dx:${(Math.random()-.5)*120}px;--dy:${-90-Math.random()*130}px;--rot:${(Math.random()-.5)*50}deg;--dur:${1.4+Math.random()*.9}s;animation-delay:${i*70}ms;opacity:0`;
       if(i%3===1)h.style.color='var(--bad)';document.body.appendChild(h);h.addEventListener('animationend',()=>h.remove())}})})();

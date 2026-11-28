@@ -38,6 +38,10 @@ Search and flagging use **different code paths**, so a term can easily be findab
       the same way: top-level commas and semicolons, **not** commas between digits (2,4-…, 1,2-hexanediol, 12,5%),
       brackets attached to a chemical name stay part of it.
 
+- [ ] List quality: a list without a single real word (4+ letters, like "Ty" or "-") is unusable in the app
+      (`listUsable`) **and** dropped by the builder; skin and hair lists with fewer than 3 ingredients get
+      "may be incomplete" (`looksIncomplete`), never a plain "Looks fine".
+
 ## 3. Entries she already saved
 
 - [ ] Never rename a term, code or group key. Add aliases instead; saved entries are linked by their `term` / `key`.

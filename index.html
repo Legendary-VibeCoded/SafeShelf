@@ -393,12 +393,20 @@ function analyze(p){const a=analyzeIng(p);const av=avoidedBy(p);if(!av)return a;
   const b=av.type==='brand';
   return{...a,status:'bad',tag:'On your avoid list',head:b?'You avoid '+av.brand:'You avoid this product',
     why:[b?'Every product from '+av.brand+' is on your avoid list.':'This product is on your avoid list.',...(a.status==='bad'?[a.head+'.']:[])],short:b?av.brand+' is on your avoid list':'On your avoid list',avoided:av}}
+// a usable list has at least one real word (4+ letters); "Ty", "-" or "1" are not ingredient lists
+function listUsable(items){return items.some(i=>/[a-z]{4,}/.test(i.name))}
+// skin and hair products almost always list several ingredients; 1 or 2 usually means the list was cut off
+function looksIncomplete(p,best){const t=typeOf(p);if(t==='food'||!best)return false;const n=best.items.length;
+  return n<3&&!best.items.some(i=>/\b(oil|olie|butter|boter|wax|was|extract|gel|clay|klei)\b/.test(i.name))}
 function analyzeIng(p){
   const now=Date.now();
   const src=(p.sources||[]).map(s=>{const items=parseList(s.raw);const ageM=(now-(Date.parse(s.date)||now))/2.63e9;
     const w=(TRUST[s.kind]||1)*(ageM<6?1:ageM<18?0.6:0.3);const hits=new Map();
     items.forEach(it=>{const m=matchItem(it);if(m)hits.set(it.name,m)});
-    return{...s,items,ageM,w,hits,set:new Set(items.map(i=>i.name))}}).filter(s=>s.items.length);
+    return{...s,items,ageM,w,hits,set:new Set(items.map(i=>i.name))}}).filter(s=>s.items.length&&listUsable(s.items));
+  const junk=(p.sources||[]).filter(s=>String(s.raw||'').trim()&&!src.some(x=>x.id===s.id&&x.raw===s.raw));
+  if(!src.length&&junk.length){const j=junk[0];const t=String(j.raw).trim().replace(/\s+/g,' ');
+    return{status:'empty',src,tag:'Ingredient list unusable',head:'The ingredient list looks broken',why:[`The list from ${j.where||KIND[j.kind]||'this source'} only says “${t.length>40?t.slice(0,40)+'…':t}”, which isn't a real ingredient list. The database entry is probably incomplete.`,'Add the list from the label, the brand site or a shop page to check this product.'],short:'Ingredient list looks broken'}}
   if(!src.length)return{status:'empty',src,tag:'Not checked yet',head:'No ingredient list yet',why:['Add a list from a shop page, the brand site or a photo of the label.'],short:'No ingredient list yet'};
   const best=[...src].sort((a,b)=>b.w-a.w||String(b.date).localeCompare(String(a.date)))[0];
   src.forEach(s=>{s.best=s===best;s.added=[...s.set].filter(n=>!best.set.has(n));s.removed=[...best.set].filter(n=>!s.set.has(n));s.differs=!s.best&&(s.added.length+s.removed.length)>0});
@@ -422,6 +430,7 @@ function analyzeIng(p){
   if(diffs.length||soft.size||oldOnly.size||best.ageM>12){
     const head=diffs.length?'Sources disagree, check the label':soft.size?'Possibly related: '+[...soft.keys()].join(', '):oldOnly.size?'Flagged in an old source only':'Information is getting old';
     return{status:'check',src,best,tag:'Needs a look',head,why,short:head}}
+  if(looksIncomplete(p,best))return{status:'check',src,best,tag:'Needs a look',head:'Ingredient list may be incomplete',why:[`Only ${best.items.length} ingredient${best.items.length>1?'s':''} listed (${best.items.map(i=>i.name).join(', ')}). Skin and hair products almost always have more, so this list was probably cut off in the database.`,'Nothing on it is on your avoid list, but check the label to be sure.'],short:'Ingredient list may be incomplete'};
   return{status:'ok',src,best,tag:`Looks fine · ${src.length} source${src.length>1?'s':''} agree${src.length>1?'':'s'}`,head:'Nothing from your list',why:why.length?why:['All sources agree and none lists anything on your avoid list.'],short:'Nothing from your list'}}
 
 /* ---------- rendering ---------- */
@@ -513,7 +522,7 @@ let lastAnimKey='';
 /* ---------- dashboard ---------- */
 const fmtTime=t=>{if(!t)return'never';const d=new Date(t),now=new Date();const hm=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===now.toDateString()?'today at '+hm:d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' at '+hm};
 function dashHTML(){
-  const A=S.products.map(p=>({p,a:analyze(p)}));const bad=A.filter(r=>r.a.status==='bad'),chk=A.filter(r=>r.a.status==='check'),emp=A.filter(r=>r.a.status==='empty'&&!(r.p.sources||[]).length);
+  const A=S.products.map(p=>({p,a:analyze(p)}));const bad=A.filter(r=>r.a.status==='bad'),chk=A.filter(r=>r.a.status==='check'),emp=A.filter(r=>r.a.status==='empty');
   const tile=(r,cls)=>`<button data-act="sel:${esc(r.p.id)}" class="${cls}">${thumb(r.p,40)}<span style="min-width:0"><b>${esc(r.p.name)}</b><small>${esc((r.p.brand?r.p.brand+' · ':'')+r.a.short)}</small></span></button>`;
   const noAvoid=!S.allergens.length,noWatch=!S.products.length;
   let attn='';

@@ -248,6 +248,9 @@ def main(argv):
                     continue
                 img = image(p, code, base)
                 ing = first(p.get("ingredients_text_nl"), p.get("ingredients_text"), p.get("ingredients_text_en"))[:2500]
+                if ing and not re.search(r"[a-z]{4,}", norm(ing)):  # "Ty", "-", "1": not an ingredient list
+                    ing = ""
+                    stats["junk_ingredients"] += 1
                 if not img and not ing:
                     stats["skip_empty"] += 1
                     continue
@@ -302,7 +305,7 @@ def main(argv):
         json.dump({"updated": datetime.date.today().isoformat(), "count": stats["kept"], "brands": index}, fh,
                   ensure_ascii=False, separators=(",", ":"))
     print(f"Done: {stats['kept']:,} products ({stats['with_image']:,} with photo, {stats['with_ingredients']:,} with ingredients) "
-          f"in {len(index):,} brands ({stats['merged']:,} duplicates merged). Skipped {stats['skip_incomplete']:,} incomplete, {stats['skip_empty']:,} without photo or ingredients.")
+          f"in {len(index):,} brands ({stats['merged']:,} duplicates merged, {stats['junk_ingredients']:,} broken ingredient lists dropped). Skipped {stats['skip_incomplete']:,} incomplete, {stats['skip_empty']:,} without photo or ingredients.")
     return 0
 
 

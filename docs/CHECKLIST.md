@@ -83,6 +83,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] `withDiet()` folds diet results into `analyze()`, so dashboard, watchlist, verdicts, search marking/hiding and alternatives all follow. Check `markUnsafe` and the FULL fetch in `searchStatus` still run when only diets are set (no avoid list).
 - [ ] One main diet at a time (`DIET_MAIN`, radio buttons); extra restrictions combine freely. `DIET_COVERS` says which extras a main diet already includes (shown as "included with …"). Old saved data with several main diets is cleaned by `normDiet()`.
 - [ ] `DIET_ALG` lists which of the 14 allergens each diet already rules out; their buttons show "via <diet>" and switch on and off with the diet without touching the avoid list.
+- [ ] Multi-word entries stay whole in the word lists ("fish oil", not "fish" + "oil"); Dutch compounds (kipfilet, rundergehakt) are caught by the word-start regex on `DLIST.meat`, with exceptions in `MEAT_NOT` (kippeneieren, kipkruiden).
+- [ ] Quick check (`startScan`, `quickEan`, `quickLanding`): a scanned barcode goes through `quickLookup` → `runQuick`, so the result uses the same `analyze()` as everything else. The camera stops when leaving the page or hiding the app.
 - [ ] New EU allergen: add a group to `GROUPS`, an entry in `EU14`, `G2B` and `BADGE`, and an icon in `ICONS`.
 - [ ] Vegan leaf: `veganState()` (label/analysis tags, or name-index flag 4) and never when the ingredient list has a clear animal ingredient.
 - [ ] Search: diet words in `DIET_WORDS` show a Broad filter row with Turn on/off.

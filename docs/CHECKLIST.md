@@ -75,6 +75,17 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] `S.safe` is saved everywhere the avoid list is: localStorage, Claude account sync (settings doc), backup copy and restore.
 - [ ] Search rows show the ✓ for safe items and offer Add to / Remove from safe list (not for groups or custom text).
 
+## 4c. Broad filter (diets) and the 14 allergens
+
+- [ ] Diet rules live in `DIETS`, `DLIST`, `DMAYBE`, `DPORK`, `DBEEF`, `DALC`, `DLACT` and `dietRules()`. A new animal ingredient goes in the right list; a plant ingredient with an animal word in its name ("cocoa butter", "kokosmelk", "graham") goes in `PLANT_NOT`.
+- [ ] Watch for short words hiding inside other words ("bone" in "bonen", "ham" in "graham", E120 in E1200): use the exact list or a regex instead of a plain substring.
+- [ ] `dietCheck()` skips safe-list ingredients and respects labels (vegan/vegetarian label turns a hard hit into Needs a look; lactose-free label clears lactose).
+- [ ] `withDiet()` folds diet results into `analyze()`, so dashboard, watchlist, verdicts, search marking/hiding and alternatives all follow. Check `markUnsafe` and the FULL fetch in `searchStatus` still run when only diets are set (no avoid list).
+- [ ] New EU allergen: add a group to `GROUPS`, an entry in `EU14`, `G2B` and `BADGE`, and an icon in `ICONS`.
+- [ ] Vegan leaf: `veganState()` (label/analysis tags, or name-index flag 4) and never when the ingredient list has a clear animal ingredient.
+- [ ] Search: diet words in `DIET_WORDS` show a Broad filter row with Turn on/off.
+- [ ] `S.diet` is saved in localStorage, the account sync settings doc and backups.
+
 ## 5. Adding products
 
 - [ ] Every path that puts a product on the watchlist goes through `guardWatch()` (conflict dialog):

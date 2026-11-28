@@ -254,6 +254,22 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .dchips span b{color:var(--mut);font-weight:600;margin-left:4px}
 .dempty{color:var(--mut);margin:0}
 .setsec h3{margin:4px 0 4px}
+.vleaf{display:inline-grid;place-items:center;width:1.05em;height:1.05em;margin-left:.3em;vertical-align:-.12em;color:var(--ok)}.vleaf svg{width:100%;height:100%}
+.algs{display:flex;flex-wrap:wrap;gap:10px 6px;margin:14px 0 4px}
+.alg{display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;text-align:center;font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.2}
+.alg i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:2.5px solid var(--ac);color:var(--ac);background:var(--bg)}.alg i svg{width:26px;height:26px}
+.alg.on i{background:var(--ac);color:#fff}.alg.may i{border-style:dashed}.alg small{font-size:11px;font-weight:500;color:var(--mut)}
+.alg.mine i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--bad)}.alg.mine small{color:var(--bad);font-weight:700}
+.algpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 8px;margin:10px 0 24px;max-width:760px}
+.alg.pick{width:auto;border:1px solid transparent;background:none;border-radius:14px;padding:10px 4px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--ink)}.alg.pick:hover{background:var(--hov)}
+.alg.pick:not(.on) i{opacity:.85}.alg.pick.on{background:var(--card);border-color:var(--line)}
+.drows{display:flex;flex-direction:column;gap:8px;margin:8px 0 18px;max-width:760px}
+.drow{position:relative;display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 16px;cursor:pointer}
+.drow:hover{background:var(--hov)}.drow.on{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.drow input{position:absolute;opacity:0;pointer-events:none}.drow .dbox{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;border:2px solid var(--line);margin-top:1px;color:transparent}
+.drow.on .dbox{background:var(--ok);border-color:var(--ok);color:var(--onst)}.drow .dbox svg{width:15px;height:15px}.drow input:focus-visible+.dbox{outline:2px solid var(--brand);outline-offset:2px}
+.drow b{font-size:16px}.drow em{font-style:normal;font-size:12px;color:var(--mut);margin-left:8px;border:1px solid var(--line);border-radius:999px;padding:1px 8px}.drow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.lead{color:var(--mut);max-width:760px}.dsum{margin:-4px 0 8px}
 .themes{display:flex;gap:12px;margin-top:12px;flex-wrap:wrap}.tpick{position:relative;display:flex;flex-direction:column;gap:8px;cursor:pointer;width:150px}.tpick input{position:absolute;opacity:0;pointer-events:none}
 .tprev{display:grid;grid-template-columns:30% 1fr;grid-template-rows:22px 1fr;gap:5px;height:92px;border-radius:12px;padding:7px;border:2px solid var(--line)}.tprev i:nth-child(1){grid-row:1/3;border-radius:6px}.tprev i:nth-child(2){border-radius:5px}.tprev i:nth-child(3){border-radius:6px}
 .tprev.tl{background:#fff}.tprev.tl i:nth-child(1){background:#f8f6f4}.tprev.tl i:nth-child(2){background:#f6ddd5}.tprev.tl i:nth-child(3){background:#fbf7f8;box-shadow:inset 0 0 0 1px #eadfe2}
@@ -365,9 +381,99 @@ const GROUPS={
   sulfates:G('Sulfates (cleansing)','SLS, SLES, ammonium lauryl/laureth sulfate, sodium coco sulfate and other sulfate cleansers',['sulfate','sulphate','sulfaat'],{exact:['sls','sles','als','ales'],
     not:['magnesium sulfate','magnesium sulphate','zinc sulfate','zinc sulphate','copper sulfate','sodium sulfate','sodium sulphate','calcium sulfate','ferrous sulfate','iron sulfate','potassium sulfate','aluminum sulfate','aluminium sulfate','ammonium sulfate','barium sulfate','manganese sulfate','chondroitin sulfate','glucosamine sulfate','dextran sulfate','hydroxylamine sulfate','methosulfate','ethosulfate','diamine sulfate','phenylenediamine sulfate','aminophenol sulfate','pyrazole sulfate','magnesiumsulfaat','zinksulfaat','natriumsulfaat','calciumsulfaat','ijzersulfaat','kopersulfaat'],
     maybe:['magnesium sulfate','zinc sulfate','sodium sulfate','calcium sulfate'],why:'a sulfate salt (mineral), not a cleansing sulfate',alias:'sls sles sulfaat sulphate sulfaatvrij'}),
+  fish:G('Fish','Fish, fish oil, fish sauce and fish gelatin',['fish','anchovy','ansjovis','tuna','tonijn','salmon','zalm','kabeljauw','herring','haring','mackerel','makreel','sardine','sardien','surimi','pollock','koolvis','tilapia','pangasius','visolie','visbouillon','vissaus','visgelatine','vispoeder','heek','plaice','forel','trout','paling','eel '],{exact:['vis','cod','eel'],maybe:['worcestershire','worcester sauce','worcestersaus'],why:'usually made with anchovy',alias:'vis'}),
+  crustaceans:G('Crustaceans','Shrimp, prawn, crab, lobster and krill',['shrimp','garnaal','garnalen','prawn','crab','krab','lobster','kreeft','langoustine','crayfish','rivierkreeft','krill','crustacean','schaaldier'],{maybe:['chitosan','glucosamine'],why:'often made from crustacean shells',alias:'schaaldieren shellfish'}),
+  molluscs:G('Molluscs','Mussels, oysters, squid, octopus and snails',['mussel','mossel','oyster','oester','clam','venusschelp','squid','inktvis','calamari','octopus','scallop','sint-jakobsschelp','escargot','mollusc','weekdier','abalone','whelk','wulk','kokkel','cockle'],{maybe:['snail secretion','snail mucin','slakkenslijm'],why:'made by snails',alias:'weekdieren slakken'}),
+  celery:G('Celery','Celery, celeriac and celery seed or salt',['celery','selderij','selderie','celeriac','apium graveolens'],{alias:'selderij knolselderij'}),
+  mustard:G('Mustard','Mustard, mustard seed and mustard oil',['mustard','mosterd','sinapis','brassica nigra','brassica juncea','moutarde'],{alias:'mosterd'}),
+  lupin:G('Lupin','Lupin flour, lupin seeds and lupin protein',['lupin','lupine','lupinus'],{alias:'lupine'}),
   lanolin:G('Lanolin','Wool wax and lanolin alcohol',['lanolin','adeps lanae','wool alcohol','wool wax']),
   palm:G('Palm oil','Palm oil and palm kernel oil',['palm oil','palm kernel','elaeis guineensis','palmolie','palmpitolie'])
 };
+/* ---------- broad filter: diets ---------- */
+// what someone doesn't eat or use; `all` diets also apply to skin and hair products, the rest only to food and drinks
+const DIETS={
+  vegan:{label:'Vegan',no:'Not vegan',def:'No animal products at all: no meat, fish, dairy, eggs, honey, gelatin, carmine or beeswax.',all:true,icon:'leaf'},
+  vegetarian:{label:'Vegetarian',no:'Not vegetarian',def:'No meat, fish or seafood, and nothing from slaughter such as gelatin or animal rennet. Dairy and eggs are fine.',all:true,icon:'veg'},
+  lacto:{label:'Lacto-vegetarian',no:'Not lacto-vegetarian',def:'Vegetarian without eggs. Dairy is fine.',all:true,icon:'milk'},
+  ovo:{label:'Ovo-vegetarian',no:'Not ovo-vegetarian',def:'Vegetarian without dairy. Eggs are fine.',all:true,icon:'egg'},
+  pesca:{label:'Pescatarian',no:'Not pescatarian',def:'Vegetarian, plus fish and seafood. No meat or poultry.',all:true,icon:'fish'},
+  lactose:{label:'Lactose intolerant',no:'Contains lactose',def:'No milk, cream, whey or yoghurt. Products labelled lactose-free are fine.',icon:'milk'},
+  nopork:{label:'No pork',no:'Contains pork',def:'No pork, bacon, ham or lard, plus a check on gelatin and emulsifiers that can come from pigs.',icon:'ban'},
+  nobeef:{label:'No beef',no:'Contains beef',def:'No beef or veal, plus a check on gelatin and tallow that can come from cattle.',icon:'ban'},
+  noalcohol:{label:'No alcohol',no:'Contains alcohol',def:'No wine, beer, spirits or liqueur in food and drinks.',icon:'ban'}};
+// plant ingredients whose names contain an animal word
+const PLANT_NOT=['coconut milk','kokosmelk','kokosnootmelk','coconut cream','kokosroom','almond milk','amandelmelk','oat milk','havermelk','haverdrink','soy milk','sojamelk','sojadrink','rice milk','rijstmelk','cocoa butter','cacaoboter','shea butter','sheaboter','butyrospermum','mango butter','mangoboter','peanut butter','pindakaas','nut butter','notenpasta','cream of tartar','wijnsteen','milk thistle','mariadistel','silybum','buttercup','honeysuckle','kamperfoelie','honeybush','lonicera','mushroom','champignon','lactic','melkzuur','lactate','lactaat','plantaardig','plant-based','vegan','soja-eiwit','sojaeiwit','erwteneiwit','pea protein','tarwe-eiwit','tarwe eiwit','rijsteiwit','aardappeleiwit','butternut','butter bean','boterbonen','fish mint','eggplant','aubergine','egg-free','eivrij','milk-free','melkvrij','lactosevrij','lactose-free','alcohol-free','alcoholvrij','alcohol free','sugar alcohol','suikeralcohol','cetyl alcohol','cetearyl alcohol','stearyl alcohol','benzyl alcohol','behenyl alcohol','lanolin alcohol','vleestomaat','beefsteak tomato','vleesvervanger','meat substitute','vegetari','graham','hertshoorn'];
+const DL=(hit,exact=[],re=null)=>({hit,exact,re});
+const DLIST={
+  meat:DL(['meat','vlees','pork','varkens','bacon','beef','rundvlees','runder','veal','kalfs','chicken','kip ','kippen','turkey','kalkoen','lamb','lamsvlees','duck','eendenvlees','goose','venison','hertenvlees','salami','chorizo','pepperoni','pancetta','prosciutto','sausage','worst','gehakt','mince','kippenbouillon','runderbouillon','beef stock','chicken stock','bone broth','meat extract','vleesextract','reuzel','tallow','talg','tallowate','dripping'],['ham','kip','spek','lam','lard']),
+  fish:DL([...'fish anchovy ansjovis tuna tonijn salmon zalm kabeljauw herring haring mackerel makreel sardine sardien surimi visolie fish oil visgelatine fish gelatin vissaus fish sauce shrimp garnaal garnalen prawn crab krab lobster kreeft krill mussel mossel oyster oester squid inktvis calamari octopus scallop chitosan caviar kaviaar'.split(' ').map(x=>x.replace(/_/g,' ')),'fish oil','fish gelatin','fish sauce'],['vis','cod']),
+  insect:DL(['carmine','karmijn','cochineal','cochenille','ci 75470'],[],/\be ?120\b/),
+  slaughter:DL(['gelatin','gelatine','e441','rennet','stremsel','e542','bone broth','bone phosphate','bone char','beendermeel','collagen','collageen','guanine']),
+  bee:DL(['honey','honing','beeswax','bijenwas','cera alba','cera flava','e901','propolis','royal jelly','koninginnengelei'],['mel']),
+  other:DL(['lanolin','adeps lanae','wool wax','wolvet','e913','silk','sericin','zijde','snail','slakkenslijm','mucin','shellac','schellak','e904','lysozyme','e1105','lactitol','e966','keratin','cholesterol','civet','musk ','castoreum','ambergris'])};
+const DMAYBE={
+  vegan:DL(['e471','mono- and diglycerides','mono- en diglyceriden','e472','e570','stearic acid','stearinezuur','e920','l-cysteine','l-cysteïne','vitamin d3','vitamine d3','cholecalciferol','glazing agent','glansmiddel','e635','e631','e627','squalene']),
+  cheese:DL(['cheese','kaas','parmesan','parmezaan','parmigiano','pecorino','grana padano','gruyere','emmentaler']),
+  porkMaybe:DL(['gelatin','gelatine','e441','e471','mono- and diglycerides','mono- en diglyceriden','e472','collagen','collageen','e920','l-cysteine']),
+  beefMaybe:DL(['gelatin','gelatine','e441','rennet','stremsel','e471','mono- and diglycerides','mono- en diglyceriden','collagen','collageen'])};
+const DPORK=DL(['pork','varkens','varken','bacon','reuzel','pancetta','prosciutto','chorizo','pepperoni','salami','pork gelatin','varkensgelatine'],['ham','spek','lard']);
+const DBEEF=DL(['beef','rundvlees','runder','veal','kalfsvlees','tallow','talg','beef gelatin','rundergelatine','ossenstaart'],['rund','kalf']);
+const DALC=DL(['alcohol','alcool','ethanol','wine','wijn','beer','bier','whisky','whiskey','brandy','cognac','vodka','liqueur','likeur','sherry','port wine','porto','sake','mirin','cider','amaretto','kirsch','advocaat','champagne','prosecco','grand marnier','calvados','jenever','spirit'],['gin','rum','port']);
+const DLACT=DL(['lactose','milk','melk','whey','weipoeder','cream','slagroom','yoghurt','yogurt','buttermilk','karnemelk','kwark','quark','skyr','condensed','gecondenseerde','milkpowder','melkpoeder','ice cream','roomijs'],['room','wei','melk','milk']);
+const DLACTMAYBE=DL(['cheese','kaas','butter','boter','casein','caseinate','caseinaat','ghee','milk fat','melkvet','butterfat']);
+const dHit=(L,it,extraNot=[])=>!PLANT_NOT.some(n=>it.full.includes(n))&&!extraNot.some(n=>it.full.includes(n))&&(L.hit.some(h=>it.full.includes(h))||L.exact.some(e=>it.parts.includes(e))||!!(L.re&&L.re.test(it.full)));
+const gHit=(key,it)=>!PLANT_NOT.some(n=>it.full.includes(n))&&groupHit(it,key);
+const FISHOK=['fish','vis','anchovy','ansjovis','tuna','tonijn','salmon','zalm','kabeljauw','haring','herring','makreel','mackerel','sardine','sardien','visgelatine','fish gelatin','visolie','fish oil','guanine','chitosan','krill','mussel','mossel','oyster','oester','squid','inktvis','shrimp','garnaal','garnalen','prawn','crab','krab','lobster','kreeft','caviar','kaviaar'];
+// the rules per diet: hard = clearly doesn't fit, soft = might not fit, worth a look
+function dietRules(k){const vegHard=[it=>dHit(DLIST.meat,it),it=>dHit(DLIST.fish,it),it=>dHit(DLIST.insect,it),it=>dHit(DLIST.slaughter,it,['fish gelatin','visgelatine'])];
+  const vegSoft=[it=>dHit(DMAYBE.cheese,it,['vegetarische','vegetarian','vegan']),it=>dHit(DLIST.slaughter,it)&&/fish gelatin|visgelatine/.test(it.full)];
+  if(k==='vegan')return{hard:[...vegHard,it=>dHit(DLIST.slaughter,it),it=>dHit(DLIST.bee,it),it=>dHit(DLIST.other,it),it=>gHit('dairy',it),it=>gHit('egg',it)],soft:[it=>dHit(DMAYBE.vegan,it)]};
+  if(k==='vegetarian')return{hard:vegHard,soft:vegSoft};
+  if(k==='lacto')return{hard:[...vegHard,it=>gHit('egg',it)],soft:vegSoft};
+  if(k==='ovo')return{hard:[...vegHard,it=>gHit('dairy',it)],soft:vegSoft};
+  if(k==='pesca')return{hard:[it=>dHit(DLIST.meat,it,FISHOK),it=>dHit(DLIST.insect,it),it=>dHit(DLIST.slaughter,it,FISHOK.concat(['collagen','collageen','rennet','stremsel']))],soft:[it=>dHit(DLIST.slaughter,it,FISHOK)&&/collag|rennet|stremsel/.test(it.full),it=>dHit(DMAYBE.cheese,it,['vegetarische','vegetarian','vegan'])]};
+  if(k==='lactose')return{hard:[it=>dHit(DLACT,it)],soft:[it=>dHit(DLACTMAYBE,it)]};
+  if(k==='nopork')return{hard:[it=>dHit(DPORK,it)],soft:[it=>dHit(DMAYBE.porkMaybe,it,['fish gelatin','visgelatine','beef gelatin','rundergelatine'])]};
+  if(k==='nobeef')return{hard:[it=>dHit(DBEEF,it)],soft:[it=>dHit(DMAYBE.beefMaybe,it,['fish gelatin','visgelatine','pork gelatin','varkensgelatine'])]};
+  if(k==='noalcohol')return{hard:[it=>dHit(DALC,it,['vinegar','azijn','balsamic','balsamico'])],soft:[]};
+  return{hard:[],soft:[]}}
+const DIET_SOFT_WHY={vegan:'can be made from animals or plants',vegetarian:'can be made with animal rennet or from fish',lacto:'can be made with animal rennet or from fish',ovo:'can be made with animal rennet or from fish',pesca:'can come from land animals',lactose:'has a little lactose, often fine in small amounts',nopork:'can be made from pigs',nobeef:'can be made from cattle'};
+// check one product against the diets she picked (or one diet); items = the ingredient list that counts
+function dietCheck(p,items,only){const keys=only?[only]:S.diet.filter(k=>DIETS[k]);const out={hard:[],soft:[]};if(!keys.length)return out;
+  const food=typeOf(p)==='food',tags=new Set(p.tags||[]),L=k=>tags.has('L:'+k),list=(items||[]).filter(it=>!safeIng(it));
+  keys.forEach(k=>{const d=DIETS[k];if(!d.all&&!food)return;
+    if(k==='lactose'&&L('lactose-free'))return;
+    const r=dietRules(k);const hard=list.filter(it=>r.hard.some(f=>f(it))).map(it=>it.name);
+    const soft=food||k!=='vegan'?list.filter(it=>!hard.includes(it.name)&&r.soft.some(f=>f(it))).map(it=>it.name):[];
+    const label=(k==='vegan'&&L('vegan'))||(['vegetarian','lacto','ovo'].includes(k)&&(L('vegetarian')||L('vegan')));
+    if(hard.length&&label){out.soft.push({k,items:hard,why:'is listed, although the label says '+(L('vegan')?'vegan':'vegetarian')});return}
+    if(hard.length){out.hard.push({k,items:hard});return}
+    if(label)return;
+    if(!list.length){ // no ingredient list: go by the database analysis
+      if(k==='vegan'&&tags.has('X:non-vegan'))out.soft.push({k,items:[],why:'is marked not vegan by the database, without an ingredient list to check'});
+      else if(['vegetarian','lacto','ovo','pesca'].includes(k)&&tags.has('X:non-vegetarian'))out.soft.push({k,items:[],why:'is marked not vegetarian by the database, without an ingredient list to check'});
+      else if(k==='lactose'&&tags.has('A:milk'))out.soft.push({k,items:[],why:'lists milk as an allergen'});
+      return}
+    if(soft.length)out.soft.push({k,items:soft,why:DIET_SOFT_WHY[k]||'might not fit'});
+    else if(k==='vegan'&&tags.has('X:non-vegan')&&!tags.has('X:vegan'))out.soft.push({k,items:[],why:'is marked not vegan by the database analysis'})});
+  return out}
+// vegan leaf: label or database analysis says vegan, and the ingredient list has nothing clearly animal
+function veganState(p,items){const tags=new Set(p.tags||[]);if(p.vg===true&&!tags.size)return'vegan';
+  if(!(tags.has('L:vegan')||tags.has('X:vegan'))||tags.has('X:non-vegan')&&!tags.has('L:vegan'))return'';
+  const r=dietRules('vegan');if((items||[]).some(it=>r.hard.some(f=>f(it))))return'';return tags.has('L:vegan')?'label':'analysis'}
+function withDiet(p,a){if(!S.diet.length)return a;
+  const items=a.best?a.best.items:[];const d=dietCheck(p,items);const nm=k=>DIETS[k].label.toLowerCase();
+  const hardLines=d.hard.map(x=>`${DIETS[x.k].no}: ${x.items.join(', ')} ${x.items.length>1?'are':'is'} in the ingredient list.`);
+  const softLines=d.soft.map(x=>x.items.length?`${cap(x.items.join(', '))} ${x.why} (${nm(x.k)}).`:`This product ${x.why} (${nm(x.k)}).`);
+  if(d.hard.length){const h=d.hard[0],head=`${DIETS[h.k].no}: ${h.items.slice(0,2).join(', ')}`;
+    if(a.status==='bad')return{...a,why:[...a.why,...hardLines,...softLines],diet:d};
+    return{...a,status:'bad',dietOnly:true,tag:'Doesn\'t fit your broad filter',head,why:[...hardLines,...softLines,...(a.status==='check'?[a.head+'.']:[]),...(a.why||[]).filter(w=>!/one source/.test(w)||a.status!=='empty')],short:head,diet:d}}
+  if(d.soft.length){const x=d.soft[0];const head=x.items.length?`Check for ${nm(x.k)}: ${x.items.slice(0,2).join(', ')}`:`Check for ${nm(x.k)}`;
+    if(a.status==='bad'||a.status==='check')return{...a,why:[...a.why,...softLines],diet:d};
+    return{...a,status:'check',tag:'Needs a look',head,why:[...softLines,...(a.status==='ok'?a.why:[])],short:head,diet:d}}
+  if(a.status==='empty'&&a.best)return{...a,status:'ok',tag:'Looks fine',head:'Fits your broad filter',why:['Checked against: '+S.diet.map(k=>DIETS[k].label).join(', ')+'.',...(a.why||[]).filter(w=>!/avoid list/i.test(w))],short:'Fits your broad filter',diet:d};
+  return{...a,diet:d}}
 const SINGLES=[['E471','Mono- and diglycerides of fatty acids',['mono- and diglycerides','mono- en diglyceriden']],['E322','Lecithin',['lecithin','lecithine']],['E621','MSG (monosodium glutamate)',['monosodium glutamate','mononatriumglutamaat','msg']],
  ['E211','Sodium benzoate',['sodium benzoate','natriumbenzoaat']],['E102','Tartrazine',['tartrazine']],['E110','Sunset yellow',['sunset yellow']],['E129','Allura red',['allura red']],['E120','Carmine',['carmine','karmijn','cochineal','ci 75470']],
  ['E160b','Annatto',['annatto','bixin','norbixin']],['E407','Carrageenan',['carrageenan']],['E412','Guar gum',['guar gum']],['E415','Xanthan gum',['xanthan gum']],['E951','Aspartame',['aspartame']],['E950','Acesulfame K',['acesulfame']],['E171','Titanium dioxide',['titanium dioxide','ci 77891']],
@@ -408,8 +514,8 @@ const nameForm=c=>({kind:'term',term:c.name,label:c.name,ids:c.ids,pre:'Ingredie
 let CAT=null;
 const KEY='safeshelf-v1';
 
-let S={allergens:[],products:[],history:[],safe:[],sel:null};
-try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;if(Array.isArray(l.safe))S.safe=l.safe.filter(x=>x&&x.id);}if(l&&Array.isArray(l.history))S.history=l.history.filter(h=>h&&typeof h.t==='string').slice(0,30)}catch(e){}
+let S={allergens:[],products:[],history:[],safe:[],diet:[],sel:null};
+try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;if(Array.isArray(l.safe))S.safe=l.safe.filter(x=>x&&x.id);if(Array.isArray(l.diet))S.diet=l.diet.filter(k=>DIETS[k]);}if(l&&Array.isArray(l.history))S.history=l.history.filter(h=>h&&typeof h.t==='string').slice(0,30)}catch(e){}
 // device settings (kept on this device only)
 const PREFS_KEY='safeshelf-prefs';
 const prefs=(()=>{const d={v:2,unsafe:'show',every:5,dedupe:true,lastCheck:0,lastAuto:0,theme:'light'};let raw={};try{raw=JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')||{}}catch(e){}let v={...d,...raw};
@@ -477,7 +583,7 @@ function matchItem(it){
 
 function analyze(p){const a=analyzeIng(p);const sp=safeProduct(p);
   if(sp)return{...a,status:'ok',tag:'On your safe list',head:'You marked this as safe',why:['This product is on your safe list, so it always counts as fine for you.',...(a.status==='bad'||a.status==='check'?['Without that, it would say: '+a.head+'.']:[])],short:'On your safe list',safe:sp};
-  const av=avoidedBy(p);if(!av)return a;
+  const av=avoidedBy(p);if(!av)return withDiet(p,a);
   const b=av.type==='brand';
   return{...a,status:'bad',tag:'On your avoid list',head:b?'You avoid '+av.brand:'You avoid this product',
     why:[b?'Every product from '+av.brand+' is on your avoid list.':'This product is on your avoid list.',...(a.status==='bad'?[a.head+'.']:[])],short:b?av.brand+' is on your avoid list':'On your avoid list',avoided:av}}
@@ -528,7 +634,7 @@ const cur=()=>ui.view==='quick'?ui.quick:products().find(x=>x.id===S.sel);
 const RANK={bad:0,check:1,empty:2,ok:3};
 const FILTERS={all:'All products',attn:'Needs a look',bad:'Not safe for you',ok:'Looks fine','cat:skin':'Skin & body','cat:hair':'Hair','cat:food':'Food & drink'};
 const passes=(f,p,a)=>f==='all'||(f==='attn'&&(a.status==='check'||a.status==='empty'))||(f==='bad'&&a.status==='bad')||(f==='ok'&&a.status==='ok')||(f.startsWith('cat:')&&typeOf(p)===f.slice(4));
-const ICONS={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',back:'<path d="M19 12H5M11 18l-6-6 6-6"/>',ext:'<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',gear:'<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+const ICONS={soy:'<path d="M4 19.5c3 .8 6.5-1 8.5-4s4.5-7.5 7.5-9c-3-1-6.7 1-8.7 4S7 18.7 4 19.5z"/><circle cx="8.8" cy="15.4" r="1.3"/><circle cx="12.3" cy="11.3" r="1.3"/><circle cx="15.8" cy="7.6" r="1.3"/>',shrimp:'<path d="M6.5 8a5.5 5.5 0 0 1 11 0c0 6-4 10.5-10 10.5"/><path d="M7.5 18.5 4.5 21M7.5 18.5 8.5 21.5"/><path d="M10.5 5.5c0 3 1 5 4 6M14.5 4c-.5 3 .5 5.5 3 6.5"/><path d="M7 7.5 3 4.5M7.5 6 5.5 2.5"/>',peanut:'<path d="M12 2.5c2.8 0 4.5 2 4.5 4.3 0 1.6-.9 2.6-.9 5.2s.9 3.6.9 5.2c0 2.3-1.7 4.3-4.5 4.3s-4.5-2-4.5-4.3c0-1.6.9-2.6.9-5.2s-.9-3.6-.9-5.2C7.5 4.5 9.2 2.5 12 2.5z"/><path d="M10.6 6.5h.01M13.4 8.6h.01M10.6 15h.01M13.4 17.2h.01"/>',acorn:'<path d="M5.5 10.5h13a6.5 6.5 0 0 1-13 0z"/><path d="M4 10.5C4 7.5 7.5 5.5 12 5.5s8 2 8 5z"/><path d="M12 5.5V3"/>',celery:'<path d="M9.5 21.5c-1-5-1-9.5 0-13M12 21.5V8M14.5 21.5c1-5 1-9.5 0-13"/><path d="M12 8C10 4.5 7 4.5 5.5 5.5 7 7.5 9.5 8.5 12 8zM12 8c2-3.5 5-3.5 6.5-2.5C17 7.5 14.5 8.5 12 8zM12 8V2.5"/>',mustard:'<path d="M10 2h4v3h-4z"/><path d="M9 5h6l1.5 4v11.5a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1V9z"/><path d="M8 13.5h8"/>',sulphite:'<circle cx="9" cy="14.5" r="5"/><circle cx="17" cy="7.5" r="3.5"/><circle cx="18.5" cy="17.5" r="2"/>',lupin:'<path d="M12 22V10"/><path d="M12 3.5h.01"/><path d="M10.2 6.5a1.8 1.8 0 0 0 3.6 0M9.6 10a2.4 2.4 0 0 0 4.8 0M9 13.8a3 3 0 0 0 6 0"/><path d="M12 19c-2.2 0-4-1-5-2.8M12 19c2.2 0 4-1 5-2.8"/>',snail:'<path d="M2.5 19h13a5.5 5.5 0 1 0-5.5-5.5 3 3 0 0 0 3 3 1.5 1.5 0 0 0 1.5-1.5"/><path d="M2.5 19c0-2 1.2-3 3-3"/><path d="M19.5 9.5 21 6M17.5 8.5 17.5 5"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',back:'<path d="M19 12H5M11 18l-6-6 6-6"/>',ext:'<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',gear:'<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
  scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',
  list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',alert:'<path d="M12 3.5l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
  x:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
@@ -555,6 +661,7 @@ function renderSide(){
   const recent=[...ps].map(p=>({p,d:(p.sources||[]).reduce((m,s)=>s.date>m?s.date:m,'')})).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5);
   $('#side').innerHTML=`<a class="brand" href="./" data-act="home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(16 24.3) scale(1.22) translate(-16 -21.2)"><path d="M16 21.2c-.4 0-7.6-4.4-7.6-9.6a4.1 4.1 0 0 1 7.6-2.2 4.1 4.1 0 0 1 7.6 2.2c0 5.2-7.2 9.6-7.6 9.6z" fill="currentColor"/><path d="M12.6 10.6a2 2 0 0 0-1.9 1.6" fill="none" stroke="var(--bg)" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></g><path d="M4 25.5h24" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><path d="M8 25.5v3M24 25.5v3" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>ShelfLove</a>
    ${nav('dash','grid','Dashboard',nb+na||null,nb?'r':na?'a':'',ui.view==='dash')}
+   ${nav('diet','leaf','Broad filter',S.diet.length||null,'',ui.view==='diet')}
    ${nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid')}
    ${nav('f:all','list','Watchlist',cnt('all')||null,'',isF('all'))}
    ${nav('safe','check','Safe list',S.safe.length||null,'',ui.view==='safe')}
@@ -613,7 +720,7 @@ function renderList(){
   if(!ps.some(p=>p.id===S.sel))S.sel=ps[0]?.id;
   setTimeout(()=>wireImgs($('#list')),0);
   $('#ltitle').textContent=FILTERS[ui.filter]||'Watchlist';
-  $('#list').innerHTML=rows.map(({p,a})=>`<li><button class="pi" data-act="sel:${esc(p.id)}" aria-current="${p.id===S.sel}">${thumb(p,44)}<span><b>${esc(p.name)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${esc(a.short)}</small>${miniIcons(p,a)}</span><span class="dot s-${a.status}"></span></button></li>`).join('')||`<li class="note">${ui.q?'No products match that search.':ps.length?(ui.cat!=='all'?'No '+TYPES[ui.cat].toLowerCase()+' products here.':'Nothing here right now.'):'No products yet. Search above and tap Add to watchlist to add one.'}</li>`;
+  $('#list').innerHTML=rows.map(({p,a})=>`<li><button class="pi" data-act="sel:${esc(p.id)}" aria-current="${p.id===S.sel}">${thumb(p,44)}<span><b>${esc(p.name)}${leafOf(p,a)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${esc(a.short)}</small>${miniIcons(p,a)}</span><span class="dot s-${a.status}"></span></button></li>`).join('')||`<li class="note">${ui.q?'No products match that search.':ps.length?(ui.cat!=='all'?'No '+TYPES[ui.cat].toLowerCase()+' products here.':'Nothing here right now.'):'No products yet. Search above and tap Add to watchlist to add one.'}</li>`;
 }
 let lastAnimKey='';
 /* ---------- dashboard ---------- */
@@ -707,6 +814,7 @@ function renderDetail(){
   const el=$('#detail');
   if(ui.view==='help'){el.innerHTML=`<div class="help"><div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h2>How it works</h2><button class="btn quiet" data-act="tour">Take the guided tour</button></div>
     <ol><li><b>1. Set your avoid list.</b> Type what you react to in the search bar at the top, for example coconut, gluten or E471, and tap Add to avoid list. You can also avoid whole brands or single products. Groups such as Coconut, Dairy or Gluten know the Latin, English and Dutch names (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum and more). Something not in the list can be added as your own ingredient with “Avoid …”. Avoid list in the menu shows everything on your list.</li>
+    <li><b>Broad filter.</b> Vegan, vegetarian, pescatarian, lactose intolerant, no pork, no beef or no alcohol: tick what fits you and every product is checked for it, including things like gelatin, carmine, beeswax glazing on coffee beans or animal rennet in cheese. Clear conflicts are Not safe; ingredients that can be animal- or plant-based (E471, vitamin D3) are Needs a look. A green leaf after a name means the label or the database says vegan. The 14 food allergens are one-tap buttons on the same page, and food products show allergen icons: filled for contains, dashed for may contain.</li>
     <li><b>2. Add your products.</b> Search the same bar for products by brand, name or barcode, in Dutch or English. Tap Add to watchlist to put a product on your watchlist, or open it to see its info first.</li>
     <li><b>Watchlist.</b> Add each product you buy regularly.</li>
     <li><b>Dashboard.</b> The start page. What needs your attention comes first, then a short overview of your avoid list and watchlist. It can refresh by itself while you leave it open (Settings).</li>
@@ -724,6 +832,16 @@ function renderDetail(){
     <div class="row" style="margin:0"><button class="btn" type="submit">Add to watchlist</button><button class="btn quiet" type="button" data-act="home">Cancel</button></div></form>`;setupForm();return}
   if(ui.view==='dash'){el.innerHTML=dashHTML();wireImgs(el);return}
   if(ui.view==='settings'){el.innerHTML=settingsHTML();return}
+  if(ui.view==='diet'){const on=k=>S.diet.includes(k),grp=g=>S.allergens.some(x=>x.type==='group'&&x.key===g);
+    const row=k=>{const d=DIETS[k];return`<label class="drow${on(k)?' on':''}"><input type="checkbox" data-act="dtog:${k}" ${on(k)?'checked':''}><span class="dbox">${ic('check')}</span><span><b>${esc(d.label)}</b>${d.all?'':'<em>food and drinks</em>'}<small>${esc(d.def)}</small></span></label>`};
+    const nBad=S.diet.length?S.products.filter(p=>{const a=analyze(p);return a.diet&&a.diet.hard.length}).length:0,nChk=S.diet.length?S.products.filter(p=>{const a=analyze(p);return a.diet&&!a.diet.hard.length&&a.diet.soft.length}).length:0;
+    el.innerHTML=`<h2>Broad filter</h2><p class="lead">Filter out everything you don't eat or use in one go, instead of adding every ingredient yourself. Products that clearly don't fit are marked <b>Not safe</b>; products that might not fit get <b>Needs a look</b>.</p>
+     ${S.diet.length&&S.products.length?`<p class="note dsum">On your watchlist: ${nBad} product${nBad===1?" doesn't":"s don't"} fit${nChk?`, ${nChk} to check`:''}.</p>`:''}
+     <h3>I am…</h3><div class="drows">${['vegan','vegetarian','lacto','ovo','pesca'].map(row).join('')}</div>
+     <h3>I don't eat or drink…</h3><div class="drows">${['lactose','nopork','nobeef','noalcohol'].map(row).join('')}</div>
+     <p class="note">Halal and kosher depend on certification, which an ingredient list can't show. ShelfLove shows those labels when a product has them, and <b>No pork</b> and <b>No alcohol</b> check the ingredients.</p>
+     <h3>I'm allergic to…</h3><p class="note" style="margin-top:0">The 14 allergens that food labels in the EU must show. Tapping one adds it to your avoid list, or takes it off.</p>
+     <div class="algpick">${EU14.map(e=>`<button type="button" class="alg pick${grp(e[4])?' on mine':''}" style="--ac:${e[3]}" data-act="alg:${e[4]}" aria-pressed="${grp(e[4])}"><i>${ic(e[2])}</i><span>${esc(e[1])}</span><small>${grp(e[4])?'on your avoid list':'tap to avoid'}</small></button>`).join('')}</div>`;return}
   if(ui.view==='safe'){const f=ui.sfilt||'all',list=S.safe.filter(x=>f==='all'||(f==='product'?x.type==='product':x.type==='term'));
     const nP=S.safe.filter(x=>x.type==='product').length,nI=S.safe.length-nP;
     el.innerHTML=`<h2>Your safe list</h2>
@@ -763,18 +881,18 @@ function renderDetail(){
   const opts=Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${d.kind===k?'selected':''}>${v}</option>`).join('');
   if(p.quick){const hasRes=p.sources.length>0;
     el.innerHTML=(p.matched?`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''} · not on your watchlist</p>
-        <h2>${esc(p.name)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
+        <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
         ${safeImg(p.page)?`<div class="plinks"><a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a></div>`:''}</div></div>`
       :`<h2>Product lookup</h2>${ui.qbusy?'<p class="note">Looking it up…</p>':''}`)
     +(hasRes||p.matched?actionBar(p):'')+altPanel(p)
     +(ui.qmsg?`<p class="note">${esc(ui.qmsg)}</p>`:'')
     +(ui.qfound.length?`<h3>Which one is it?</h3><div class="srcs">${ui.qfound.map((x,i)=>`<div class="card src">${thumb({img:x.img,cat:x.cat,cats:x.cats,code:x.code},56)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${x.ing?'has ingredient list':'no ingredient list yet'}</p></div><button class="btn quiet" data-act="qpick:${i}">This one</button></div>`).join('')}</div>`:'')
-    +(hasRes?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?'Not safe for you':a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh| is listed by /.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>${badgeRow(p,a)}`
+    +(hasRes?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?(a.dietOnly?'Doesn\'t fit your broad filter':'Not safe for you'):a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh| is listed by /.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>${badgeRow(p,a)}`
       +(p.matched?`<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Ingredients · ${esc(p.sources[0].where||'')}, ${esc(fmtD(p.sources[0].date))}</summary><p class="note" style="margin:6px 0 0">Tap + to add an ingredient to your avoid list, or − to remove what flags it.</p>${ingList(p.sources[0].raw)}</details>`:''):'')
     ;
     return}
   el.innerHTML=`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''}</p>
-    <h2>${esc(p.name)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
+    <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
     <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}
       <label>${p.photo?'Change your photo':'Add your own photo'}<input type="file" id="pphoto" accept="image/*" hidden></label>${p.photo?'<button data-act="rmphoto">Remove your photo</button>':''}
 </div>
@@ -798,17 +916,17 @@ function renderDetail(){
     ${p.quick&&p.sources.length?`<div class="row"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Start over</button></div>`:''}
     `}`}
 }
-function render(){if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
+function render(){if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
 
 /* ---------- storage ---------- */
 let syncText='Saved on this device.';
 const sync=t=>{syncText=t;const e=$('#sync');if(e)e.textContent=t};
 const dirty=new Set();let flushing=false;
-function touch(...keys){try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe}))}catch(e){}
+function touch(...keys){try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet}))}catch(e){}
   if(!col)return;keys.forEach(k=>dirty.add(k));flush()}
 async function flush(){if(flushing)return;flushing=true;let fails=0;
   while(dirty.size&&col){const k=dirty.values().next().value;dirty.delete(k);
-    try{if(k==='settings')await col.doc('settings').set({allergens:S.allergens,history:S.history,safe:S.safe});
+    try{if(k==='settings')await col.doc('settings').set({allergens:S.allergens,history:S.history,safe:S.safe,diet:S.diet});
       else{const p=S.products.find(x=>x.id===k);if(p)await col.doc('p-'+k).set({p:JSON.parse(JSON.stringify(p))});else await col.doc('p-'+k).delete()}
       sync('Saved to your Claude account.')}
     catch(e){if(e&&e.code==='invalid_argument'){col=null;sync('Saved on this device only: this link is view-only for you.')}
@@ -935,16 +1053,16 @@ const ALLERG=['gluten','milk','eggs','nuts','peanuts','soybeans','sesame-seeds',
 const LABELMAP={'en:vegan':'vegan','en:vegetarian':'vegetarian','en:gluten-free':'gluten-free','en:no-gluten':'gluten-free','en:no-lactose':'lactose-free','en:lactose-free':'lactose-free','en:organic':'organic','en:eu-organic':'organic',
   'en:not-tested-on-animals':'cruelty-free','en:cruelty-free':'cruelty-free','en:leaping-bunny':'cruelty-free','en:fair-trade':'fairtrade','en:fairtrade-international':'fairtrade','en:halal':'halal','en:kosher':'kosher',
   'en:palm-oil-free':'palm-free','en:no-palm-oil':'palm-free','en:no-added-sugar':'no-sugar','en:sugar-free':'no-sugar','en:fragrance-free':'fragrance-free','en:without-perfume':'fragrance-free','en:hypoallergenic':'hypoallergenic'};
-const ANALYSIS={'en:vegan':'vegan','en:non-vegan':'non-vegan','en:vegetarian':'vegetarian','en:non-vegetarian':'non-vegetarian','en:palm-oil':'palm','en:palm-oil-free':'palm-free'};
+const ANALYSIS={'en:vegan':'vegan','en:non-vegan':'non-vegan','en:maybe-vegan':'maybe-vegan','en:vegetarian':'vegetarian','en:non-vegetarian':'non-vegetarian','en:maybe-vegetarian':'maybe-vegetarian','en:palm-oil':'palm','en:palm-oil-free':'palm-free'};
 function compactTags(x){const out=new Set();const k=t=>String(t).split(':').pop();
   (x.allergens_tags||[]).forEach(t=>{if(ALLERG.includes(k(t)))out.add('A:'+k(t))});(x.traces_tags||[]).forEach(t=>{if(ALLERG.includes(k(t)))out.add('T:'+k(t))});
   (x.labels_tags||[]).forEach(t=>{if(LABELMAP[t])out.add('L:'+LABELMAP[t])});(x.ingredients_analysis_tags||[]).forEach(t=>{if(ANALYSIS[t])out.add('X:'+ANALYSIS[t])});return[...out]}
-const BADGE={gluten:['Gluten','wheat'],milk:['Dairy','milk'],eggs:['Egg','egg'],nuts:['Nuts','nut'],peanuts:['Peanut','nut'],soybeans:['Soy','bean'],'sesame-seeds':['Sesame','sesame'],fish:['Fish','fish'],crustaceans:['Shellfish','fish'],
-  molluscs:['Molluscs','fish'],celery:['Celery','dot'],mustard:['Mustard','dot'],lupin:['Lupin','dot'],'sulphur-dioxide-and-sulphites':['Sulphites','dot'],coconut:['Coconut','nut'],fragrance:['Fragrance','flower'],parabens:['Parabens','dot'],
+const BADGE={gluten:['Gluten','wheat'],milk:['Milk','milk'],eggs:['Eggs','egg'],nuts:['Tree nuts','acorn'],peanuts:['Peanuts','peanut'],soybeans:['Soy','soy'],'sesame-seeds':['Sesame','sesame'],fish:['Fish','fish'],crustaceans:['Crustaceans','shrimp'],
+  molluscs:['Molluscs','snail'],celery:['Celery','celery'],mustard:['Mustard','mustard'],lupin:['Lupin','lupin'],'sulphur-dioxide-and-sulphites':['Sulphites','sulphite'],coconut:['Coconut','nut'],fragrance:['Fragrance','flower'],parabens:['Parabens','dot'],
   mi:['MI/MCI','dot'],formaldehyde:['Formaldehyde releasers','dot'],sulfates:['SLS/SLES','dot'],palm:['Palm oil','palm'],lanolin:['Lanolin','dot']};
 const GOOD={vegan:['Vegan','leaf'],vegetarian:['Vegetarian','veg'],'cruelty-free':['Not tested on animals','rabbit'],organic:['Organic','sprout'],'gluten-free':['Gluten-free','wheat'],'lactose-free':['Lactose-free','milk'],
   fairtrade:['Fairtrade','check'],halal:['Halal','dot'],kosher:['Kosher','dot'],'palm-free':['Palm oil free','palm'],'no-sugar':['No added sugar','dot'],'fragrance-free':['Fragrance-free','flower'],hypoallergenic:['Hypoallergenic','shield']};
-const G2B={dairy:'milk',egg:'eggs',nuts:'nuts',peanut:'peanuts',soy:'soybeans',sesame:'sesame-seeds',sulphites:'sulphur-dioxide-and-sulphites',gluten:'gluten',coconut:'coconut',fragrance:'fragrance',parabens:'parabens',mi:'mi',formaldehyde:'formaldehyde',sulfates:'sulfates',palm:'palm',lanolin:'lanolin'};
+const G2B={fish:'fish',crustaceans:'crustaceans',molluscs:'molluscs',celery:'celery',mustard:'mustard',lupin:'lupin',dairy:'milk',egg:'eggs',nuts:'nuts',peanut:'peanuts',soy:'soybeans',sesame:'sesame-seeds',sulphites:'sulphur-dioxide-and-sulphites',gluten:'gluten',coconut:'coconut',fragrance:'fragrance',parabens:'parabens',mi:'mi',formaldehyde:'formaldehyde',sulfates:'sulfates',palm:'palm',lanolin:'lanolin'};
 const ANIMAL={hit:['beeswax','cera alba','bijenwas','lanolin','adeps lanae','honey','honing','carmine','karmijn','cochineal','ci 75470','e120','gelatin','e441','collagen','keratin','silk','sericin','tallow','talg','reuzel','shellac','e904','guanine','squalene','propolis','royal jelly','koninginnengelei','lactose','milk','melk','casein','whey','egg','eieren','albumen','fish','anchovy','ansjovis','chitosan','snail','slakkenslijm','mucin','e542','rennet','stremsel'],exact:['mel','ei','wei','lard','vis','boter','butter','cream','room']};
 const MEAT={hit:['gelatin','e441','tallow','talg','reuzel','fish','anchovy','ansjovis','carmine','karmijn','cochineal','e120','collagen','chitosan','snail','slakkenslijm','rennet','stremsel','e542','e904','shellac'],exact:['lard','vis']};
 const inList=(it,L)=>L.hit.some(h=>it.full.includes(h))||L.exact.some(e=>it.parts.includes(e));
@@ -954,11 +1072,11 @@ function badges(p,a){const tags=new Set(p.tags||[]);const items=(a&&a.best&&a.be
   tags.forEach(t=>{const[c,k]=t.split(':');if(c==='A')add(k,'database');if(c==='T')may.add(k)});
   if(has)Object.keys(G2B).forEach(g=>{const hit=items.find(it=>groupHit(it,g));if(hit)add(G2B[g],'ingredients: '+hit.name)});
   if(typeOf(p)==='food'){contains.delete('fragrance');contains.delete('coconut')}
-  const animal=has?items.filter(it=>inList(it,ANIMAL)).map(it=>it.name):[],meat=has?items.filter(it=>inList(it,MEAT)).map(it=>it.name):[];
+  const vr=dietRules('vegan'),gr=dietRules('vegetarian');const animal=has?items.filter(it=>!safeIng(it)&&vr.hard.some(f=>f(it))).map(it=>it.name):[],meat=has?items.filter(it=>!safeIng(it)&&gr.hard.some(f=>f(it))).map(it=>it.name):[];
   const notVegan=animal.length||tags.has('X:non-vegan'),notVeg=meat.length||tags.has('X:non-vegetarian');
   const L=k=>tags.has('L:'+k);
-  if(!notVegan&&(L('vegan')||tags.has('X:vegan')))good.push(['vegan',L('vegan')?'label':'database analysis']);
-  else if(!notVeg&&(L('vegetarian')||tags.has('X:vegetarian')))good.push(['vegetarian',L('vegetarian')?'label':'database analysis']);
+  const vs=veganState(p,items);if(vs)good.push(['vegan',vs==='label'?'label':'database analysis']);
+  else if(!notVeg&&!notVegan&&(L('vegetarian')||tags.has('X:vegetarian')))good.push(['vegetarian',L('vegetarian')?'label':'database analysis']);
   ['cruelty-free','organic','fairtrade','halal','kosher','hypoallergenic','no-sugar'].forEach(k=>{if(L(k))good.push([k,'label'])});
   if(L('gluten-free')&&!contains.has('gluten'))good.push(['gluten-free','label']);
   if(L('lactose-free')&&!contains.has('milk'))good.push(['lactose-free','label']);
@@ -967,18 +1085,32 @@ function badges(p,a){const tags=new Set(p.tags||[]);const items=(a&&a.best&&a.be
   const avoid=new Set(S.allergens.filter(x=>x.type==='group').map(x=>G2B[x.key]).filter(Boolean));
   return{contains:[...contains].map(([k,w])=>({k,why:[...w],avoid:avoid.has(k)})).sort((x,y)=>y.avoid-x.avoid),may:[...may].filter(k=>!contains.has(k)),good,
     notVegan:notVegan?(animal.length?animal:['database analysis']):null,notVeg:notVeg?(meat.length?meat:['database analysis']):null,has:has||tags.size>0}}
+// the 14 allergens EU law requires on food labels: OFF tag, label, icon, colour, avoid-list group
+const EU14=[['gluten','Gluten','wheat','#b5832f','gluten'],['crustaceans','Crustaceans','shrimp','#d24a63','crustaceans'],['eggs','Eggs','egg','#de8a1f','egg'],['fish','Fish','fish','#2f7fc4','fish'],
+  ['peanuts','Peanuts','peanut','#c0683a','peanut'],['soybeans','Soy','soy','#5f9630','soy'],['milk','Milk','milk','#3d9fd3','dairy'],['nuts','Tree nuts','acorn','#8a5a2b','nuts'],['celery','Celery','celery','#2f8a4a','celery'],
+  ['mustard','Mustard','mustard','#c99107','mustard'],['sesame-seeds','Sesame','sesame','#b8935a','sesame'],['sulphur-dioxide-and-sulphites','Sulphites','sulphite','#7a4fb0','sulphites'],['lupin','Lupin','lupin','#b0548f','lupin'],['molluscs','Molluscs','snail','#857a6e','molluscs']];
+const EU14K=new Set(EU14.map(x=>x[0]));
+const algTile=(e,cls,cap,title)=>`<span class="alg ${cls}" style="--ac:${e[3]}" title="${esc(title)}"><i>${ic(e[2])}</i><span>${esc(e[1])}</span>${cap?`<small>${esc(cap)}</small>`:''}</span>`;
+function allergenStrip(p,a){const b=badges(p,a);const con=new Map(b.contains.filter(c=>EU14K.has(c.k)).map(c=>[c.k,c])),may=b.may.filter(k=>EU14K.has(k));if(!con.size&&!may.length)return'';
+  const why=w=>w.map(x=>x==='database'?'listed as an allergen in the database':x.startsWith('ingredients: ')?'ingredient list: '+x.slice(13):x).join('; ');
+  const tiles=EU14.filter(e=>con.has(e[0])).map(e=>{const c=con.get(e[0]);return algTile(e,'on'+(c.avoid?' mine':''),c.avoid?'on your avoid list':'contains','Contains '+e[1].toLowerCase()+' ('+why(c.why)+')')})
+    .concat(EU14.filter(e=>may.includes(e[0])).map(e=>algTile(e,'may'+(S.allergens.some(x=>x.type==='group'&&x.key===e[4])?' mine':''),'may contain','Traces listed in the database: may contain '+e[1].toLowerCase())));
+  return`<div class="algs" aria-label="Allergens">${tiles.join('')}</div>`}
+const LEAF_T={label:'Vegan: says so on the label',analysis:'Vegan: according to the database\'s ingredient analysis',vegan:'Vegan according to the database'};
+const leaf=st=>st?`<span class="vleaf" title="${esc(LEAF_T[st]||'Vegan')}" aria-label="Vegan">${ic('leaf')}</span>`:'';
+const leafOf=(p,a)=>leaf(veganState(p,a&&a.best?a.best.items:parseList(((p.sources||[])[0]||{}).raw||p.ing||'')));
 function badgeRow(p,a){const b=badges(p,a);if(!b.has)return'';
   const chip=(cls,icon,label,title)=>`<span class="bdg ${cls}" title="${esc(title)}">${ic(icon)}${esc(label)}</span>`;
   const why=w=>w.map(x=>x==='database'?'listed as an allergen in the database':x.startsWith('ingredients: ')?'ingredient list: '+x.slice(13):x).join('; ');
-  const parts=[...b.contains.map(c=>chip(c.avoid?'bad':'warn',BADGE[c.k][1],BADGE[c.k][0],'Contains '+BADGE[c.k][0].toLowerCase()+' ('+why(c.why)+')')),
-    ...b.may.map(k=>chip('info',BADGE[k][1],'May contain '+BADGE[k][0].toLowerCase(),'Traces listed in the database')),
+  const parts=[...b.contains.filter(c=>!EU14K.has(c.k)).map(c=>chip(c.avoid?'bad':'warn',BADGE[c.k][1],BADGE[c.k][0],'Contains '+BADGE[c.k][0].toLowerCase()+' ('+why(c.why)+')')),
+    ...b.may.filter(k=>!EU14K.has(k)).map(k=>chip('info',BADGE[k][1],'May contain '+BADGE[k][0].toLowerCase(),'Traces listed in the database')),
     ...(b.notVegan?[chip('warn','leaf','Not vegan','Animal-derived: '+b.notVegan.join(', '))]:[]),
     ...(b.notVeg?[chip('warn','veg','Not vegetarian','Contains: '+b.notVeg.join(', '))]:[]),
     ...b.good.map(([k,src])=>chip('good',GOOD[k][1],GOOD[k][0],src==='label'?'Shown as a label on the product (from the open database)':'From the open database\'s ingredient analysis'))];
-  return parts.length?`<div class="bdgs">${parts.join('')}</div>`:''}
+  return allergenStrip(p,a)+(parts.length?`<div class="bdgs">${parts.join('')}</div>`:'')}
 function miniIcons(p,a){const b=badges(p,a);const out=[];
   b.contains.filter(c=>c.avoid).forEach(c=>out.push(['bad',BADGE[c.k][1],'Contains '+BADGE[c.k][0].toLowerCase()]));
-  b.good.slice(0,3).forEach(([k])=>out.push(['good',GOOD[k][1],GOOD[k][0]]));
+  b.good.filter(([k])=>k!=='vegan').slice(0,3).forEach(([k])=>out.push(['good',GOOD[k][1],GOOD[k][0]]));
   return out.length?`<span class="mini">${out.slice(0,5).map(([c,i,t])=>`<span class="${c}" title="${esc(t)}" aria-label="${esc(t)}">${ic(i)}</span>`).join('')}</span>`:''}
 
 /* ---------- link a product to the databases ---------- */
@@ -1050,7 +1182,7 @@ function combo(input,cfg){
   let items=[],i=-1;
   const close=()=>{ul.hidden=true;input.setAttribute('aria-expanded','false')};
   const draw=()=>{items=cfg.items(norm(input.value)).slice(0,cfg.max||8);i=-1;
-    const hd=cfg.head&&cfg.head();ul.innerHTML=(hd?`<span class="hd">${esc(hd)}</span>`:'')+items.map((x,j)=>x.header?`<li class="hdr" role="presentation">${esc(x.label)}</li>`:`<li role="option" id="${ul.id}${j}" data-j="${j}" aria-selected="false"${x.cls||x.safe?` class="${(x.cls||'')+(x.safe?' safe':'')}"`:''}><b>${x.safe?`<span class="safeck" title="On your safe list">${ic('check')}</span>`:''}${esc(x.label)}</b><small>${esc(x.desc||'')}</small>${x.tag?`<em>${esc(x.tag)}</em>`:''}${x.btns&&x.btns.length?`<span class="sbtns">${x.btns.map(b=>`<button type="button" class="sbtn ${b.cls||''}${b.text?' txt':''}" data-b="${esc(b.act)}" title="${esc(b.title)}" aria-label="${esc(b.title)}">${ic(b.icon)}${b.text?`<span>${esc(b.text)}</span>`:''}</button>`).join('')}</span>`:''}</li>`).join('');
+    const hd=cfg.head&&cfg.head();ul.innerHTML=(hd?`<span class="hd">${esc(hd)}</span>`:'')+items.map((x,j)=>x.header?`<li class="hdr" role="presentation">${esc(x.label)}</li>`:`<li role="option" id="${ul.id}${j}" data-j="${j}" aria-selected="false"${x.cls||x.safe?` class="${(x.cls||'')+(x.safe?' safe':'')}"`:''}><b>${x.safe?`<span class="safeck" title="On your safe list">${ic('check')}</span>`:''}${esc(x.label)}${x.vg?leaf(x.vg):''}</b><small>${esc(x.desc||'')}</small>${x.tag?`<em>${esc(x.tag)}</em>`:''}${x.btns&&x.btns.length?`<span class="sbtns">${x.btns.map(b=>`<button type="button" class="sbtn ${b.cls||''}${b.text?' txt':''}" data-b="${esc(b.act)}" title="${esc(b.title)}" aria-label="${esc(b.title)}">${ic(b.icon)}${b.text?`<span>${esc(b.text)}</span>`:''}</button>`).join('')}</span>`:''}</li>`).join('');
     ul.hidden=!items.length;input.setAttribute('aria-expanded',String(!ul.hidden))};
   const mark=()=>ul.querySelectorAll('li').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.j===i)));
   const choose=j=>{const x=items[j];if(!x||x.header)return;close();cfg.pick(x)};
@@ -1155,7 +1287,7 @@ function idxKeys(q){return[...new Set((q.match(/[a-z][a-z0-9]{2,}/g)||[]).sort((
 function idxLoad(k){if(NIDX[k]!==undefined)return NIDX[k];NIDX[k]=null;
   (async()=>{try{await loadCatalogue();if(!CATA||!CATA.arr)throw 0;const r=await fetch('catalogue/n/'+k+'.json');if(!r.ok)throw 0;const j=await r.json();
     NIDX[k]=(j.p||[]).filter(Array.isArray).map(([bi,code,name,t,f])=>{const b=CATA.arr[bi];if(!b)return null;
-      return{code:String(code||''),name:String(name||''),brand:String(b[0]),cat:t==='f'?'food':'cosmetic',cats:t==='h'?'hair-care':'',src:t==='f'?'Open Food Facts':'Open Beauty Facts',ing:(f&1)?'1':'',hasImg:!!(f&2),idx:true,nl:true,cata:true}}).filter(Boolean);
+      return{code:String(code||''),name:String(name||''),brand:String(b[0]),cat:t==='f'?'food':'cosmetic',cats:t==='h'?'hair-care':'',src:t==='f'?'Open Food Facts':'Open Beauty Facts',ing:(f&1)?'1':'',hasImg:!!(f&2),vg:!!(f&4),idx:true,nl:true,cata:true}}).filter(Boolean);
     gsCombo&&gsCombo.redraw()}catch(e){NIDX[k]=[]}})();return null}
 // ingredient names from real labels in the catalogue: catalogue/i/<first 3 letters of a word>.json
 const IIDX={};let KNOWN=null;
@@ -1215,7 +1347,10 @@ function pullAvoid(e){if(!e)return;const i=S.allergens.indexOf(e);S.allergens.sp
   toast(allergenLabel(e)+' removed from your avoid list',()=>{S.allergens.splice(Math.min(i,S.allergens.length),0,e);touch('settings');render()})}
 function prodOf(it){if(it.kind==='mine')return{name:it.p.name,brand:it.p.brand||'',code:it.p.ean||''};if(it.kind==='db')return{name:it.x.db.name,brand:it.x.db.brand||'',code:it.x.db.code||''};return{name:it.label,brand:it.brand||''}}
 async function fullDb(x){if(!x||!x.idx)return x;const list=await cataBrand(x.brand);return(list&&list.find(y=>y.code===x.code))||x}
+const DIET_WORDS={vegan:['vegan','veganist','veganistisch'],vegetarian:['vegetarian','vegetarisch','vegetarier'],lacto:['lacto-vegetarian','lactovegetarisch','lacto vegetarian'],ovo:['ovo-vegetarian','ovovegetarisch','ovo vegetarian'],
+  pesca:['pescatarian','pescetarian','pescotarisch','pescetarisch'],lactose:['lactose','lactose intolerant','lactose-intolerant','lactose-intolerantie','lactosevrij','lactose-free'],nopork:['no pork','varkensvlees','pork','halal','kosher'],nobeef:['no beef','rundvlees','beef'],noalcohol:['no alcohol','alcoholvrij','alcohol-free','halal']};
 function gsBtns(it){
+  if(it.kind==='diet'){const on=S.diet.includes(it.k);return[on?{act:'dietoff',icon:'minus',title:'Turn off in your broad filter',text:'Turn off',cls:'del'}:{act:'dieton',icon:'plus',title:'Turn on in your broad filter',text:'Turn on',cls:'add'}]}
   const SF=on=>on?{act:'sfdel',icon:'minus',title:'Remove from your safe list',text:'Remove from safe list',cls:'del'}:{act:'sfadd',icon:'check',title:'Mark as safe for you',text:'Add to safe list',cls:'sf'};
   if(it.kind==='ing'&&it.c&&it.c.kind!=='group'){it.safe=!!safeOfC(it.c)}
   if(it.kind==='mine'||it.kind==='db'||it.kind==='name'){it.safe=!!safeProduct(prodOf(it))}
@@ -1227,6 +1362,7 @@ function gsBtns(it){
   if(it.kind==='mine'||it.kind==='db'||it.kind==='name'){const x=prodOf(it);return[L,WL(it.kind==='mine'||!!onList(x)),AV(!!avoidedProduct(x)),SF(it.safe)]}
   if(it.kind==='ean')return[L];return[]}
 function gsAction(it,act){
+  if(it.kind==='diet'){if((act==='dieton')!==S.diet.includes(it.k))toggleDiet(it.k);return true}
   if(act==='forget'){S.history=S.history.filter(h=>norm(h.t)!==norm(it.t));touch('settings');return true}
   if(act==='look'){remember($('#gs').value);$('#gs').value='';gsPick(it,$('#gs'));return false}
   const close=()=>{remember($('#gs').value);const g=$('#gs');g.value='';g.blur()};
@@ -1255,7 +1391,7 @@ function searchStatus(o){
   if(o.kind==='name')return avoidedBy({name:o.label,brand:o.brand})?'bad':'';
   if(o.kind!=='db')return'';
   let x=o.x.db;if(x.idx){if(FULL[x.code])x=FULL[x.code];else{if(avoidedBy({name:x.name,brand:x.brand,code:x.code}))return'bad';
-    if(x.ing&&fullBusy<8&&ingAvoid().length){fullBusy++;const code=x.code;FULL[code]=null;fullDb(x).then(f=>{if(f&&!f.idx)FULL[code]=f;fullBusy--;gsCombo&&gsCombo.redraw()})}return''}}
+    if(x.ing&&fullBusy<8&&(ingAvoid().length||S.diet.length)){fullBusy++;const code=x.code;FULL[code]=null;fullDb(x).then(f=>{if(f&&!f.idx)FULL[code]=f;fullBusy--;gsCombo&&gsCombo.redraw()})}return''}}
   if(!x||!x.ing)return avoidedBy({name:o.x.db.name,brand:o.x.db.brand,code:o.x.db.code})?'bad':'';
   return analyze({name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:[{id:'s',kind:'database',where:x.src,date:x.date||today(),raw:x.ing}]}).status}
 // the same product in another size or pack (Green Punch / Green Punch 4x250ml / blik) counts as one result
@@ -1267,7 +1403,7 @@ function dedupeResults(list){if(!prefs.dedupe)return list;const seen=new Map(),o
   for(const o of list){if(o.kind!=='db'&&o.kind!=='name'&&o.kind!=='mine'){out.push(o);continue}const k=dupKey(o);
     if(!seen.has(k)){seen.set(k,out.length);out.push(o)}else{const i=seen.get(k),a=dupRank(o),c=dupRank(out[i]);if(a>c||(a===c&&(o._noise<out[i]._noise||(o._noise===out[i]._noise&&o.label.length<out[i].label.length))))out[i]=o}}
   return out}
-function markUnsafe(list){if(!S.allergens.length)return list;
+function markUnsafe(list){if(!S.allergens.length&&!S.diet.length)return list;
   return list.filter(o=>{const st=searchStatus(o);if(st!=='bad')return true;if(prefs.unsafe==='hide'&&o.kind!=='mine')return false;
     o.cls='unsafe';if(!/not safe/.test(o.desc||''))o.desc=(o.desc?o.desc+' · ':'')+'not safe for you';return true})}
 // how many result rows fit under the search bar on this screen
@@ -1301,9 +1437,10 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope
     S.allergens.filter(x=>x.type==='term'&&!ings.some(o=>(o.c.ids||[o.c.term||'']).some(t=>norm(t)===norm(x.term)))&&smartMatch(x.term,q)).slice(0,3).forEach(x=>ings.push({label:x.term,desc:'Your own ingredient · on your avoid list',kind:'ing',c:{kind:'term',term:x.term,label:x.term,alts:x.alts||[]}}));
     if(!et&&!ings.length&&q.length>=3&&!/^\d+$/.test(q))ings.push({custom:true,label:'Avoid “'+rawT+'”',desc:'Your own ingredient: flags any ingredient containing “'+rawT+'”',kind:'ing',c:{kind:'term',term:rawT,label:rawT,alts:[]}});
     if(et&&!ings.some(o=>norm(o.label)===norm(et)))ings.unshift({label:et,desc:(/^CI/.test(et)?'Colourant':'Additive')+' · not in the built-in list, flags ingredients mentioning '+et,kind:'ing',c:{kind:'term',term:et,label:et,alts:[]}})}
+  if(sc!=='prod'&&sc!=='brand'&&q.length>=3)Object.entries(DIET_WORDS).forEach(([k,ws])=>{if(ws.some(w=>w.startsWith(q)||q===w||(q.length>=5&&q.includes(w))))ings.unshift({label:DIETS[k].label,desc:'Broad filter · '+DIETS[k].def,kind:'diet',k,c:{label:DIETS[k].label}})});
   const mineIds=new Set(out.filter(o=>o.kind==='mine').map(o=>o.p.id));
   const res=dedupeResults(markUnsafe(out.filter(o=>{if(o.kind!=='db'&&o.kind!=='name')return true;const on=onList(o.kind==='db'?o.x.db:{name:o.label,brand:o.brand});return!(on&&mineIds.has(on.id))})));
-  res.forEach(o=>{o.btns=gsBtns(o);o.tag=''});ings.forEach(o=>o.btns=gsBtns(o));
+  res.forEach(o=>{o.btns=gsBtns(o);o.tag='';const x=o.kind==='mine'?o.p:o.kind==='db'?o.x.db:null;if(x){const it=x.ing&&x.ing!=='1'?parseList(x.ing):(x.sources?parseList((x.sources[0]||{}).raw||''):[]);o.vg=veganState(x,it)}});ings.forEach(o=>o.btns=gsBtns(o));
   const strength=o=>{const l=norm(o.kind==='ing'?(o.c.label||o.label):o.label);if(l===q)return 3;if(l.startsWith(q))return 2;if(o.kind==='ing'&&new RegExp('(^|[^a-z0-9])'+esc_re(q)).test(l))return 1;return 0};
   let prod=res.filter(o=>o.kind!=='manual'),man=res.filter(o=>o.kind==='manual');
   const best=[...ings,...prod].filter(o=>o.kind!=='ean'&&!o.custom&&strength(o)>=2).sort((a,b)=>strength(b)-strength(a)).slice(0,3);
@@ -1336,6 +1473,7 @@ function histItems(){const now=Date.now();const score=h=>(h.n||1)+6/(1+(now-(h.a
   const pop=POPULAR.filter(t=>!mine.some(m=>norm(m.t)===norm(t))).slice(0,8-mine.length).map(t=>({label:t,desc:'Popular search',kind:'hist',t,btns:[]}));
   return[...(mine.length?[{header:true,label:'Recent searches'},...mine]:[]),...(pop.length?[{header:true,label:mine.length?'Popular':'Popular searches'},...pop]:[])]}
 function gsPick(it,gs){
+  if(it.kind==='diet'){ui.view='diet';render();toDetail();return}
   if(it.kind==='hist'){gs.value=it.t;gs.focus();gs.dispatchEvent(new Event('input'));return}
   if(it.kind!=='brand'&&it.kind!=='mine')remember(gs.value);
   if(it.kind==='mine'){gs.value='';S.sel=it.p.id;ui.view='product';clearDraft();render();autoRefresh(cur());toDetail();return}
@@ -1491,6 +1629,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act!=='menu'&&b.closest('#side'))closeMenu();
   const resetDraft=()=>{ui.alts=null;ui.msg='';ui.draft={kind:'retailer',where:'',date:today(),url:'',raw:''}};
   if(act==='tour'){startTour();return}
+  if(act==='dtog'){toggleDiet(arg);return}
+  if(act==='diet'){ui.view='diet';render();toDetail();return}
+  if(act==='alg'){toggleAlg(arg);return}
   if(act==='settab'){ui.setTab=arg;renderDetail();return}
   if(act==='safe'){ui.view='safe';render();toDetail();return}
   if(act==='sf'){ui.sfilt=arg;renderDetail();return}
@@ -1554,9 +1695,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
       ui.alts=(r&&Array.isArray(r.suggestions)?r.suggestions:[]).slice(0,5).map(x=>({name:String(x.name||''),brand:String(x.brand||''),why:String(x.why||'')})).filter(x=>x.name)})}
   else if(act==='watch'&&ui.alts){const x=ui.alts[+arg];if(!x)return;const np={id:uid(),name:x.name,brand:x.brand,ean:'',cat:p?typeOf(p):'skin',sources:[],added:new Date().toISOString()};
     guardWatch({name:np.name,brand:np.brand},()=>{S.products.push(np);S.sel=np.id;ui.view='product';ui.alts=null;touch(np.id);render()})}
-  else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe}));ui.bkmsg='Copied.'}catch(err){ui.bk=JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe});ui.bkmsg='Copy blocked here. The data is in the box below.'}renderDetail()}
+  else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet}));ui.bkmsg='Copied.'}catch(err){ui.bk=JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet});ui.bkmsg='Copy blocked here. The data is in the box below.'}renderDetail()}
   else if(act==='restore'){try{const v=JSON.parse(ui.bk);if(!Array.isArray(v.products)||!Array.isArray(v.allergens))throw 0;
-      const old=S.products.map(x=>x.id);S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);if(Array.isArray(v.safe))S.safe=v.safe.filter(a=>a&&a.id);S.sel=null;
+      const old=S.products.map(x=>x.id);S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);if(Array.isArray(v.safe))S.safe=v.safe.filter(a=>a&&a.id);if(Array.isArray(v.diet))S.diet=v.diet.filter(k=>DIETS[k]);S.sel=null;
       touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Restored.';ui.bk='';render()}catch(err){ui.bkmsg='That doesn\'t look like ShelfLove data.';renderDetail()}}
 });
 
@@ -1565,6 +1706,7 @@ const TOUR_KEY='safeshelf-tour';
 const TOUR=[
  {view:'dash',title:'Welcome to ShelfLove',text:['A quick tour of how it works. It takes about a minute.','You can stop at any time and replay it later from Settings.']},
  {view:'dash',el:'.gwrap',title:'One search bar for everything',text:['Search ingredients, products, brands, barcodes or E-numbers here, in Dutch or English.','The dropdown on the right narrows the search to just ingredients, products or brands. Every result has buttons to add it to your lists.']},
+ {view:'diet',el:'#detail',mark:'#side [data-act="diet"]',title:'Broad filter',text:['Vegan, vegetarian, lactose intolerant, no pork…? Tick what fits you here and every product is checked for it, no need to add each ingredient.','The 14 common food allergens are here too, as one-tap buttons.']},
  {view:'avoid',el:'#detail',mark:'#side [data-act="avoid"]',title:'1. Your avoid list',text:['Start here: add everything you react to. Ingredients, groups like Coconut or Sulfates, E-numbers, whole brands or single products.','You can also make your own rules, like “contains oxynol”.']},
  {view:'watch',el:'section[aria-label="Watchlist"]',mark:'#side [data-act="f:all"]',title:'2. Your watchlist',text:['Add the products you use. Each one is checked against your avoid list, ingredient by ingredient.']},
  {view:'dash',el:'.dgrid > .dsec:nth-child(2)',title:'3. One glance verdict',text:['Every product gets a colour: green looks fine, yellow needs a look, red is not safe for you.','Tap a counter to see those products.']},
@@ -1575,6 +1717,11 @@ const TOUR=[
  {view:'dash',el:'.dgear',title:'Settings',text:['Choose whether unsafe products show up in search, how often to refresh, and replay this tour.','Remember: the packaging in your hand is always the final word.'],last:true}];
 const tour={i:-1,els:null,tick:null};
 function tourView(v){if(v==='watch'){ui.filter='all';if(ui.view!=='product')ui.view='product'}else ui.view=v;render()}
+function toggleDiet(k){if(!DIETS[k])return;const was=S.diet.includes(k);S.diet=was?S.diet.filter(x=>x!==k):[...S.diet,k];touch('settings');render();
+  toast((was?'Turned off: ':'Turned on: ')+DIETS[k].label,()=>{S.diet=was?[...S.diet,k]:S.diet.filter(x=>x!==k);touch('settings');render()})}
+function toggleAlg(g){const e=EU14.find(x=>x[4]===g);if(!e||!GROUPS[g])return;const cur=S.allergens.find(x=>x.type==='group'&&x.key===g);
+  if(cur){S.allergens=S.allergens.filter(x=>x!==cur);touch('settings');render();toast(e[1]+' removed from your avoid list',()=>{S.allergens.push(cur);touch('settings');render()})}
+  else{const n={id:uid(),type:'group',key:g};S.allergens.push(n);touch('settings');render();toast(e[1]+' added to your avoid list',()=>{S.allergens=S.allergens.filter(x=>x!==n);touch('settings');render()})}}
 function startTour(){closeMenu&&closeMenu();if(tour.els)endTour(false);
   const b=document.createElement('div');b.className='tblock';const h=document.createElement('div');h.className='thole none';const c=document.createElement('div');c.className='tcard';c.setAttribute('role','dialog');c.setAttribute('aria-modal','true');c.setAttribute('aria-labelledby','ttitle');
   document.body.append(b,h,c);tour.els={b,h,c};
@@ -1613,6 +1760,7 @@ function tourPlace(){if(!tour.els)return;const st=TOUR[tour.i];const{h,c}=tour.e
     for(let i=0;i<9;i++){const h=document.createElement('span');h.className='lheart';h.innerHTML=H;const sz=10+Math.random()*12;
       h.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px;--sz:${sz}px;--dx:${(Math.random()-.5)*120}px;--dy:${-90-Math.random()*130}px;--rot:${(Math.random()-.5)*50}deg;--dur:${1.4+Math.random()*.9}s;animation-delay:${i*70}ms;opacity:0`;
       if(i%3===1)h.style.color='var(--bad)';document.body.appendChild(h);h.addEventListener('animationend',()=>h.remove())}})})();
+window.ShelfLoveDebug={parseList,dietCheck,DIETS,veganState,analyze};
 setupGlobal();render();autoRefresh(cur());loadCatalogue();
 try{if(!localStorage.getItem(TOUR_KEY)&&!S.allergens.length&&!S.products.length&&!S.safe.length)setTimeout(()=>{if(!S.allergens.length&&!S.products.length&&!tour.els)startTour()},700)}catch(e){}
 
@@ -1626,9 +1774,9 @@ try{if(!localStorage.getItem(TOUR_KEY)&&!S.allergens.length&&!S.products.length&
     const c=d.collection('data/users/'+id);const snap=await c.get();clearTimeout(timer);col=c;
     if(snap.empty){if(S.products.length){touch('settings',...S.products.map(x=>x.id))}sync('Ready. Changes save to your Claude account.')}
     else{const ps=[];let al=null;
-      snap.docs.forEach(x=>{const v=x.data()||{};if(x.id==='settings'&&Array.isArray(v.allergens)){al=JSON.parse(JSON.stringify(v.allergens));if(Array.isArray(v.safe))S.safe=JSON.parse(JSON.stringify(v.safe));if(Array.isArray(v.history))S.history=JSON.parse(JSON.stringify(v.history)).filter(h=>h&&typeof h.t==='string').slice(0,30)}else if(x.id.startsWith('p-')&&v.p&&v.p.name)ps.push(JSON.parse(JSON.stringify(v.p)))});
+      snap.docs.forEach(x=>{const v=x.data()||{};if(x.id==='settings'&&Array.isArray(v.allergens)){al=JSON.parse(JSON.stringify(v.allergens));if(Array.isArray(v.safe))S.safe=JSON.parse(JSON.stringify(v.safe));if(Array.isArray(v.diet))S.diet=v.diet.filter(k=>DIETS[k]);if(Array.isArray(v.history))S.history=JSON.parse(JSON.stringify(v.history)).filter(h=>h&&typeof h.t==='string').slice(0,30)}else if(x.id.startsWith('p-')&&v.p&&v.p.name)ps.push(JSON.parse(JSON.stringify(v.p)))});
       if(al)S.allergens=al;S.products=ps.sort((a,b)=>String(a.added||'').localeCompare(String(b.added||'')));
-      try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe}))}catch(e){}
+      try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet}))}catch(e){}
       render();sync('Synced with your Claude account.');autoRefresh(cur())}
   }catch(e){clearTimeout(timer);sync('Saved on this device only.')}
 })();

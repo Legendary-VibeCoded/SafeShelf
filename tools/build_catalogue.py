@@ -32,7 +32,7 @@ MIN_ING_PRODUCTS = 1  # every ingredient name that appears on any label, so sear
 # same as COSMETIC_RE / FOOD_GUARD in the app: products in the food dump whose name is obviously a cosmetic
 COSMETIC = re.compile(r"(^|[^a-z])(spf ?\d|spf|bb[ -]?cream|cc[ -]?cream|dagcreme|nachtcreme|handcreme|oogcreme|gezichtscreme|bodycreme|voetcreme|body ?lotion|body ?milk|bodymelk|body ?butter|lotion|serum|foundation|concealer|mascara|eyeliner|oogschaduw|eyeshadow|lipstick|lippenstift|lipgloss|lip ?balm|lippenbalsem|nagellak|nail polish|deodorant|deo|anti-?transpirant|douchegel|shower ?gel|doucheschuim|badschuim|bath foam|shampoo|shampoing|droogshampoo|conditioner|cremespoeling|haarmasker|hair ?mask|haarlak|hairspray|haargel|zonnebrand|sunscreen|sun ?cream|after ?sun|zonnemelk|micellair|micellar|make-?up|reinigingsmelk|gezichtsreiniger|cleanser|toner|tandpasta|toothpaste|mondwater|mouthwash|scheerschuim|scheergel|shaving|aftershave|eau de toilette|eau de parfum|huidskleur|huidverzorging|skin ?care|moisturi[sz]er|anti-?rimpel|anti-?aging|handzeep|zeep|soap|gezichtsmasker|face ?mask|sheet ?mask|billendoekjes|luiercreme|zinkzalf|vaseline)([^a-z]|$)")
 FOOD_GUARD = re.compile(r"(creme fraiche|slagroom|kookroom|roomijs|saus|soep|chocolade|koek|taart|brood|yoghurt|kaas|thee|koffie|drink|sap|snoep|spread)")
-INDEX_VERSION = 3  # bump when index format or cleaning changes: the workflow rebuilds indexes when the marker file is missing
+INDEX_VERSION = 4  # bump when index format or cleaning changes: the workflow rebuilds indexes when the marker file is missing
 ING_JUNK = re.compile(r"(may contain|kan sporen|bevat|contains|ingredi|inci|www\.|http|\d{4,}|:)")
 QTY = re.compile(r"\b\d+([.,]\d+)?\s*(ml|l|g|kg|cl|st|stuks|x)\b")
 
@@ -46,7 +46,8 @@ LABELS = {"en:vegan": "vegan", "en:vegetarian": "vegetarian", "en:gluten-free": 
           "en:fair-trade": "fairtrade", "en:fairtrade-international": "fairtrade", "en:halal": "halal", "en:kosher": "kosher",
           "en:palm-oil-free": "palm-free", "en:no-palm-oil": "palm-free", "en:no-added-sugar": "no-sugar", "en:sugar-free": "no-sugar",
           "en:fragrance-free": "fragrance-free", "en:without-perfume": "fragrance-free", "en:hypoallergenic": "hypoallergenic"}
-ANALYSIS = {"en:vegan": "vegan", "en:non-vegan": "non-vegan", "en:vegetarian": "vegetarian", "en:non-vegetarian": "non-vegetarian",
+ANALYSIS = {"en:vegan": "vegan", "en:non-vegan": "non-vegan", "en:maybe-vegan": "maybe-vegan", "en:vegetarian": "vegetarian",
+            "en:non-vegetarian": "non-vegetarian", "en:maybe-vegetarian": "maybe-vegetarian",
             "en:palm-oil": "palm", "en:palm-oil-free": "palm-free"}
 
 
@@ -224,7 +225,9 @@ def write_name_index(out, index, kept):
     shards = collections.defaultdict(list)
     for i, (_, s, _, _) in enumerate(index):
         for r in kept.get(s, []):
-            entry = [i, r[0], r[1], r[2], (1 if r[5] else 0) | (2 if r[4] else 0)]
+            tags = set(r[6] or [])
+            vegan = ("L:vegan" in tags or "X:vegan" in tags) and ("X:non-vegan" not in tags or "L:vegan" in tags)
+            entry = [i, r[0], r[1], r[2], (1 if r[5] else 0) | (2 if r[4] else 0) | (4 if vegan else 0)]
             for k in {spell(w)[:3] for w in WORD.findall(norm(r[1])) if w not in STOP}:
                 shards[k].append(entry)
     if os.path.isdir(os.path.join(out, "n")):

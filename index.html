@@ -19,7 +19,7 @@
 --brand:light-dark(#8c1d40,#f19ab6);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde8e6,#3d1715);
 --side:light-dark(#f8f6f4,#1a1517);--hov:light-dark(#efebe8,#2a2326);--chk:light-dark(#8c6a00,#ffd54f);--chkbg:light-dark(#fff6d2,#373010);--ok:light-dark(#22663f,#7fd6a0);--okbg:light-dark(#e3f4e9,#12301f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+html{scrollbar-gutter:stable}*{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 .dim{position:fixed;inset:0;background:rgba(20,12,15,.5);opacity:0;pointer-events:none;transition:opacity 1s ease;z-index:21}
 body.dimmed .dim{opacity:1}

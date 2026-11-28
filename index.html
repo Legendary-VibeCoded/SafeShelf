@@ -746,18 +746,20 @@ function closeSug(){const ul=$('#sug');if(!ul)return;ul.hidden=true;$('#at').set
 function moveSug(d){if(!sug.items.length)return;sug.i=(sug.i+d+sug.items.length)%sug.items.length;
   document.querySelectorAll('#sug li').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.i===sug.i)));
   const li=$('#sg'+sug.i);if(li){li.scrollIntoView({block:'nearest'});$('#at').setAttribute('aria-activedescendant',li.id)}}
-function careEmpty(A,inCat){const rs=A.filter(inCat),n=rs.length,where=ui.cat!=='all'?' '+TYPES[ui.cat].toLowerCase():'';
+function careWhat(){return S.care.length===1?'this ingredient':'these ingredients'}
+function careSentence(n,kind){const what=careWhat(),k=kind?kind+' ':'';return n?`${n} of your ${k}products contain${n===1?'s':''} ${what}`:`None of your ${k}products contain ${what}`}
+function careEmpty(A,inCat){const rs=A.filter(inCat),kind=ui.cat!=='all'?TYPES[ui.cat].toLowerCase():'';
   if(!S.care.length)return'Nothing to watch for yet';
-  const what=S.care.length===1?careLabel(S.care[0]):'these ingredients';
-  if(rs.some(r=>r.a.care&&r.a.care.length))return`None of your${where} products have ${what} high in the list`;
-  return n?`None of your ${n}${where} product${n===1?'':'s'} contain${n===1?'s':''} ${what}`:`No${where} products on your watchlist yet`}
+  if(!rs.length)return`No${kind?' '+kind:''} products on your watchlist yet`;
+  if(rs.some(r=>r.a.care&&r.a.care.length))return`None of your ${kind?kind+' ':''}products have ${careWhat()} high in the list`;
+  return careSentence(0,kind)}
 function renderList(){
   const ps=products();const q=norm(ui.q||'');const A=ps.map(p=>({p,a:analyze(p)}));if(!['all','ok','attn','care','bad'].includes(ui.filter))ui.filter='all';const all=A.filter(r=>passes(ui.filter,r.p,r.a));
   const inCat=r=>ui.cat==='all'||typeOf(r.p)===ui.cat,sc=f=>A.filter(r=>inCat(r)&&passes(f,r.p,r.a)).length;
   $('#lstat').innerHTML=ps.length?[['all','All',''],['ok','Looks fine','ok'],['attn','Needs a look','check'],['care','Use with care','care'],['bad','Not safe','bad']].map(([k,l,d])=>`<button type="button" data-act="f:${k}" aria-pressed="${ui.filter===k}">${d?`<i class="dot s-${d}"></i>`:''}${l}<b>${sc(k)}</b></button>${k==='all'?'<span class="fbr"></span>':''}`).join(''):'';
   const lc=$('#lcare');lc.hidden=ui.filter!=='care';if(ui.filter==='care'){const other=A.filter(r=>inCat(r)&&r.a.care&&r.a.care.length&&r.a.status!=='care'),by=k=>other.filter(r=>k==='attn'?(r.a.status==='check'||r.a.status==='empty'):r.a.status===k).length;
     const parts=[['bad','Not safe'],['attn','Needs a look'],['ok','Looks fine']].filter(([k])=>by(k)).map(([k,l])=>`<button class="linkbtn" data-act="f:${k}">${l} (${by(k)})</button>`);
-    lc.innerHTML=(S.care.length?`<span class="lcw">Watching for:</span> ${S.care.map(e=>`<button type="button" class="lcing" data-act="care" title="Open your use-with-care list">${esc(careLabel(e))}</button>`).join(' ')} <button class="linkbtn" data-act="care">Edit</button>`:`You haven't picked any use-with-care ingredients yet. <button class="linkbtn" data-act="care">Add some</button>`)+(parts.length?`<span class="lcalso">${other.length} product${other.length===1?' contains':'s contain'} one of them but ${other.length===1?'is':'are'} listed under ${parts.join(', ')}.</span>`:'')}
+    lc.innerHTML=(S.care.length?`<span class="lcw">Watching for:</span> ${S.care.map(e=>`<button type="button" class="lcing" data-act="care" title="Open your use-with-care list">${esc(careLabel(e))}</button>`).join(' ')} <button class="linkbtn" data-act="care">Edit</button>`:`You haven't picked any use-with-care ingredients yet. <button class="linkbtn" data-act="care">Add some</button>`)+(parts.length?`<span class="lcalso">${careSentence(other.length)}, but ${other.length===1?'it is':'they are'} listed under ${parts.join(', ')}.</span>`:'')}
   const tc=t=>all.filter(r=>t==='all'||typeOf(r.p)===t).length;
   $('#lcats').innerHTML=ps.length?[['all','All'],['skin','Skin & body'],['hair','Hair'],['food','Food & drink']].map(([k,l])=>`<button type="button" data-act="cat:${k}" aria-pressed="${ui.cat===k}">${l}<b>${tc(k)}</b></button>${k==='all'?'<span class="fbr"></span>':''}`).join(''):'';
   const rows=all.filter(r=>ui.cat==='all'||typeOf(r.p)===ui.cat).filter(r=>true&&(!q||smartMatch(r.p.name+' '+(r.p.brand||'')+' '+(r.p.ean||''),q))).sort((x,y)=>RANK[x.a.status]-RANK[y.a.status]);
@@ -887,7 +889,7 @@ function renderDetail(){
      <ul class="carehow"><li><b>Near the top or in the middle:</b> a fair amount, so the product turns <span class="ctag">orange</span>.</li><li><b>Low in the list:</b> a small amount, so it stays fine, with a note.</li><li><b>Two or more</b> of these in one product: orange too, because together they add up.</li></ul>
      <h3>On your list (${S.care.length})</h3>${S.care.length?`<div class="alist">${S.care.map(e=>`<div class="arow care${ui.justCare===e.id?' new':''}"><div><b>${esc(careLabel(e))}</b><small>${e.type==='group'?'Ingredient group':'Ingredient'} · fine in small amounts</small></div><button class="btn quiet" data-act="rmcare:${esc(e.id)}">Remove</button></div>`).join('')}</div>`:'<p class="note" style="margin:0 0 8px">Nothing here yet.</p>'}
      <div class="card" style="margin-top:12px;max-width:720px">To add something, search for it in the bar at the top and tap <b>Use with care</b> next to it.</div>
-     <h3>Watchlist products that contain them (${A.length})</h3>${A.length?`<div class="alist">${A.map(prow).join('')}</div>`:'<p class="note">'+(S.care.length?'None of your watchlist products contain these ingredients.':'Add an ingredient above to see which products contain it.')+'</p>'}`;return}
+     <h3>Products on your watchlist</h3>${S.care.length?`<p class="note" style="margin:0 0 10px">${careSentence(A.length)}.</p>`:'<p class="note">Add an ingredient above to see which products contain it.</p>'}${A.length?`<div class="alist">${A.map(prow).join('')}</div>`:''}`;return}
   if(ui.view==='diet'){const on=k=>S.diet.includes(k),grp=g=>S.allergens.some(x=>x.type==='group'&&x.key===g);
     const row=k=>{const d=DIETS[k],main=DIET_MAIN.includes(k),cov=!main&&coveredBy(k),act=on(k)||!!cov;
       return`<label class="drow${act?' on':''}${main?' main':''}${cov?' inc':''}"><input type="${main?'radio':'checkbox'}" name="${main?'dmain':'dx-'+k}" data-act="dtog:${k}" ${act?'checked':''}><span class="dbox">${ic('check')}</span><span><b>${esc(d.label)}</b>${cov?`<em class="incl">included with ${esc(DIETS[cov].label)}</em>`:d.all?'':'<em>food and drinks</em>'}<small>${esc(d.def)}</small></span></label>`};

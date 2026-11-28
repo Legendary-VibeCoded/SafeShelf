@@ -565,7 +565,7 @@ function dashHTML(){
       <div class="dchips">${S.allergens.slice(-8).reverse().map(x=>`<span>${esc(allergenLabel(x))}</span>`).join('')}${S.allergens.length>8?`<span>+${S.allergens.length-8} more</span>`:''}</div><div class="row"><button class="btn quiet" data-act="avoid">Open avoid list</button></div></div>`;
   // watchlist overview
   const ok=A.filter(r=>r.a.status==='ok').length;const tc=t=>S.products.filter(p=>typeOf(p)===t).length;
-  const watchTile=noWatch?`<div class="dsec"><p class="dtitle">${ic('list')}Watchlist</p><p class="dempty">Your watchlist is empty. Search for the products you use and add them, so Safe Shelf can keep an eye on them.</p><div class="row"><button class="btn" data-act="wlstart">Add your first product</button><button class="btn quiet" data-act="f:all">Open watchlist</button></div></div>`
+  const watchTile=noWatch?`<div class="dsec"><p class="dtitle">${ic('list')}Watchlist</p><p class="dempty">Your watchlist is empty. Search for the products you use and add them, so Safe Shelf can keep an eye on them.</p><div class="row"><button class="btn" data-act="wlstart">Add your first product</button></div></div>`
     :`<div class="dsec"><p class="dtitle">${ic('list')}Watchlist<span class="n">${S.products.length} product${S.products.length>1?'s':''}</span></p>
       <div class="dstat"><button class="g" data-act="f:ok"><b>${ok}</b>Looks fine</button><button class="a" data-act="f:attn"><b>${chk.length+emp.length}</b>Needs a look</button><button class="r" data-act="f:bad"><b>${bad.length}</b>Not safe</button></div>
       <div class="dchips">${[['skin','Skin & body'],['hair','Hair'],['food','Food & drink']].map(([k,l])=>tc(k)?`<span>${l}<b>${tc(k)}</b></span>`:'').join('')}</div>

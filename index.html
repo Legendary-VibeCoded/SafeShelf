@@ -90,7 +90,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .gwrap input:focus~.kbd,.gwrap input:not(:placeholder-shown)~.kbd{display:none}
 .gwrap input{padding-right:48px}
 @media(max-width:900px){.kbd{display:none}}
-.gwrap{position:relative}.gwrap .sugbox{top:calc(100% + 4px)}
+.gwrap{position:relative}.gwrap .sugbox{top:calc(100% + 4px);max-height:min(720px,calc(100vh - 120px))}
 .gwrap input{width:100%;min-height:52px;font-size:17px;padding-left:46px;border-width:1.5px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23887' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px center}
 @media(max-width:900px){.gbar{top:60px}}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -238,6 +238,9 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .shop{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--card)}
 .shop svg{width:12px;height:12px;color:var(--mut)}.shop:hover{background:var(--hov)}
 .shops.mini{margin-top:8px;gap:4px}.shops.mini>span{font-size:12px}.shops.mini .shop{padding:3px 8px;font-size:12px}
+.dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.dgear{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--mut);display:grid;place-items:center;cursor:pointer;margin-top:4px}.dgear:hover{background:var(--hov);color:var(--ink)}.dgear svg{width:20px;height:20px}
+.dgrid .dwide{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -345,8 +348,8 @@ let S={allergens:[],products:[],history:[],sel:null};
 try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;}if(l&&Array.isArray(l.history))S.history=l.history.filter(h=>h&&typeof h.t==='string').slice(0,30)}catch(e){}
 // device settings (kept on this device only)
 const PREFS_KEY='safeshelf-prefs';
-const prefs=(()=>{const d={unsafe:'show',every:5,lastCheck:0,lastAuto:0};let v=d;try{v={...d,...JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')}}catch(e){}
-  if(v.auto===false)v.every=0;delete v.auto;v.every=Math.max(0,Math.min(1440,Math.round(+v.every)||0));return v})();
+const prefs=(()=>{const d={v:2,unsafe:'show',every:5,dedupe:true,lastCheck:0,lastAuto:0};let raw={};try{raw=JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')||{}}catch(e){}let v={...d,...raw};
+  if(!(raw.v>=2)){if(v.auto===false)v.every=0;else if(+v.every===15)v.every=5;v.v=2}delete v.auto;v.every=Math.max(0,Math.min(1440,Math.round(+v.every)||0));return v})();
 const autoOn=()=>prefs.every>0;
 const savePrefs=()=>{try{localStorage.setItem(PREFS_KEY,JSON.stringify(prefs))}catch(e){}};
 const ui={scope:(()=>{try{const v=localStorage.getItem('safeshelf-scope');return['all','ing','prod','brand'].includes(v)?v:'all'}catch(e){return'all'}})(),cat:'all',afilt:'all',open:{},alt2:{},qlook:{brand:'',name:'',ean:''},qfound:[],qmsg:'',qbusy:false,qpaste:false,match:{},upd:{},allBusy:false,allMsg:'',pf:{brand:'',name:'',ean:'',cat:'skin',filt:'all',touched:false},pick:null,fq:'',found:[],fmsg:'',finding:false,view:'dash',q:'',searching:false,quick:null,bk:'',bkmsg:'',filter:'all',adding:false,busy:'',msg:'',alts:null,draft:{kind:'retailer',where:'',date:today(),url:'',raw:''}};
@@ -549,17 +552,17 @@ function dashHTML(){
       <div class="dstat"><button class="g" data-act="f:ok"><b>${ok}</b>Looks fine</button><button class="a" data-act="f:attn"><b>${chk.length+emp.length}</b>Needs a look</button><button class="r" data-act="f:bad"><b>${bad.length}</b>Not safe</button></div>
       <div class="dchips">${[['skin','Skin & body'],['hair','Hair'],['food','Food & drink']].map(([k,l])=>tc(k)?`<span>${l}<b>${tc(k)}</b></span>`:'').join('')}</div>
       <div class="row"><button class="btn quiet" data-act="f:all">Open watchlist</button><button class="btn quiet" data-act="wlstart">Add a product</button></div></div>`;
-  const dbTile=`<div class="dsec"><p class="dtitle">${ic('refresh')}Database updates</p><p class="dempty">Checks every product with a barcode for a newer ingredient list in the open databases.${CATA&&CATA.updated?` Product catalogue updated ${esc(CATA.updated)}${CATA.count?' ('+CATA.count.toLocaleString('en-GB')+' products)':''}.`:''}</p>
+  const dbTile=`<div class="dsec dwide"><p class="dtitle">${ic('refresh')}Database updates</p><p class="dempty">Checks every product with a barcode for a newer ingredient list in the open databases.${CATA&&CATA.updated?` Product catalogue updated ${esc(CATA.updated)}${CATA.count?' ('+CATA.count.toLocaleString('en-GB')+' products)':''}.`:''}</p>
       <p class="dempty">Last checked: <b>${esc(fmtTime(prefs.lastCheck))}</b>${ui.allMsg?` · ${esc(ui.allMsg)}`:''}</p><div class="row"><button class="btn" data-act="refreshall" ${ui.allBusy||noWatch?'disabled':''}>${ui.allBusy?'Checking…':'Check for database updates'}</button></div></div>`;
-  const setTile=`<div class="dsec"><p class="dtitle">${ic('gear')}Settings</p><p class="dempty">Unsafe products in search: <b>${prefs.unsafe==='hide'?'hidden':'shown in light red'}</b><br>Auto-refresh: <b>${autoOn()?'every '+prefs.every+' minutes':'off'}</b>${autoOn()?', while this page is open and you\'re not using the app':''}</p><div class="row"><button class="btn quiet" data-act="settings">Open settings</button></div></div>`;
-  return`<div class="dash"><h2>Dashboard</h2><p class="dsub">${autoOn()?'Refreshes by itself while you leave this page open.':'Auto-refresh is off.'} Last checked ${esc(fmtTime(prefs.lastCheck))}.</p><p class="dsub dcd" id="autocd" aria-live="off">${esc(autoText())}</p>
+  return`<div class="dash"><div class="dhead"><div><h2>Dashboard</h2><p class="dsub">${autoOn()?'Refreshes by itself while you leave this page open.':'Auto-refresh is off.'} Last checked ${esc(fmtTime(prefs.lastCheck))}.</p><p class="dsub dcd" id="autocd" aria-live="off">${esc(autoText())}</p></div><button class="dgear" type="button" data-act="settings" aria-label="Settings" title="Settings">${ic('gear')}</button></div>
     <div class="dsec"><p class="dtitle">${ic('alert')}Needs attention${n?`<span class="n">${n}</span>`:''}</p>${attn}</div>
-    <div class="dgrid">${avoidTile}${watchTile}${dbTile}${setTile}</div></div>`}
+    <div class="dgrid">${avoidTile}${watchTile}${dbTile}</div></div>`}
 function settingsHTML(){
   return`<div class="setsec"><h2>Settings</h2><p class="dsub" style="margin:4px 0 0;color:var(--mut)">These settings are kept on this device.</p>
    <h3>Search</h3><div class="setrow" style="border-top:0;padding-top:4px"><div><b>Products that aren't safe for you</b><small>Based on your avoid list. Applies to products in the search bar.</small>
      <div class="radios"><label><input type="radio" name="unsafe" data-act="unsafe:show" ${prefs.unsafe!=='hide'?'checked':''}><span><b>Show them, highlighted in light red</b><small>You can still look them up and see why.</small></span></label>
      <label><input type="radio" name="unsafe" data-act="unsafe:hide" ${prefs.unsafe==='hide'?'checked':''}><span><b>Hide them from search</b><small>Products on your own watchlist always stay visible.</small></span></label></div></div></div>
+   <div class="setrow"><div><b>Hide duplicate search results</b><small>Shows the same product only once when it comes in other sizes or packs (for example a bottle and a 4×250 ml multipack). The entry with an ingredient list is kept.</small></div><label class="swrow"><input type="checkbox" id="dedupe" ${prefs.dedupe?'checked':''}> On</label></div>
    <h3>Auto-refresh</h3><div class="setrow" style="border-top:0"><div><b>Refresh the dashboard by itself</b><small>Checks your products for database updates and refreshes flags and the “Needs attention” list. It only runs while the dashboard is open and you're not using the app: moving the mouse, typing or opening another page pauses it.</small></div>
      <div><label class="swrow">Refresh every <input type="number" id="autoevery" min="0" max="1440" step="1" inputmode="numeric" value="${prefs.every}" style="width:5.5em"> minutes</label><small style="display:block;color:var(--mut);font-size:13px;margin-top:4px">0 turns auto-refresh off. Default: 5.</small></div></div>
    <h3>Reset</h3>
@@ -578,15 +581,18 @@ async function resetList(kind){
 // auto-refresh: only on the dashboard, only while nobody is using the app
 let lastAct=Date.now();const IDLE_MS=60000;
 ['pointermove','pointerdown','keydown','wheel','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
+const nextAuto=()=>Math.max(prefs.lastAuto||0,ui.dashSince||0)+prefs.every*60000;
+const idleLeft=()=>Math.max(0,lastAct+IDLE_MS-Date.now());
 function autoText(){if(!autoOn())return'Auto-refresh is off. You can turn it on in Settings.';if(ui.allBusy)return'Refreshing now…';
   if(document.hidden)return'Paused while this tab is in the background.';
-  const now=Date.now(),byTime=(prefs.lastAuto||0)+prefs.every*60000,byIdle=lastAct+IDLE_MS,left=Math.max(0,Math.max(byTime,byIdle)-now);
-  const t=Math.floor(left/60000)+':'+String(Math.floor(left%60000/1000)).padStart(2,'0');
-  return'Next refresh in '+t+(byIdle>byTime&&byIdle>now?' · waits until you\'ve left the app alone for a minute':'')}
+  const left=Math.max(0,nextAuto()-Date.now()),fmt=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms%60000/1000)).padStart(2,'0');
+  if(left>0)return'Next refresh in '+fmt(left)+(idleLeft()>0?' · runs once you\'ve left the app alone for a minute':'');
+  return'Refresh due · waiting until you\'ve left the app alone for a minute ('+fmt(idleLeft())+')'}
 setInterval(()=>{const el=$('#autocd');if(el&&ui.view==='dash')el.textContent=autoText()},1000);
 const autoOk=()=>autoOn()&&ui.view==='dash'&&!document.hidden&&Date.now()-lastAct>=IDLE_MS;
+const autoDue=()=>Date.now()>=nextAuto();
 setInterval(async()=>{if(!autoOk()||ui.allBusy)return;
-  if(Date.now()-(prefs.lastAuto||0)<prefs.every*60000){if(!document.activeElement||document.activeElement===document.body)renderDetail();return}
+  if(!autoDue())return;
   prefs.lastAuto=Date.now();savePrefs();
   if(S.products.some(p=>p.ean))await refreshAll(()=>!autoOk());else{prefs.lastCheck=Date.now();savePrefs()}
   if(ui.view==='dash')render()},5000);
@@ -675,7 +681,7 @@ function renderDetail(){
     ${p.quick&&p.sources.length?`<div class="row"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Start over</button></div>`:''}
     `}`}
 }
-function render(){const m=document.querySelector('main');if(m)m.classList.toggle('wide',ui.view==='dash'||ui.view==='settings');renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
+function render(){if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',ui.view==='dash'||ui.view==='settings');renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
 
 /* ---------- storage ---------- */
 let syncText='Saved on this device.';
@@ -1093,6 +1099,15 @@ function searchStatus(o){
     if(x.ing&&fullBusy<8&&ingAvoid().length){fullBusy++;const code=x.code;FULL[code]=null;fullDb(x).then(f=>{if(f&&!f.idx)FULL[code]=f;fullBusy--;gsCombo&&gsCombo.redraw()})}return''}}
   if(!x||!x.ing)return avoidedBy({name:o.x.db.name,brand:o.x.db.brand,code:o.x.db.code})?'bad':'';
   return analyze({name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:[{id:'s',kind:'database',where:x.src,date:x.date||today(),raw:x.ing}]}).status}
+// the same product in another size or pack (Green Punch / Green Punch 4x250ml / blik) counts as one result
+const PACK_RE=/(^|\s)((\d+\s*[x×]\s*)?\d+([.,]\d+)?\s*(ml|cl|l|ltr|liter|g|gr|gram|kg|st|stuks|stk|pak|pack)|\d+\s*[x×]|blik|blikje|blikjes|fles|flesje|flessen|pet|petfles|can|cans|multipack|sixpack|krat|tray|doos|glas|navulling|refill|xl|xxl|mini|travel size|voordeelverpakking|voordeelpak)(?=\s|$)/g;
+function dupKey(o){const brand=o.brand||(o.x&&o.x.db&&o.x.db.brand)||(o.x&&o.x.brand)||(o.p&&o.p.brand)||'';const clean=t=>norm(t).replace(/(\d),(\d)/g,'$1.$2').replace(/[()\-,/+]/g,' ').replace(/\s+/g,' ').trim();const b=clean(brand);
+  let n=' '+clean(o.label)+' ';const l0=n.trim().length;for(let i=0;i<3;i++)n=n.replace(PACK_RE,' ');n=n.replace(/\s+/g,' ').trim();o._noise=l0-n.length;if(b&&n.startsWith(b+' '))n=n.slice(b.length+1);return b+'|'+n}
+const dupRank=o=>o.kind==='mine'?4:o.kind==='db'?(o.x.db.ing?3:2):1;
+function dedupeResults(list){if(!prefs.dedupe)return list;const seen=new Map(),out=[];
+  for(const o of list){if(o.kind!=='db'&&o.kind!=='name'&&o.kind!=='mine'){out.push(o);continue}const k=dupKey(o);
+    if(!seen.has(k)){seen.set(k,out.length);out.push(o)}else{const i=seen.get(k),a=dupRank(o),c=dupRank(out[i]);if(a>c||(a===c&&(o._noise<out[i]._noise||(o._noise===out[i]._noise&&o.label.length<out[i].label.length))))out[i]=o}}
+  return out}
 function markUnsafe(list){if(!S.allergens.length)return list;
   return list.filter(o=>{const st=searchStatus(o);if(st!=='bad')return true;if(prefs.unsafe==='hide'&&o.kind!=='mine')return false;
     o.cls='unsafe';if(!/not safe/.test(o.desc||''))o.desc=(o.desc?o.desc+' · ':'')+'not safe for you';return true})}
@@ -1126,13 +1141,13 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope
     if(!et&&!ings.length&&q.length>=3&&!/^\d+$/.test(q))ings.push({custom:true,label:'Avoid “'+rawT+'”',desc:'Your own ingredient: flags any ingredient containing “'+rawT+'”',kind:'ing',c:{kind:'term',term:rawT,label:rawT,alts:[]}});
     if(et&&!ings.some(o=>norm(o.label)===norm(et)))ings.unshift({label:et,desc:(/^CI/.test(et)?'Colourant':'Additive')+' · not in the built-in list, flags ingredients mentioning '+et,kind:'ing',c:{kind:'term',term:et,label:et,alts:[]}})}
   const mineIds=new Set(out.filter(o=>o.kind==='mine').map(o=>o.p.id));
-  const res=markUnsafe(out.filter(o=>{if(o.kind!=='db'&&o.kind!=='name')return true;const on=onList(o.kind==='db'?o.x.db:{name:o.label,brand:o.brand});return!(on&&mineIds.has(on.id))}));
+  const res=dedupeResults(markUnsafe(out.filter(o=>{if(o.kind!=='db'&&o.kind!=='name')return true;const on=onList(o.kind==='db'?o.x.db:{name:o.label,brand:o.brand});return!(on&&mineIds.has(on.id))})));
   res.forEach(o=>{o.btns=gsBtns(o);o.tag=''});ings.forEach(o=>o.btns=gsBtns(o));
   const strength=o=>{const l=norm(o.kind==='ing'?(o.c.label||o.label):o.label);if(l===q)return 3;if(l.startsWith(q))return 2;if(o.kind==='ing'&&new RegExp('(^|[^a-z0-9])'+esc_re(q)).test(l))return 1;return 0};
   let prod=res.filter(o=>o.kind!=='manual'),man=res.filter(o=>o.kind==='manual');
   const best=[...ings,...prod].filter(o=>o.kind!=='ean'&&!o.custom&&strength(o)>=2).sort((a,b)=>strength(b)-strength(a)).slice(0,3);
   const looksLikeProduct=!!brandIn(q)||prod.some(o=>strength(o)>=2||o.kind==='db'||o.kind==='name')||brandList().some(b=>norm(b.label).startsWith(q));
-  prod=prod.filter(o=>!best.includes(o)).slice(0,8);const ingRest=ings.filter(o=>!best.includes(o)&&!(o.custom&&looksLikeProduct));
+  prod=prod.filter(o=>!best.includes(o)).slice(0,14);const ingRest=ings.filter(o=>!best.includes(o)&&!(o.custom&&looksLikeProduct));
   if(sc==='ing')return ings.length?[{header:true,label:'Ingredients for your avoid list'},...ings]:[];
   if(sc==='prod'){const ps=res.filter(o=>o.kind!=='manual'&&o.kind!=='brand').slice(0,14);return[...(ps.length?[{header:true,label:'Products'},...ps]:[]),...man]}
   if(best.length)return[{header:true,label:'Best match'},...best,...(prod.length?[{header:true,label:'Products'},...prod]:[]),...(ingRest.length?[{header:true,label:'Ingredients for your avoid list'},...ingRest]:[]),...man];
@@ -1165,7 +1180,7 @@ function gsPick(it,gs){
 function gsEnter(gs){const raw=gs.value.trim();if(!raw)return;remember(raw);const ean=raw.replace(/\s/g,'');gs.value='';gs.blur();
   if(/^\d{8,14}$/.test(ean))return openLookup({ean});const bi=brandIn(norm(raw));openLookup(bi?{brand:bi.b.label,name:bi.rest}:{name:raw})}
 function setupGlobal(){const gs=$('#gs');if(!gs||gs.dataset.ok)return;gs.dataset.ok='1';
-  gsCombo=combo(gs,{max:18,head:()=>'',
+  gsCombo=combo(gs,{max:30,head:()=>'',
     items:q=>q?gsItems(q):histItems(),action:gsAction,
     typed:()=>gsLive(norm(gs.value)),pick:it=>gsPick(it,gs),enter:()=>gsEnter(gs)});
   const sc=$('#gscope');if(sc){sc.value=ui.scope;scopeHint();sc.addEventListener('change',()=>{ui.scope=sc.value;try{localStorage.setItem('safeshelf-scope',ui.scope)}catch(e){}scopeHint();gs.focus();gsCombo.redraw()})}}
@@ -1277,6 +1292,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.active
 const closeMenu=()=>$('#app').classList.remove('open');
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset)return;if(d.dataset.sec)SECT[d.dataset.sec]=d.open;if(d.dataset.open)ui.open[d.dataset.open]=d.open},true);
 document.addEventListener('change',async e=>{
+  if(e.target.id==='dedupe'){prefs.dedupe=e.target.checked;savePrefs();return}
   if(e.target.id==='autoevery'){let v=Math.round(+e.target.value);if(!isFinite(v)||v<0)v=0;if(v>1440)v=1440;prefs.every=v;e.target.value=v;savePrefs();toast(v?'Auto-refresh every '+v+' minute'+(v>1?'s':''):'Auto-refresh is off');return}
   if(e.target.id==='pphoto'&&e.target.files[0]){const p=cur();if(!p||p.quick)return;try{p.photo=await shrink(e.target.files[0]);touch(p.id);render()}catch(err){ui.msg='That photo couldn\'t be read.';renderDetail()}return}
   if(e.target.id==='sk')readDraft();

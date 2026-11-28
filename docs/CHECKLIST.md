@@ -80,6 +80,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Every scope in the search dropdown (All, Ingredients, Products, Brands) still shows the right kinds of results;
       new result kinds are assigned to a scope in `gsItems`.
 - [ ] Ingredients are ranked by their own name (`ingScore`), not by words in their description.
+- [ ] Duplicate hiding (`dedupeResults`, Settings toggle) only merges the same brand + name in other sizes or packs
+      (`PACK_RE`); variants such as "Zero" or another flavour stay separate, and the entry with an ingredient list wins.
 - [ ] Every result kind does something when its row is clicked (`gsPick`), not only via its buttons.
 - [ ] Unsafe products in search (`searchStatus` / `markUnsafe`) handle every result kind and avoid-entry type,
       and respect the Settings choice (light red or hidden; watchlist items always stay visible).
@@ -111,6 +113,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] The scheduled re-check (private data repo, planned) must use the same matching code as the app.
 - [ ] The dashboard's "Needs attention" and counts use the same `analyze()` statuses as the watchlist and the bell.
 - [ ] Links that mean "home" (logo, phone title, Cancel, empty states) go to the dashboard (`data-act="home"` or `"dash"`).
+- [ ] The auto-refresh countdown, the Settings field and the default (5 minutes) agree; the first refresh comes one
+      interval after opening the dashboard.
 - [ ] Auto-refresh still only runs on the dashboard while nobody is using the app (`autoOk`), and calls the same `refreshAll()`.
 
 ## 9. Tests before pushing

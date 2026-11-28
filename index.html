@@ -151,6 +151,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .ingx{margin-top:18px}.xsum{cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:16px;list-style:none}.xsum::-webkit-details-marker{display:none}
 .xsum::before{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 14px 0 4px;flex:none;transition:transform .15s}
 details[open]>.xsum::before{transform:rotate(45deg)}
+details.card>.xsum{margin:-16px;padding:16px;border-radius:14px;transition:background-color .15s}details.card>.xsum:hover{background:var(--hov)}details.card[open]>.xsum{margin-bottom:0;padding-bottom:8px;border-radius:14px 14px 0 0}
 .ingx .mx tr.diff td{background:var(--bg)}
 .xmeta{color:var(--mut);font-size:14px;font-weight:400;margin-left:6px}.xmeta .r{color:var(--bad);font-weight:700}.xmeta .a{color:var(--chk);font-weight:700}
 .mx tr.okr td:first-child{color:var(--ok)}.mx td.g{color:var(--ok)}.ilist li.okr{color:var(--ok)}
@@ -747,7 +748,7 @@ function renderDetail(){
       :`<h2>Product lookup</h2>${ui.qbusy?'<p class="note">Looking it up…</p>':''}`)
     +(hasRes||p.matched?actionBar(p):'')+altPanel(p)
     +(ui.qmsg?`<p class="note">${esc(ui.qmsg)}</p>`:'')
-    +(ui.qfound.length?`<h3>Which one is it?</h3><div class="srcs">${ui.qfound.map((x,i)=>`<div class="card src">${thumb({img:x.img,cat:x.cat,cats:x.cats},56)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${x.ing?'has ingredient list':'no ingredient list yet'}</p></div><button class="btn quiet" data-act="qpick:${i}">This one</button></div>`).join('')}</div>`:'')
+    +(ui.qfound.length?`<h3>Which one is it?</h3><div class="srcs">${ui.qfound.map((x,i)=>`<div class="card src">${thumb({img:x.img,cat:x.cat,cats:x.cats,code:x.code},56)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${x.ing?'has ingredient list':'no ingredient list yet'}</p></div><button class="btn quiet" data-act="qpick:${i}">This one</button></div>`).join('')}</div>`:'')
     +(hasRes?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?'Not safe for you':a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh| is listed by /.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>${badgeRow(p,a)}`
       +(p.matched?`<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Ingredients · ${esc(p.sources[0].where||'')}, ${esc(fmtD(p.sources[0].date))}</summary><p class="note" style="margin:6px 0 0">Tap + to add an ingredient to your avoid list, or − to remove what flags it.</p>${ingList(p.sources[0].raw)}</details>`:''):'')
     ;
@@ -805,8 +806,29 @@ function readDraft(){const d=ui.draft,g=(id,v)=>{const e=$(id);return e?e.value:
 /* ---------- product pictures ---------- */
 const safeImg=u=>/^https:\/\/[^\s"'<>]+$/.test(String(u||''))?String(u):'';
 const pageUrl=x=>x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'';
-const picOf=p=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo||'')?p.photo:safeImg(p.img);
-const thumb=(p,size)=>{const src=picOf(p);return`<span class="th" style="--s:${size}px">${src?`<img src="${esc(src)}" alt="" data-fb referrerpolicy="no-referrer">`:''}${ic(TYPE_ICON[typeOf(p)])}</span>`};
+const picOf=p=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo||'')?p.photo:safeImg(p.img)||picCached(p.ean||p.code);
+/* missing photos: look the barcode up once in Open Beauty / Food Facts and remember the answer for 30 days */
+const PICS=(()=>{try{const v=JSON.parse(localStorage.getItem('safeshelf-pics')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}})();
+const picQ=[],picBusy=new Set();let picRun=0,picT=null;
+function picCached(code){const e=code&&PICS[code];return e?safeImg(e[0]):''}
+function picFolder(c){c=String(c);if(/^\d+$/.test(c)&&c.length<13)c=c.padStart(13,'0');return/^\d{9,}$/.test(c)?`${c.slice(0,3)}/${c.slice(3,6)}/${c.slice(6,9)}/${c.slice(9)}`:c}
+function picFromJson(x,code,base){if(!x)return'';const u=safeImg(x.image_front_small_url||x.image_small_url||x.image_front_url||x.image_url);if(u)return u;
+  const im=x.images&&typeof x.images==='object'?x.images:{};const path=`${base}/images/products/${picFolder(code)}`;
+  const pick=d=>{for(const l of['nl','en','fr','de'])if(d[l])return[l,d[l]];const k=Object.keys(d).find(k=>d[k]);return k?[k,d[k]]:null};
+  const sel=im.selected&&im.selected.front;if(sel&&typeof sel==='object'){const r=pick(Object.fromEntries(Object.entries(sel).filter(([,v])=>v&&v.rev)));if(r)return`${path}/front_${r[0]}.${r[1].rev}.200.jpg`}
+  const fr=pick(Object.fromEntries(Object.entries(im).filter(([k,v])=>k.startsWith('front_')&&v&&v.rev).map(([k,v])=>[k.slice(6),v])));if(fr)return`${path}/front_${fr[0]}.${fr[1].rev}.200.jpg`;
+  const up=im.uploaded&&typeof im.uploaded==='object'?im.uploaded:im;const ids=Object.keys(up).filter(k=>/^\d+$/.test(k)).map(Number).sort((a,b)=>a-b);
+  return ids.length?`${path}/${ids[0]}.400.jpg`:''}
+function wantPic(code,cat){code=String(code||'').trim();if(!/^\d{6,14}$/.test(code)||picBusy.has(code))return;const e=PICS[code];if(e&&Date.now()-(e[1]||0)<30*864e5)return;
+  picBusy.add(code);picQ.push([code,cat==='food'?'food':'cosmetic']);clearTimeout(picT);picT=setTimeout(picPump,250)}
+function picPump(){while(picRun<2&&picQ.length){const[code,cat]=picQ.shift();picRun++;
+  const hosts=[['https://world.openbeautyfacts.org','https://images.openbeautyfacts.org','cosmetic'],['https://world.openfoodfacts.org','https://images.openfoodfacts.org','food']].sort((a,b)=>(b[2]===cat)-(a[2]===cat));
+  (async()=>{let url='',reached=false;for(const[h,img]of hosts){try{const r=await fetch(`${h}/api/v2/product/${code}.json?fields=image_front_small_url,image_small_url,image_front_url,image_url,images`);reached=true;if(!r.ok)continue;const j=await r.json();url=picFromJson(j.product,code,img);if(url)break}catch(e){}}
+    if(reached){PICS[code]=[url,Date.now()];const ks=Object.keys(PICS);if(ks.length>3000)ks.sort((a,b)=>PICS[a][1]-PICS[b][1]).slice(0,ks.length-3000).forEach(k=>delete PICS[k]);try{localStorage.setItem('safeshelf-pics',JSON.stringify(PICS))}catch(e){}}
+    if(url){document.querySelectorAll(`.th[data-code="${code}"]`).forEach(t=>{if(t.querySelector('img'))return;const i=document.createElement('img');i.src=url;i.alt='';i.dataset.fb='';i.referrerPolicy='no-referrer';t.prepend(i);wireImgs(t.parentNode||t)});
+      S.products.forEach(p=>{if(p.ean===code&&!p.img&&!p.photo){p.img=url;touch(p.id)}})}
+  })().finally(()=>{picRun--;picBusy.delete(code);if(picQ.length)setTimeout(picPump,300)})}}
+const thumb=(p,size)=>{const src=picOf(p);const code=String(p.ean||p.code||'');if(!src&&code)wantPic(code,p.cat==='food'?'food':'cosmetic');return`<span class="th"${code?` data-code="${esc(code)}"`:''} style="--s:${size}px">${src?`<img src="${esc(src)}" alt="" data-fb referrerpolicy="no-referrer">`:''}${ic(TYPE_ICON[typeOf(p)])}</span>`};
 function wireImgs(root){root.querySelectorAll('img[data-fb]').forEach(im=>{const ok=()=>im.parentNode&&im.parentNode.classList.add('has');if(im.complete&&im.naturalWidth)ok();else{im.addEventListener('load',ok,{once:true});im.addEventListener('error',()=>{im.parentNode&&im.parentNode.classList.add('broken');im.remove()},{once:true})}})}
 function shrink(file,max=360){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();
   im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
@@ -849,7 +871,7 @@ function autoRefresh(p){if(p&&!p.ean&&!p.img&&!p.photo){findMatch(p,false);retur
   const age=p.checked?(Date.now()-Date.parse(p.checked))/864e5:999;if(age<7)return;autoTried.add(p.id);refresh(p,true)}
 async function refreshAll(stop){if(ui.allBusy)return;let stopped=false;const list=S.products.filter(p=>p.ean);ui.allBusy=true;let n=0,c=0;
   for(const p of list){if(stop&&stop()){stopped=true;break}n++;ui.allMsg='Checking '+n+' of '+list.length+'…';renderSide();const r=await refresh(p,true);if(r==='changed')c++;if(online===false)break;await new Promise(r=>setTimeout(r,400))}
-  ui.allBusy=false;if(!stopped){prefs.lastCheck=Date.now();savePrefs()}ui.allMsg=stopped?'Paused while you use the app.':online===false?'Can\'t reach the databases from here.':list.length?(c?c+' product'+(c>1?'s':'')+' changed.':'No changes.'):'Add barcodes to products to check them.';render()}
+  ui.allBusy=false;if(!stopped){prefs.lastCheck=Date.now();savePrefs()}ui.allMsg=stopped?'Paused while you use the app.':online===false?'Can\'t reach the databases from here.':list.length?(c?c+' product'+(c>1?'s':'')+' changed.':'No changes.'):'';render()}
 
 /* ---------- product types: skin & body / hair / food & drink ---------- */
 const TYPES={skin:'Skin & body',hair:'Hair',food:'Food & drink'};
@@ -957,7 +979,7 @@ function matchCard(p){const m=ui.match[p.id];if(!m||p.ean)return'';
   if(m.err)return m.manual?`<div class="card" style="margin-top:14px"><p class="note" style="margin:0">${esc(m.err)}</p></div>`:'';
   if(!m.items.length)return m.manual?`<div class="card" style="margin-top:14px"><p class="note" style="margin:0">No match found in the open databases. Add the barcode above to look it up directly, or add your own photo.</p></div>`:'';
   return`<div class="card" style="margin-top:14px"><b>Is this your product?</b><p class="note" style="margin:4px 0 10px">Linking it brings in its photo, barcode and ingredient list, and turns on update checks. Photos come from the open databases, and not every product has one yet: you can always add your own.</p>
-   <div class="srcs">${m.items.map((x,i)=>`<div class="card src" style="background:var(--bg)">${thumb({img:x.img,cat:x.cat},64)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${esc(x.src)}${x.code?' · '+esc(x.code):''}</p></div><button class="btn quiet" data-act="linkm:${i}">Yes, this one</button></div>`).join('')}</div>
+   <div class="srcs">${m.items.map((x,i)=>`<div class="card src" style="background:var(--bg)">${thumb({img:x.img,cat:x.cat,code:x.code},64)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${esc(x.src)}${x.code?' · '+esc(x.code):''}</p></div><button class="btn quiet" data-act="linkm:${i}">Yes, this one</button></div>`).join('')}</div>
    <div class="row"><button class="btn quiet" data-act="nomatch">None of these</button></div></div>`}
 
 /* ---------- Dutch brand catalogue ---------- */
@@ -1095,7 +1117,7 @@ async function findAlternatives(p){const key=p.id;
 function altPanel(p){const m=ui.alt2[p.id];if(!m&&!ui.alts)return'';let h='';
   if(m){if(m.busy)h='<p class="note">Looking for alternatives…</p>';else if(m.err)h=`<p class="note">${esc(m.err)}</p>`;
     else h=`<p class="note" style="margin:4px 0 10px">${m.items.length?`Other ${esc(m.kw)} products with nothing from your avoid list in their ingredients:`:'No safe alternatives found in the open databases.'}</p>`+
-      (m.items.length?`<div class="srcs">${m.items.map((r,i)=>`<div class="card src" style="background:var(--bg)">${thumb({img:r.x.img,cat:r.x.cat,cats:r.x.cats},56)}<div style="flex:1 1 160px"><b>${esc(r.x.name)}</b><p>${esc(r.x.brand||'')} · ${r.st==='ok'?'looks fine':'needs a look'}</p>${shopLinks(r.x,'mini')}</div><button class="btn quiet" data-act="altv:${i}">View</button></div>`).join('')}</div>`:'')}
+      (m.items.length?`<div class="srcs">${m.items.map((r,i)=>`<div class="card src" style="background:var(--bg)">${thumb({img:r.x.img,cat:r.x.cat,cats:r.x.cats,code:r.x.code},56)}<div style="flex:1 1 160px"><b>${esc(r.x.name)}</b><p>${esc(r.x.brand||'')} · ${r.st==='ok'?'looks fine':'needs a look'}</p>${shopLinks(r.x,'mini')}</div><button class="btn quiet" data-act="altv:${i}">View</button></div>`).join('')}</div>`:'')}
   if(sample)h+=`<div class="row"><button class="btn ghost" data-act="alt" ${ui.busy?'disabled':''}>Ask Claude for more ideas</button></div>`;
   if(ui.alts)h+=`<div class="alts">${ui.alts.length?ui.alts.map((x,i)=>`<div class="card src"><div><b>${esc(x.name)}</b> · ${esc(x.brand)}<p>${esc(x.why)}</p>${shopLinks({name:x.name,brand:x.brand,cat:p.cat},'mini')}</div><button class="btn quiet" data-act="watch:${i}">Watch and check</button></div>`).join(''):'<p class="note">No suggestions came back.</p>'}<p class="note">Ideas from Claude's general knowledge, which can be out of date. Check each one before buying.</p></div>`;
   return`<div class="card" style="margin-top:14px"><b>Alternatives</b>${h}</div>`}

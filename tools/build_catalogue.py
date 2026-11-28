@@ -96,19 +96,55 @@ def folder(code):
     return code
 
 
+LANGS = ("nl", "en", "fr", "de")
+
+
+def _pick_lang(d):
+    """d maps language -> value; prefer Dutch, then English, French, German, then anything."""
+    for lang in LANGS:
+        if d.get(lang):
+            return lang, d[lang]
+    for lang, v in d.items():
+        if v:
+            return lang, v
+    return None, None
+
+
 def image(p, code, base):
-    small = ((p.get("selected_images") or {}).get("front") or {}).get("small") or {}
-    for lang in ("nl", "en", "fr", "de"):
-        if isinstance(small.get(lang), str) and small[lang].startswith("https://"):
-            return small[lang]
-    for v in small.values():
+    """Best front photo URL. Handles every shape the OFF/OBF dumps have used:
+    ready-made URL fields, selected_images, the classic images{"front_nl": {...}, "1": {...}} map and the
+    newer images{"selected": {"front": {"nl": {...}}}, "uploaded": {"1": {...}}} layout.
+    Falls back to the first uploaded photo (usually the front) when no front is selected."""
+    for k in ("image_front_small_url", "image_small_url", "image_front_url", "image_url"):
+        v = p.get(k)
         if isinstance(v, str) and v.startswith("https://"):
             return v
+    for size in ("small", "display", "thumb"):
+        d = ((p.get("selected_images") or {}).get("front") or {}).get(size) or {}
+        if isinstance(d, dict):
+            _, v = _pick_lang({k: v for k, v in d.items() if isinstance(v, str) and v.startswith("https://")})
+            if v:
+                return v
     imgs = p.get("images") or {}
-    for lang in ("nl", "en", "fr", "de"):
-        im = imgs.get("front_" + lang)
-        if isinstance(im, dict) and im.get("rev"):
-            return f"{base}/images/products/{folder(code)}/front_{lang}.{im['rev']}.200.jpg"
+    if not isinstance(imgs, dict):
+        return ""
+    path = f"{base}/images/products/{folder(code)}"
+    # newer layout
+    sel = ((imgs.get("selected") or {}).get("front")) if isinstance(imgs.get("selected"), dict) else None
+    if isinstance(sel, dict):
+        lang, im = _pick_lang({k: v for k, v in sel.items() if isinstance(v, dict) and v.get("rev")})
+        if im:
+            return f"{path}/front_{lang}.{im['rev']}.200.jpg"
+    # classic layout: front_nl, front_en, ... in any language
+    fronts = {k[6:]: v for k, v in imgs.items() if k.startswith("front_") and isinstance(v, dict) and v.get("rev")}
+    lang, im = _pick_lang(fronts)
+    if im:
+        return f"{path}/front_{lang}.{im['rev']}.200.jpg"
+    # nothing selected: the first uploaded photo
+    up = imgs.get("uploaded") if isinstance(imgs.get("uploaded"), dict) else imgs
+    ids = sorted(int(k) for k in up if str(k).isdigit())
+    if ids:
+        return f"{path}/{ids[0]}.400.jpg"
     return ""
 
 

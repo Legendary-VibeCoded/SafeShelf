@@ -257,6 +257,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 @media (prefers-reduced-motion:reduce){.attn button:not(.e)::before{animation:none;background:color-mix(in srgb,var(--glint) 30%,transparent)}}
 .savedind{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:4px 10px 4px 8px;border-radius:999px;font-size:13px;color:var(--mut);background:var(--card);border:1px solid var(--line);transition:color .3s,background-color .3s,border-color .3s}
 .savedind svg{width:14px;height:14px;color:var(--ok)}.savedind.flash{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent);background:var(--okbg)}
+.rulecard{max-width:720px;margin-top:12px}.rulef{display:flex;gap:8px;flex-wrap:wrap}.rulef select{flex:0 0 auto;min-width:9em}.rulef input{flex:1 1 180px}
 </style>
 </head>
 <body>
@@ -401,9 +402,13 @@ const WORDONLY=new Set(['ethanol']);
 // names that appear inside unrelated ingredient names: appel in appelzuur (malic acid), apple in pineapple
 const NOT_INSIDE={appel:['appelzuur'],apple:['pineapple'],appels:['appelzuur']};
 function altHit(it,x){const t=norm(x);if(!t)return false;if(NOT_INSIDE[t]&&NOT_INSIDE[t].some(n=>it.full.includes(n)))return false;if(WORDONLY.has(t))return new RegExp('(^|[^a-z0-9])'+esc_re(t)+'($|[^a-z0-9])').test(it.full);if(it.full.includes(t))return true;const c=compact(t);return c.length>=12&&(it.c||(it.c=compact(it.full))).includes(c)}
-function allergenLabel(a){return a.type==='group'?(GROUPS[a.key]?.label||a.key):a.type==='brand'?a.brand:a.type==='product'?a.name:a.term}
+function allergenLabel(a){return a.type==='rule'?(RULE_MODES[a.mode]||'Contains')+' “'+a.text+'”':a.type==='group'?(GROUPS[a.key]?.label||a.key):a.type==='brand'?a.brand:a.type==='product'?a.name:a.term}
 // brands and products on the avoid list
-const ingAvoid=()=>S.allergens.filter(x=>x.type==='group'||x.type==='term');
+const ingAvoid=()=>S.allergens.filter(x=>x.type==='group'||x.type==='term'||x.type==='rule');
+// custom text rules: an ingredient name that contains / begins with / ends with a piece of text
+const RULE_MODES={contains:'Contains',starts:'Begins with',ends:'Ends with'};
+function ruleHit(it,a){const t=norm(a.text||'');if(t.length<2)return false;const names=[it.name,...(it.parts||[])].filter(Boolean);
+  if(a.mode==='starts')return names.some(n=>n.startsWith(t));if(a.mode==='ends')return names.some(n=>n.endsWith(t));return it.full.includes(t)||names.some(n=>n.includes(t))}
 const sameProduct=(a,p)=>!!((a.code&&(p.ean===a.code||p.code===a.code))||(a.name&&norm(a.name)===norm(p.name||'')&&norm(a.brand||'')===norm(p.brand||'')));
 const avoidedBrand=b=>b?S.allergens.find(a=>a.type==='brand'&&norm(a.brand)===norm(b)):null;
 const avoidedProduct=x=>S.allergens.find(a=>a.type==='product'&&sameProduct(a,x));
@@ -414,7 +419,8 @@ function matchItem(it){
     if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
       if((g.hit.some(h=>it.full.includes(h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e)))return{level:'hit',label:g.label};
       if(!maybe&&g.maybe.some(m=>it.full.includes(m)))maybe={level:'maybe',label:g.label,why:g.why};
-    }else if(a.type==='term'){if(termAlts(a).some(x=>altHit(it,x)))return{level:'hit',label:a.term}}}
+    }else if(a.type==='term'){if(termAlts(a).some(x=>altHit(it,x)))return{level:'hit',label:a.term}}
+    else if(a.type==='rule'){if(ruleHit(it,a))return{level:'hit',label:allergenLabel(a)}}}
   return maybe}
 
 function analyze(p){const a=analyzeIng(p);const av=avoidedBy(p);if(!av)return a;
@@ -511,11 +517,11 @@ function renderBell(){const btn=$('#bell'),dot=$('#bdot');if(!btn)return;
     :n?(bad.length?`<h4>Not safe for you (${bad.length})</h4>${bad.map(r=>item(r,'r')).join('')}`:'')+(chk.length?`<h4>Needs a look (${chk.length})</h4>${chk.map(r=>item(r,'a')).join('')}`:'')
     :'<p class="empty">All good: nothing on your watchlist needs your attention.</p>'}
 function toggleBell(open){const p=$('#bellp'),b=$('#bell');if(!p)return;const o=open===undefined?p.hidden:open;p.hidden=!o;b.setAttribute('aria-expanded',String(o));if(o)wireImgs(p)}
-function avoidKind(x){if(x.type==='group'||x.type==='brand'||x.type==='product')return x.type;if(eTerm(x.term)||ciTerm(x.term))return'enum';CAT=CAT||catalog();return CAT.some(c=>c.kind==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term)))?'ing':'own'}
+function avoidKind(x){if(x.type==='group'||x.type==='brand'||x.type==='product'||x.type==='rule')return x.type;if(eTerm(x.term)||ciTerm(x.term))return'enum';CAT=CAT||catalog();return CAT.some(c=>c.kind==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term)))?'ing':'own'}
 function renderAllergens(){const el=$('#al');if(!el)return;
   const list=S.allergens.filter(x=>ui.afilt==='all'||avoidKind(x)===ui.afilt);
   el.innerHTML=S.allergens.length?(list.length?'':'<p class="note" style="margin:0">Nothing of this kind on your list.</p>')+list.map(x=>{const g=x.type==='group'&&GROUPS[x.key];
-    return`<div class="arow${x===S.allergens[S.allergens.length-1]&&ui.view==='avoid'&&ui.justAdded===x.id?' new':''}"><div><b>${esc(allergenLabel(x))}</b><small>${esc(x.type==='brand'?'Brand · every product from '+x.brand+' is marked Not safe':x.type==='product'?(x.brand?x.brand+' · ':'')+'Product · always marked Not safe':g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):(termAlts(x).length>1?'Flags ingredients mentioning '+termAlts(x).join(', '):'Flags any ingredient containing “'+x.term+'”'))}</small></div><button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></div>`}).join('')
+    return`<div class="arow${x===S.allergens[S.allergens.length-1]&&ui.view==='avoid'&&ui.justAdded===x.id?' new':''}"><div><b>${esc(allergenLabel(x))}</b><small>${esc(x.type==='rule'?'Custom rule · flags any ingredient whose name '+({contains:'contains',starts:'begins with',ends:'ends with'}[x.mode]||'contains')+' “'+x.text+'”':x.type==='brand'?'Brand · every product from '+x.brand+' is marked Not safe':x.type==='product'?(x.brand?x.brand+' · ':'')+'Product · always marked Not safe':g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):(termAlts(x).length>1?'Flags ingredients mentioning '+termAlts(x).join(', '):'Flags any ingredient containing “'+x.term+'”'))}</small></div><button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></div>`}).join('')
     :'<p class="note" style="margin:0">Nothing on your list yet. Search above for what you react to.</p>'}
 const sug={items:[],i:0};
 function suggest(){const inp=$('#at');const q=norm(inp.value);CAT=CAT||catalog();
@@ -559,7 +565,7 @@ function dashHTML(){
     attn=items.length?`<div class="attn">${items.join('')}</div>`:`<div class="allgood">${ic('check')}Nothing needs attention: every product looks fine.</div>`}
   const n=bad.length+chk.length+emp.length+(noAvoid&&!noWatch?1:0);
   // avoid list overview
-  const kinds=[['group','Groups'],['ing','Ingredients'],['enum','E & CI numbers'],['own','Your own'],['brand','Brands'],['product','Products']].map(([k,l])=>[l,S.allergens.filter(x=>avoidKind(x)===k).length]).filter(x=>x[1]);
+  const kinds=[['group','Groups'],['ing','Ingredients'],['enum','E & CI numbers'],['own','Your own'],['rule','Custom rules'],['brand','Brands'],['product','Products']].map(([k,l])=>[l,S.allergens.filter(x=>avoidKind(x)===k).length]).filter(x=>x[1]);
   const avoidTile=noAvoid?`<div class="dsec"><p class="dtitle">${ic('shield')}Avoid list</p><p class="dempty">Your avoid list is empty. Add the ingredients, brands or products you react to, and every product gets checked against them.</p><div class="row"><button class="btn" data-act="avoid">Create your avoid list</button></div></div>`
     :`<div class="dsec"><p class="dtitle">${ic('shield')}Avoid list<span class="n">${S.allergens.length} on your list</span></p><div class="dchips">${kinds.map(([l,c])=>`<span>${esc(l)}<b>${c}</b></span>`).join('')}</div>
       <div class="dchips">${S.allergens.slice(-8).reverse().map(x=>`<span>${esc(allergenLabel(x))}</span>`).join('')}${S.allergens.length>8?`<span>+${S.allergens.length-8} more</span>`:''}</div><div class="row"><button class="btn quiet" data-act="avoid">Open avoid list</button></div></div>`;
@@ -590,6 +596,12 @@ function settingsHTML(){
 let savedT=null;
 function flashSaved(){const el=$('#savedind');if(!el)return;el.classList.add('flash');el.querySelector('span').textContent='Saved';clearTimeout(savedT);
   savedT=setTimeout(()=>{el.classList.remove('flash');el.querySelector('span').textContent='Changes save automatically · kept on this device'},1600)}
+// live preview: which ingredients on her watchlist a rule would catch
+function rulePreview(){const el=$('#rprev');if(!el)return;const text=$('#rtext').value.trim(),mode=$('#rmode').value;if(norm(text).length<2){el.textContent='';return}
+  const r={mode,text},hits=new Map();S.products.forEach(p=>(p.sources||[]).forEach(s=>parseList(s.raw).forEach(it=>{if(ruleHit(it,r)){if(!hits.has(it.name))hits.set(it.name,new Set());hits.get(it.name).add(p.name)}})));
+  if(!hits.size){el.textContent=S.products.length?'Nothing on your watchlist matches this yet. It will flag future products that do.':'It will flag any product whose ingredients match.';return}
+  const names=[...hits.keys()];const prods=new Set([].concat(...[...hits.values()].map(x=>[...x])));
+  el.innerHTML='Would flag <b>'+names.length+'</b> ingredient'+(names.length>1?'s':'')+' in <b>'+prods.size+'</b> product'+(prods.size>1?'s':'')+' on your watchlist: '+esc(names.slice(0,6).map(cap).join(', '))+(names.length>6?' and more':'')}
 async function resetList(kind){
   const T={avoid:['Reset your avoid list?','All '+S.allergens.length+' entries will be removed. Products will no longer be checked until you add new ones.','Reset avoid list','Avoid list reset'],
     watch:['Reset your watchlist?','All '+S.products.length+' products and their ingredient lists will be removed.','Reset watchlist','Watchlist reset'],
@@ -643,8 +655,11 @@ function renderDetail(){
   if(ui.view==='avoid'){el.innerHTML=`<h2>Your avoid list</h2>
     <p style="margin:6px 0 14px;max-width:62ch">Everything you react to or want to stay away from. Every product on your watchlist, and everything you look up, is checked against this list.</p>
     <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, search for it in the bar at the top and tap <b>Add to avoid list</b>. That works for ingredients, but also for whole brands and single products.</span><button class="btn" data-act="search">Search to add</button></div>
-    <h3>On your list${S.allergens.length?' ('+S.allergens.length+')':''}</h3>${S.allergens.length?`<div class="chipf" role="group" aria-label="Kind of entry" style="margin:0 0 12px">${[['all','All'],['group','Groups'],['ing','Ingredients'],['enum','E & CI numbers'],['own','Your own'],['brand','Brands'],['product','Products']].map(([k,l])=>{const n=S.allergens.filter(x=>k==='all'||avoidKind(x)===k).length;return n||k==='all'?`<button type="button" data-act="af:${k}" aria-pressed="${ui.afilt===k}">${l}<b>${n}</b></button>`:''}).join('')}</div>`:''}<div class="alist" id="al"></div>
-    <h3>Good to know</h3><ul class="help" style="padding-left:20px;max-width:66ch"><li>Ingredients are also recognised under their other names and chemical notations, for example Panthenol = Dexpanthenol = Provitamin B5 = 2,4-dihydroxy-N-(3-hydroxypropyl)-3,3-dimethylbutanamide, whether the label writes it with commas, dots or without brackets.</li><li>Brands and products on this list are always marked Not safe, whatever their ingredients, and never suggested as alternatives.</li><li>Groups such as Coconut, Dairy or Gluten also catch the Latin, Dutch and English names and ingredients made from them (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum…).</li>
+    <div class="card rulecard"><b>Custom text rule</b><p class="note" style="margin:4px 0 10px">Flag every ingredient whose name contains, begins or ends with a piece of text, for example everything containing <i>oxynol</i> (nonoxynol-9, octoxynol-10, …).</p>
+      <form id="frule" class="rulef"><select id="rmode" aria-label="Rule type">${Object.entries(RULE_MODES).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><input id="rtext" autocomplete="off" placeholder="e.g. oxynol" aria-label="Text" maxlength="60"><button class="btn" type="submit">Add rule</button></form>
+      <p class="note" id="rprev" style="margin:8px 0 0"></p></div>
+    <h3>On your list${S.allergens.length?' ('+S.allergens.length+')':''}</h3>${S.allergens.length?`<div class="chipf" role="group" aria-label="Kind of entry" style="margin:0 0 12px">${[['all','All'],['group','Groups'],['ing','Ingredients'],['enum','E & CI numbers'],['own','Your own'],['rule','Custom rules'],['brand','Brands'],['product','Products']].map(([k,l])=>{const n=S.allergens.filter(x=>k==='all'||avoidKind(x)===k).length;return n||k==='all'?`<button type="button" data-act="af:${k}" aria-pressed="${ui.afilt===k}">${l}<b>${n}</b></button>`:''}).join('')}</div>`:''}<div class="alist" id="al"></div>
+    <h3>Good to know</h3><ul class="help" style="padding-left:20px;max-width:66ch"><li>Ingredients are also recognised under their other names and chemical notations, for example Panthenol = Dexpanthenol = Provitamin B5 = 2,4-dihydroxy-N-(3-hydroxypropyl)-3,3-dimethylbutanamide, whether the label writes it with commas, dots or without brackets.</li><li>Custom text rules catch whole families of ingredients at once: “Contains oxynol” flags nonoxynol-9 and octoxynol-10, “Ends with sulfate” flags every … sulfate.</li><li>Brands and products on this list are always marked Not safe, whatever their ingredients, and never suggested as alternatives.</li><li>Groups such as Coconut, Dairy or Gluten also catch the Latin, Dutch and English names and ingredients made from them (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum…).</li>
     <li>Not in the suggestions? Choose “Avoid …” at the bottom of the ingredient suggestions: any ingredient containing that text will be flagged.</li><li>“Possibly related” (amber) means an ingredient is often, but not always, made from something on your list.</li></ul>`;return}
   if(ui.view==='backup'){el.innerHTML=`<h2>Backup and restore</h2><p class="note">Everything saves automatically. A backup is handy before big changes or for moving to another account.</p>
     <div class="row"><button class="btn quiet" data-act="copy">Copy my data</button><button class="btn quiet" data-act="restore">Restore from the box below</button><span class="note" style="margin:0">${esc(ui.bkmsg)}</span></div>
@@ -961,7 +976,7 @@ function removeProduct(p){const i=S.products.indexOf(p);if(i<0)return;S.products
   toast('Removed “'+p.name+'” from your watchlist',()=>{S.products.splice(Math.min(i,S.products.length),0,p);touch(p.id);render()})}
 function avoidEntryFor(it){let maybe=null;for(const a of S.allergens){if(a.type==='group'){const g=GROUPS[a.key];if(!g)continue;
     if((g.hit.some(h=>it.full.includes(h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e)))return a;if(!maybe&&g.maybe.some(m=>it.full.includes(m)))maybe=a}
-  else if(a.type==='term'&&termAlts(a).some(x=>altHit(it,x)))return a}return maybe}
+  else if(a.type==='term'&&termAlts(a).some(x=>altHit(it,x)))return a;else if(a.type==='rule'&&ruleHit(it,a))return a}return maybe}
 function avoidBtn(it){const e=avoidEntryFor(it);return e?`<button type="button" class="ibtn del" data-act="avrm:${esc(e.id)}" title="Remove ${esc(allergenLabel(e))} from your avoid list" aria-label="Remove ${esc(allergenLabel(e))} from your avoid list">${ic('minus')}</button>`
   :`<button type="button" class="ibtn add" data-act="avadd:${esc(it.name)}" title="Add ${esc(it.name)} to your avoid list" aria-label="Add ${esc(it.name)} to your avoid list">${ic('plus')}</button>`}
 function ingList(raw){const items=parseList(raw);return`<ul class="ilist">${items.map(it=>{const m=matchItem(it);return`<li class="${m?(m.level==='hit'?'hr':'mr'):'okr'}"><span>${esc(cap(it.name))}</span>${avoidBtn(it)}</li>`}).join('')}</ul>`}
@@ -1314,7 +1329,7 @@ async function findProducts(q,filt){
   return dedupe(out.sort((a,b)=>((filt&&typeOf(b)===filt)-(filt&&typeOf(a)===filt))||((b.nl?1:0)-(a.nl?1:0)))).slice(0,12)}
 
 /* ---------- events ---------- */
-document.addEventListener('input',e=>{if(e.target.id==='at'){suggest();return}if(e.target.id==='sq'){ui.q=e.target.value;renderList();return}if(e.target.id==='bk'){ui.bk=e.target.value;return}if(e.target.closest('#detail'))readDraft()});
+document.addEventListener('input',e=>{if(e.target.id==='rtext'){rulePreview();return}if(e.target.id==='at'){suggest();return}if(e.target.id==='sq'){ui.q=e.target.value;renderList();return}if(e.target.id==='bk'){ui.bk=e.target.value;return}if(e.target.closest('#detail'))readDraft()});
 function setupAvoid(){const at=$('#at');if(!at||at.dataset.ok)return;at.dataset.ok='1';
 at.addEventListener('focus',suggest);
 at.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if($('#sug').hidden)suggest();else moveSug(1)}else if(e.key==='ArrowUp'){e.preventDefault();moveSug(-1)}else if(e.key==='Escape')closeSug()});
@@ -1328,6 +1343,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.active
 const closeMenu=()=>$('#app').classList.remove('open');
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset)return;if(d.dataset.sec)SECT[d.dataset.sec]=d.open;if(d.dataset.open)ui.open[d.dataset.open]=d.open},true);
 document.addEventListener('change',async e=>{
+  if(e.target.id==='rmode'){rulePreview();return}
   if(e.target.id==='dedupe'){prefs.dedupe=e.target.checked;savePrefs();flashSaved();return}
   if(e.target.id==='autoevery'){let v=Math.round(+e.target.value);if(!isFinite(v)||v<0)v=0;if(v>1440)v=1440;prefs.every=v;e.target.value=v;savePrefs();flashSaved();toast(v?'Auto-refresh every '+v+' minute'+(v>1?'s':''):'Auto-refresh is off');return}
   if(e.target.id==='pphoto'&&e.target.files[0]){const p=cur();if(!p||p.quick)return;try{p.photo=await shrink(e.target.files[0]);touch(p.id);render()}catch(err){ui.msg='That photo couldn\'t be read.';renderDetail()}return}
@@ -1336,6 +1352,9 @@ document.addEventListener('change',async e=>{
     await runClaude('Reading the label…',async()=>{const r=await sample.json('This photo shows a product label. '+EXTRACT,{images:[f],modelTier:'default'});
       if(r&&r.found&&r.ingredients){ui.draft={...ui.draft,kind:'label',where:ui.draft.where||'Label photo',raw:String(r.ingredients)};ui.msg='Read it. Compare with the photo, then add.'}else ui.msg='No ingredient list found in that photo.'})}});
 document.addEventListener('submit',async e=>{e.preventDefault();
+  if(e.target.id==='frule'){const mode=$('#rmode').value,text=$('#rtext').value.trim();if(norm(text).length<2){$('#rprev').textContent='Type at least 2 letters.';return}
+    if(S.allergens.some(a=>a.type==='rule'&&a.mode===mode&&norm(a.text)===norm(text))){$('#rprev').textContent='That rule is already on your list.';return}
+    pushAvoid({id:uid(),type:'rule',mode,text},(RULE_MODES[mode]||'Contains')+' “'+text+'”');return}
   if(e.target.id==='ff'){const q=$('#pf').value.trim();ui.fq=q;if(!q)return;ui.finding=true;ui.found=[];ui.fmsg='';renderList();
     try{ui.found=await findProducts(q,ui.pf.filt);ui.fmsg=ui.found.length?'Found '+ui.found.length+'. Pick yours:':/^\d{8,14}$/.test(q.replace(/\s/g,''))?'This barcode isn\'t in the open databases yet. Fill in brand and name above (the barcode is kept), and you can add it to the databases from the product page.':'Nothing found in the open product databases. Fill in brand and name above instead.';if(!ui.found.length&&/^\d{8,14}$/.test(q.replace(/\s/g,''))){ui.pf.ean=q.replace(/\s/g,'');ui.pf.notFound=true}}
     catch(err){online=false;ui.fmsg='Couldn\'t reach the product databases from here. Pages hosted inside Claude can\'t connect to other websites, so fill in brand and name above for now.'}

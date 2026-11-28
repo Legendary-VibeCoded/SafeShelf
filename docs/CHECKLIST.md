@@ -52,9 +52,9 @@ Search and flagging use **different code paths**, so a term can easily be findab
 
 - [ ] Never rename a term, code or group key. Add aliases instead; saved entries are linked by their `term` / `key`.
 - [ ] Old saved entries pick up new aliases through `ALTMAP` (`ids` must include every form the entry could have been saved under).
-- [ ] Backup / restore still accepts every avoid-entry type (`group`, `term`, `brand`, `product`), and so does the private data repo sync once it exists.
+- [ ] Backup / restore still accepts every avoid-entry type (`group`, `term`, `rule`, `brand`, `product`), and so does the private data repo sync once it exists.
 
-## 4. Avoid-entry types (group, term, brand, product)
+## 4. Avoid-entry types (group, term, rule, brand, product)
 
 - [ ] A new type is excluded from ingredient matching in **both** places in `matchItem`, and handled in:
       - `ingAvoid()`
@@ -62,6 +62,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       - `allergenLabel()`
       - the row text in `renderAllergens()`
       - `avoidOf()` / `avoidedBy()`
+- [ ] Custom text rules (`ruleHit`: contains / begins with / ends with) use the same normalised names as the rest of
+      the matching, and the preview on the avoid list page uses the same `ruleHit`.
 - [ ] `analyze()` still marks avoided brands and products Not safe, and alternatives skip them (pass `name`, `brand`, `ean`).
 
 ## 5. Adding products

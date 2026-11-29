@@ -96,6 +96,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       is `prefs.scanRecent` (1-15, default 5) in Settings → Barcode scan.
 - [ ] Alternatives also load the product's own brand file (`cataBrand`) and show the same product in other sizes first
       (`isVariant`, `nameCore` strips sizes/packs), with "Use this list" when the product has no ingredient list.
+- [ ] Lookup links (`lookupLinks`, cosmetics only, by brand + name): EWG Skin Deep, SkinSAFE (via a Google site search;
+      their own search URL couldn't be verified), INCIDecoder. Also in `qnfHelp(code,p)`. These only open the sites, no data is copied.
 - [ ] Dashboard: group tags (`.dchips.dkinds`) are inverted so they don't look like list entries.
 - [ ] Alternatives: no button; product pages show "Scroll down to find alternatives" and `altBottom()` loads them when
       the bottom comes into view (`armAlts()`, IntersectionObserver; in the card the card is the scroll root).

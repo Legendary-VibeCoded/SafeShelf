@@ -972,10 +972,10 @@ function renderDetailInner(target){
     if(!p.matched&&!hasRes&&!ui.qfound.length){el.innerHTML=ui.inSheet?sheetLanding():quickLanding();return}
     el.innerHTML=(p.matched?`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''}${quickOnWatch(p)?' · on your watchlist':' · not on your watchlist'}</p>
         <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
-        <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}</div></div></div>`
+        <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}${lookupLinks(p)}</div></div></div>`
       :p.id==='quick'&&p.sources[0]&&p.sources[0].id==='pasted'?'<h2>Pasted ingredient list</h2><p class="note">Checked against your avoid list and broad filter. Nothing is saved.</p>':'')
     +(ui.inSheet?(p.matched?shopLinks(p):''):(hasRes||p.matched?actionBar(p):''))+srcCard(p.ean)+(ui.inSheet?'':`<div class="row" style="margin:10px 0 0"><button class="btn quiet" data-act="capture">${ic('scan')} Scan another product</button><button class="linkbtn" data-act="quick">Type a barcode</button></div>`)
-    +(ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:'')+(p.matched&&!hasRes&&p.ean&&!(SRCS&&SRCS.get(p.ean))?qnfHelp(p.ean):'')
+    +(ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:'')+(p.matched&&!hasRes&&p.ean&&!(SRCS&&SRCS.get(p.ean))?qnfHelp(p.ean,p):'')
     +(ui.qfound.length?`<h3>Which one is it?</h3><div class="srcs">${ui.qfound.map((x,i)=>`<div class="card src">${thumb({img:x.img,cat:x.cat,cats:x.cats,code:x.code},56)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${x.ing?'has ingredient list':'no ingredient list yet'}</p></div><button class="btn quiet" data-act="qpick:${i}">This one</button></div>`).join('')}</div>`:'')
     +(hasRes?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?(a.dietOnly?'Doesn\'t fit your broad filter':'Not safe for you'):a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh| is listed by /.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>${badgeRow(p,a)}`
       +(p.matched?`<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Ingredients · ${esc(p.sources[0].where||'')}, ${esc(fmtD(p.sources[0].date))}</summary><p class="note" style="margin:6px 0 0">Tap + to add an ingredient to your avoid list, or − to remove what flags it.</p>${ingList(p.sources[0].raw)}</details>`:''):'')
@@ -983,7 +983,7 @@ function renderDetailInner(target){
     return}
   el.innerHTML=`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''}</p>
     <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
-    <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}
+    <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}${lookupLinks(p)}
       <label>${p.photo?'Change your photo':'Add your own photo'}<input type="file" id="pphoto" accept="image/*" hidden></label>${p.photo?'<button data-act="rmphoto">Remove your photo</button>':''}
 </div>
     <p class="note" style="margin:4px 0 0">${esc(updLine(p))} ${ui.upd[p.id]==='busy'||(ui.match[p.id]&&ui.match[p.id].busy)?'<span>Checking…</span>':p.ean?'<button class="linkbtn" data-act="info">Check now</button>':'<button class="linkbtn" data-act="info">Find it in the databases</button>'}</p>
@@ -1198,6 +1198,10 @@ function allergenStrip(p,a){const b=badges(p,a);const con=new Map(b.contains.fil
     .concat(EU14.filter(e=>may.includes(e[0])).map(e=>algTile(e,'may'+(S.allergens.some(x=>x.type==='group'&&x.key===e[4])||algVia(e[0]).length?' mine':''),'may contain','Traces listed in the database: may contain '+e[1].toLowerCase())));
   return`<div class="algs" aria-label="Allergens">${tiles.join('')}</div>`}
 const LEAF_T={label:'Vegan: says so on the label',analysis:'Vegan: according to the database\'s ingredient analysis',vegan:'Vegan according to the database'};
+/* sites that show ingredient lists for people to read (no data is copied: these open their search in a new tab) */
+function lookupLinks(p){if(!p||typeOf(p)==='food')return'';const q=encodeURIComponent(shopQuery(p));if(!shopQuery(p))return'';
+  return[['https://www.ewg.org/skindeep/search/?search='+q,'EWG Skin Deep'],['https://www.google.com/search?q=site%3Askinsafeproducts.com+'+q,'SkinSAFE'],['https://incidecoder.com/search?query='+q,'INCIDecoder']]
+    .map(([h,t])=>`<a class="inci" href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`).join('')}
 const inciLink=(p,txt)=>{const e=String(p.ean||p.code||'').replace(/\D/g,'');return/^\d{8,14}$/.test(e)&&typeOf(p)!=='food'?`<a class="inci" href="https://incibeauty.com/en/produit/${e}" target="_blank" rel="noopener">${txt||'Look it up on INCI Beauty'}</a>`:''};
 // hand-checked pages that publish ingredient lists of products the open databases don't have (data/ingredient-sources.json)
 let SRCS=null;
@@ -1905,10 +1909,11 @@ function tourView(v){if(v==='watch'){ui.filter='all';if(ui.view!=='product')ui.v
 /* ---------- quick check: scan a barcode with the phone camera ---------- */
 const SCAN={stream:null,timer:null,det:null};
 const canScan=()=>'BarcodeDetector' in window&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
-function qnfHelp(code){const e=encodeURIComponent(code),a=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`;
+function qnfHelp(code,p){const e=encodeURIComponent(code),a=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`,nq=p&&p.name&&shopQuery(p)?encodeURIComponent(shopQuery(p)):'';
   return`<div class="card qnf"><p style="margin:0 0 6px"><b>Find the ingredient list</b></p><ul style="margin:0;padding-left:20px;line-height:1.7">
    <li>${a('https://www.google.com/search?q='+e,'Search the web for this barcode')}: shops often show the ingredients</li>
-   <li>Cosmetics: ${inciLink({ean:code,cat:'skin'},'INCI Beauty')}</li>
+   ${nq?`<li>${a('https://www.google.com/search?q='+nq+'+ingredients','Search the web for the name')}</li>`:''}
+   <li>Cosmetics: ${inciLink({ean:code,cat:'skin'},'INCI Beauty')}${nq&&(!p||typeOf(p)!=='food')?`, ${a('https://www.ewg.org/skindeep/search/?search='+nq,'EWG Skin Deep')}, ${a('https://www.google.com/search?q=site%3Askinsafeproducts.com+'+nq,'SkinSAFE')}, ${a('https://incidecoder.com/search?query='+nq,'INCIDecoder')}`:', and by name on EWG Skin Deep, SkinSAFE or INCIDecoder'}</li>
    <li>Help others: add it to ${a('https://world.openfoodfacts.org/cgi/product.pl?type=search_or_add&action=process&code='+e,'Open Food Facts')} (food and drink) or ${a('https://world.openbeautyfacts.org/cgi/product.pl?type=search_or_add&action=process&code='+e,'Open Beauty Facts')} (cosmetics)</li></ul>
    <p class="note" style="margin:8px 0 0">Found the list? Choose <b>Paste a list</b> in the search bar to check it straight away.</p></div>`}
 function scanMode(){return['scan','photo','both'].includes(prefs.scanMode)?prefs.scanMode:'both'}

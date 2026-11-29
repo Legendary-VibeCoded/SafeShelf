@@ -115,6 +115,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .sbtn svg{width:18px;height:18px}.sbtn.txt{width:auto;padding:0 12px 0 9px;gap:6px;display:inline-flex;align-items:center;font:600 13px/1 Figtree,system-ui,sans-serif;white-space:nowrap}.sbtn.txt svg{width:16px;height:16px}
 @media(max-width:1100px){.sbtn.txt span{display:none}.sbtn.txt{width:36px;padding:0;justify-content:center}}.sbtn[data-b="forget"]{border-color:transparent;background:none;color:var(--mut);width:30px;height:30px}.sbtn[data-b="forget"] svg{width:15px;height:15px}.sbtn:hover{background:var(--hov)}.sbtn.add{color:var(--ok);border-color:var(--ok);background:var(--okbg)}.sbtn.del{color:var(--bad);border-color:var(--bad);background:var(--badbg)}
 .sbtn.avd{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:var(--card)}
+.rrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rrow .rmain{all:unset;box-sizing:border-box;flex:1 1 220px;min-width:0;cursor:pointer}.rrow .rmain small{display:block;color:var(--mut);font-size:14px}.rrow .rmain:focus-visible{outline:2px solid var(--acc,#8a1c3c);border-radius:6px}.rrow .sbtns{display:flex;gap:6px;flex-wrap:wrap}.rcount{color:var(--mut);font-weight:600;font-size:.85em;margin-left:4px}
 #bpop{border:1px solid var(--line);border-radius:16px;padding:18px 20px;width:min(520px,calc(100vw - 24px));max-height:min(80vh,720px);overflow:auto;background:var(--card);color:var(--ink);box-shadow:0 20px 50px rgba(0,0,0,.25)}#bpop::backdrop,#ask::backdrop{background:rgba(0,0,0,.35)}
 .bphead{display:flex;align-items:center;justify-content:space-between;gap:10px}.bphead h3{margin:0}.bplist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.bplist li{border-bottom:1px solid var(--line)}.bplist button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 4px;cursor:pointer}.bplist button:hover,.bplist button:focus-visible{background:var(--hov)}.bplist small{display:block;color:var(--mut);font-size:13px}.avd{color:var(--bad,#b3261e)}
 .extl{display:flex;flex-wrap:wrap;gap:6px}.extb{display:inline-block;padding:5px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--ink);text-decoration:none;background:var(--bg)}.extb:hover{background:var(--hov)}
@@ -961,6 +962,7 @@ function renderDetailInner(target){
   if(ui.view==='dash'){el.innerHTML=dashHTML();wireImgs(el);return}
   if(ui.view==='settings'){el.innerHTML=settingsHTML();return}
   if(ui.view==='missing'){el.innerHTML=missingPage();return}
+  if(ui.view==='results'){el.innerHTML=resultsPage();return}
   if(ui.view==='care'){const A=S.products.map(p=>({p,a:analyze(p)})).filter(r=>r.a.status==='care'||(r.a.care&&r.a.care.length)).sort((x,y)=>(y.a.status==='care')-(x.a.status==='care'));
     const prow=({p,a})=>`<button class="arow carep${a.status==='care'?' on':''}" data-act="sel:${esc(p.id)}"><span class="dot s-${a.status}"></span><div><b>${esc(p.name)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${a.careProd&&!(a.care||[]).length?'On your use-with-care list':(a.care||[]).map(h=>h.name+' ('+(h.pos==='high'?'near the top':h.pos==='mid'?'middle':'low')+')').join(', ')}</small></div></button>`;
     el.innerHTML=`<h2>Use with care</h2><p class="lead">Ingredients that are fine in small amounts but that you don't want a lot of. Ingredient lists go from most to least, so ShelfLove looks at where they are in the list:</p>
@@ -1546,12 +1548,12 @@ function idxLoad(k){if(NIDX[k]!==undefined)return NIDX[k];NIDX[k]=null;
   (async()=>{try{await loadCatalogue();if(!CATA||!CATA.arr)throw 0;const r=await fetch('catalogue/n/'+k+'.json');if(!r.ok)throw 0;const j=await r.json();
     NIDX[k]=(j.p||[]).filter(Array.isArray).map(([bi,code,name,t,f])=>{const b=CATA.arr[bi];if(!b)return null;
       return{code:String(code||''),name:String(name||''),brand:String(b[0]),cat:t==='f'?'food':'cosmetic',cats:t==='h'?'hair-care':'',src:t==='f'?'Open Food Facts':'Open Beauty Facts',ing:(f&1)?'1':'',hasImg:!!(f&2),vg:!!(f&4),idx:true,nl:true,cata:true}}).filter(Boolean);
-    gsCombo&&gsCombo.redraw()}catch(e){NIDX[k]=[]}})();return null}
+    gsRedraw()}catch(e){NIDX[k]=[]}})();return null}
 // ingredient names from real labels in the catalogue: catalogue/i/<first 3 letters of a word>.json
 const IIDX={};let KNOWN=null;
 function iidxLoad(k){if(IIDX[k]!==undefined)return IIDX[k];IIDX[k]=null;
   (async()=>{try{await loadCatalogue();if(!CATA)throw 0;const r=await fetch('catalogue/i/'+k+'.json');if(!r.ok)throw 0;const j=await r.json();
-    IIDX[k]=(j.i||[]).filter(Array.isArray).map(([n,c])=>({n:String(n),c:+c||0,h:norm(String(n))})).filter(x=>x.h);gsCombo&&gsCombo.redraw()}catch(e){IIDX[k]=[]}})();return null}
+    IIDX[k]=(j.i||[]).filter(Array.isArray).map(([n,c])=>({n:String(n),c:+c||0,h:norm(String(n))})).filter(x=>x.h);gsRedraw()}catch(e){IIDX[k]=[]}})();return null}
 function knownIng(){if(!KNOWN){KNOWN=new Set();CAT=CAT||catalog();CAT.forEach(c=>{if(c.kind!=='term')return;[c.term,c.label,c.name,...(c.ids||[]),...plainAlts(c.alts)].forEach(x=>x&&KNOWN.add(norm(x)))})}return KNOWN}
 // how well an ingredient's own name (not its description) matches the search
 function ingScore(c,q){const l=norm(c.label);if(l===q||plainAlts(c.alts).some(a=>norm(a)===q))return 5;if(l.startsWith(q))return 4;if(new RegExp('(^|[^a-z0-9])'+esc_re(q)).test(l))return 3;if(l.includes(q))return 2;
@@ -1564,7 +1566,7 @@ function idxSearch(q){const ks=idxKeys(q);if(!ks.length)return[];const pool=new 
   ks.forEach(k=>{const l=idxLoad(k);if(l)l.forEach(x=>pool.set(x.code||x.brand+'|'+x.name,x))});
   let scored=[];for(const x of pool.values()){const h=x.name+' '+x.brand;if(smartMatch(h,q))scored.push({x,c:0,h:norm(x.name)})}
   if(!scored.length)for(const x of pool.values()){const c=fuzzyCost(x.name+' '+x.brand,q);if(c>=0)scored.push({x,c,h:norm(x.name)})}
-  return scored.sort((a,b)=>(a.c-b.c)||(b.h.startsWith(q)-a.h.startsWith(q))||((b.x.ing?1:0)-(a.x.ing?1:0))||((b.x.hasImg?1:0)-(a.x.hasImg?1:0))||(a.h.length-b.h.length)).slice(0,10).map(r=>r.x)}let gsCombo=null;
+  return scored.sort((a,b)=>(a.c-b.c)||(b.h.startsWith(q)-a.h.startsWith(q))||((b.x.ing?1:0)-(a.x.ing?1:0))||((b.x.hasImg?1:0)-(a.x.hasImg?1:0))||(a.h.length-b.h.length)).slice(0,lim(10)).map(r=>r.x)}let gsCombo=null;
 function brandIn(q){if(q.length<2)return null;let best=null;brandList().forEach(b=>{const k=norm(b.label);if(k&&(q===k||q.startsWith(k+' '))&&(!best||k.length>norm(best.label).length))best=b});
   return best?{b:best,rest:q.slice(norm(best.label).length).trim()}:null}
 // paste a whole list: every line is matched to the catalogue first, she checks the result, then it is added in one go
@@ -1700,7 +1702,7 @@ function searchStatus(o){
   if(o.kind==='name')return avoidedBy({name:o.label,brand:o.brand})?'bad':'';
   if(o.kind!=='db')return'';
   let x=o.x.db;if(x.idx){if(FULL[x.code])x=FULL[x.code];else{if(avoidedBy({name:x.name,brand:x.brand,code:x.code}))return'bad';
-    if(x.ing&&!(x.code in FULL)&&fullBusy<8&&(ingAvoid().length||S.diet.length)){fullBusy++;const code=x.code;FULL[code]=null;fullDb(x).then(f=>{if(f&&!f.idx){FULL[code]=f;gsCombo&&gsCombo.redraw()}}).catch(()=>{}).finally(()=>{fullBusy--})}return''}}
+    if(x.ing&&!(x.code in FULL)&&fullBusy<8&&(ingAvoid().length||S.diet.length)){fullBusy++;const code=x.code;FULL[code]=null;fullDb(x).then(f=>{if(f&&!f.idx){FULL[code]=f;gsRedraw()}}).catch(()=>{}).finally(()=>{fullBusy--})}return''}}
   if(!x||!x.ing)return avoidedBy({name:o.x.db.name,brand:o.x.db.brand,code:o.x.db.code})?'bad':'';
   return analyze({name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:[{id:'s',kind:'database',where:x.src,date:x.date||today(),raw:x.ing}]}).status}
 // the same product in another size or pack (Green Punch / Green Punch 4x250ml / blik) counts as one result
@@ -1716,9 +1718,10 @@ function markUnsafe(list){if(!S.allergens.length&&!S.diet.length)return list;
   return list.filter(o=>{const st=searchStatus(o);if(st!=='bad')return true;if(prefs.unsafe==='hide'&&o.kind!=='mine')return false;
     o.cls='unsafe';if(!/not safe/.test(o.desc||''))o.desc=(o.desc?o.desc+' · ':'')+'not safe for you';return true})}
 // how many result rows fit under the search bar on this screen
-const fitRows=()=>Math.max(8,Math.floor((innerHeight-130)/64));
+let GSFULL=0,GSRAW=null;const lim=n=>GSFULL?Math.max(n,GSFULL):n;
+const fitRows=()=>GSFULL||Math.max(8,Math.floor((innerHeight-130)/64));
 function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope||'all';
-  if(sc==='inci'||sc==='all'){const raw=$('#gs').value;if((raw.match(/[,;]/g)||[]).length>=2){const r=inciCheck(raw);if(r)return r}}
+  if(sc==='inci'||sc==='all'){const raw=(GSRAW??$('#gs').value);if((raw.match(/[,;]/g)||[]).length>=2){const r=inciCheck(raw);if(r)return r}}
   if(sc==='brand'){const bs=rank(brandList(),q,x=>x.label).sort((a,b)=>(norm(b.label).startsWith(q)-norm(a.label).startsWith(q))||(b.n-a.n)).slice(0,fitRows()).map(b=>({label:b.label,desc:'Brand'+(b.n?' · '+b.n+(b.cata?' products':' known products'):''),kind:'brand',b}));
     bs.forEach(o=>o.btns=gsBtns(o));return bs.length?[{header:true,label:'Brands'},...bs]:[]}
   if(q.length<2&&sc!=='all')return[];
@@ -1726,24 +1729,24 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope
     bs.forEach(o=>o.btns=gsBtns(o));return bs.length?[{header:true,label:'Brands'},...bs]:[]}
   if(sc!=='ing'){
   if(/^\d{8,14}$/.test(ean))out.push({label:'Look up barcode '+ean,desc:'Find this product in the open databases',tag:'Barcode',kind:'ean',v:ean});
-  S.products.filter(p=>smartMatch(p.name+' '+(p.brand||'')+' '+(p.ean||''),q)).slice(0,4).forEach(p=>out.push({label:p.name,desc:(p.brand?p.brand+' · ':'')+'on your watchlist',tag:'Yours',kind:'mine',p}));
+  S.products.filter(p=>smartMatch(p.name+' '+(p.brand||'')+' '+(p.ean||''),q)).slice(0,lim(4)).forEach(p=>out.push({label:p.name,desc:(p.brand?p.brand+' · ':'')+'on your watchlist',tag:'Yours',kind:'mine',p}));
   const bi=brandIn(q);
-  if(bi){loadBrand(bi.b.label,()=>gsCombo&&gsCombo.redraw());if(!bi.rest)out.push({label:bi.b.label,desc:'Brand'+(bi.b.n?' · '+bi.b.n+(bi.b.cata?' products':' known products'):''),tag:'Brand',kind:'brand',b:bi.b});
+  if(bi){loadBrand(bi.b.label,()=>gsRedraw());if(!bi.rest)out.push({label:bi.b.label,desc:'Brand'+(bi.b.n?' · '+bi.b.n+(bi.b.cata?' products':' known products'):''),tag:'Brand',kind:'brand',b:bi.b});
     const nl=nameList(bi.b.label).filter(x=>!x.mine);const dbn=nl.filter(x=>x.db).map(x=>norm(x.name));
-    rank(nl.filter(x=>x.db||!dbn.some(n=>n.includes(norm(x.name)))),bi.rest,x=>x.name).slice(0,8).forEach(x=>out.push({label:x.name,desc:bi.b.label+(x.db&&x.db.ing?' · has ingredient list':''),tag:x.db?'Product':'Suggestion',kind:x.db?'db':'name',x,brand:bi.b.label}))}
-  else{rank(brandList(),q,x=>x.label).sort((a,b)=>(norm(b.label).startsWith(q)-norm(a.label).startsWith(q))||(b.n-a.n)).slice(0,4).forEach(b=>out.push({label:b.label,desc:'Brand'+(b.n?' · '+b.n+(b.cata?' products':' known products'):''),tag:'Brand',kind:'brand',b}));
-    rank(nameList('').filter(x=>!x.mine),q,x=>x.name+' '+x.brand).slice(0,4).forEach(x=>out.push({label:x.name,desc:x.brand,tag:'Suggestion',kind:'name',x,brand:x.brand}))}
+    rank(nl.filter(x=>x.db||!dbn.some(n=>n.includes(norm(x.name)))),bi.rest,x=>x.name).slice(0,lim(8)).forEach(x=>out.push({label:x.name,desc:bi.b.label+(x.db&&x.db.ing?' · has ingredient list':''),tag:x.db?'Product':'Suggestion',kind:x.db?'db':'name',x,brand:bi.b.label}))}
+  else{rank(brandList(),q,x=>x.label).sort((a,b)=>(norm(b.label).startsWith(q)-norm(a.label).startsWith(q))||(b.n-a.n)).slice(0,lim(4)).forEach(b=>out.push({label:b.label,desc:'Brand'+(b.n?' · '+b.n+(b.cata?' products':' known products'):''),tag:'Brand',kind:'brand',b}));
+    rank(nameList('').filter(x=>!x.mine),q,x=>x.name+' '+x.brand).slice(0,lim(4)).forEach(x=>out.push({label:x.name,desc:x.brand,tag:'Suggestion',kind:'name',x,brand:x.brand}))}
   if(!bi)idxSearch(q).forEach(x=>{if(!out.some(o=>(o.x&&o.x.db&&o.x.db.code===x.code)||(norm(o.label)===norm(x.name)&&norm(o.brand||o.x&&o.x.brand||'')===norm(x.brand))))out.push({label:x.name,desc:x.brand+(x.ing?' · has ingredient list':''),tag:'Product',kind:'db',x:{db:x},brand:x.brand})});
-  (GS.live[q]||[]).forEach(x=>{if(!out.some(o=>o.x&&o.x.db&&o.x.db.code===x.code))out.push({label:x.name,desc:(x.brand?x.brand+' · ':'')+x.src,tag:'Database',kind:'db',x:{db:x}})});
-  const raw=$('#gs').value.trim();if(raw.length>=2&&!/^\d{8,14}$/.test(raw.replace(/\s/g,''))&&!eTerm(raw)&&!ciTerm(raw))out.push({label:'Not listed? Add “'+raw+'” yourself',desc:'Fill in brand and name, and add ingredients later',tag:'',kind:'manual',v:raw});
+  (GS.live[q]||[]).slice(0,lim(6)).forEach(x=>{if(!out.some(o=>o.x&&o.x.db&&o.x.db.code===x.code))out.push({label:x.name,desc:(x.brand?x.brand+' · ':'')+x.src,tag:'Database',kind:'db',x:{db:x}})});
+  const raw=(GSRAW??$('#gs').value).trim();if(raw.length>=2&&!/^\d{8,14}$/.test(raw.replace(/\s/g,''))&&!eTerm(raw)&&!ciTerm(raw))out.push({label:'Not listed? Add “'+raw+'” yourself',desc:'Fill in brand and name, and add ingredients later',tag:'',kind:'manual',v:raw});
   }
   // ingredients for the avoid list: only known ingredients and groups, never free text
   const ings=[];const et=eTerm(q)||ciTerm(q);if(sc!=='prod'&&(q.length>=3||et||(q.length===2&&knownIng().has(q)))){CAT=CAT||catalog();const ws=q.split(' ');
     const cq=compact(q);CAT.filter(c=>ws.every(w=>c.hay.includes(w))||(cq.length>=12&&(c.chay||(c.chay=compact(c.hay))).includes(cq))).filter(c=>!(c.code&&!et&&c.dup)&&!(et&&!c.code&&c.ids&&c.ids.includes(et))&&!(sc==='inci'&&c.code&&/^E\d/i.test(c.code)&&!(c.ci&&c.ci.length))).map(c=>!c.code?c:!et?nameForm(c):c.code===et?c:codeForm(c,c.codes.find(x=>x===et)||c.code)).sort((x,y)=>(ingScore(y,q)-ingScore(x,q))||((y.kind==='group')-(x.kind==='group'))).slice(0,sc==='ing'||sc==='inci'?fitRows():3)
       .forEach(c=>{const ex=norm(c.label)!==q&&plainAlts(c.alts).some(a=>norm(a)===q);ings.push({label:c.label,desc:(c.kind==='group'?'Ingredient group · ':(c.pre||'Ingredient · '))+(ex?'also written '+(q.length<=5&&!/\s/.test(q)?q.toUpperCase():q)+' · ':'')+c.desc,kind:'ing',c})});
     if(!et)iidxSearch(q,sc==='ing'||sc==='inci'?fitRows():4).forEach(x=>{if(!ings.some(o=>norm(o.label)===x.h)){const n=cap(x.n);ings.push({label:n,desc:'Ingredient · on '+x.c+' product'+(x.c>1?'s':'')+' in the catalogue',kind:'ing',c:{kind:'term',term:n,label:n,alts:[]}})}});
-    ings.sort((x,y)=>(ingScore(y.c,q)-ingScore(x.c,q))||((y.c.kind==='group')-(x.c.kind==='group')));if(sc!=='ing')ings.splice(7);
-    const rawT=$('#gs').value.trim();
+    ings.sort((x,y)=>(ingScore(y.c,q)-ingScore(x.c,q))||((y.c.kind==='group')-(x.c.kind==='group')));if(sc!=='ing'&&!GSFULL)ings.splice(7);
+    const rawT=(GSRAW??$('#gs').value).trim();
     S.allergens.filter(x=>x.type==='term'&&!ings.some(o=>(o.c.ids||[o.c.term||'']).some(t=>norm(t)===norm(x.term)))&&smartMatch(x.term,q)).slice(0,3).forEach(x=>ings.push({label:x.term,desc:'Your own ingredient · on your avoid list',kind:'ing',c:{kind:'term',term:x.term,label:x.term,alts:x.alts||[]}}));
     if(!et&&!ings.length&&q.length>=3&&!/^\d+$/.test(q))ings.push({custom:true,label:'Avoid “'+rawT+'”',desc:'Your own ingredient: flags any ingredient containing “'+rawT+'”',kind:'ing',c:{kind:'term',term:rawT,label:rawT,alts:[]}});
     if(et&&!ings.some(o=>norm(o.label)===norm(et)))ings.unshift({label:et,desc:(/^CI/.test(et)?'Colourant':'Additive')+' · not in the built-in list, flags ingredients mentioning '+et,kind:'ing',c:{kind:'term',term:et,label:et,alts:[]}})}
@@ -1762,7 +1765,7 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope
   if(!ingRest.length)return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),...man];
   return[...(prod.length?[{header:true,label:'Products'},...prod]:[]),{header:true,label:'Ingredients'},...ings,...man]}
 function gsLive(q){clearTimeout(GS.timer);if(q.length<3||/^[\d\s]+$/.test(q)||online===false||GS.live[q])return;
-  GS.timer=setTimeout(async()=>{try{const r=await findProducts(q);GS.live[q]=r.slice(0,6);gsCombo&&gsCombo.redraw()}catch(e){}},450)}
+  GS.timer=setTimeout(async()=>{try{const r=await findProducts(q);GS.live[q]=r.slice(0,40);gsRedraw()}catch(e){}},450)}
 const POPULAR=['zonnebrand','shampoo','douchegel','dagcrème','bodylotion','deodorant','tandpasta','handcrème','conditioner','glutenvrij','pindakaas','havermelk'];
 function remember(term){return;const t=String(term||'').trim();if(t.length<2)return;const k=norm(t);const h=S.history.find(x=>norm(x.t)===k);
   if(h){h.n=(h.n||1)+1;h.at=Date.now();h.t=t}else S.history.unshift({t,n:1,at:Date.now()});
@@ -1811,8 +1814,32 @@ function openBrandPop(brand){let d=$('#bpop');if(!d){d=document.createElement('d
     d.querySelector('[data-close]').onclick=()=>d.close()};
   draw(true);if(!d.open)d.showModal();const k=norm(brand),done=()=>{if(d.open)draw(false)};
   if(dbCache[k])done();else{loadBrand(brand,done);setTimeout(()=>{if(d.open&&!brandBusy.has(k))draw(false)},12000)}}
-function gsEnter(gs){const raw=gs.value.trim();if(!raw)return;remember(raw);const ean=raw.replace(/\s/g,'');gs.value='';gs.blur();
-  if(/^\d{8,14}$/.test(ean))return openLookup({ean});const bi=brandIn(norm(raw));openLookup(bi?{brand:bi.b.label,name:bi.rest}:{name:raw})}
+function gsEnter(gs){const raw=gs.value.trim();if(!raw)return;remember(raw);const ean=raw.replace(/\s/g,'');
+  if(/^\d{8,14}$/.test(ean)){gs.value='';gs.blur();return openLookup({ean})}
+  if((raw.match(/[,;]/g)||[]).length>=2&&(ui.scope==='inci'||ui.scope==='all')){gs.value='';gs.blur();return openPasted(raw)}
+  gs.blur();openResults(raw)}
+// Enter in the search bar: a page with everything that matches, grouped
+function gsRedraw(){gsCombo&&gsCombo.redraw();if(ui.view==='results'&&!ui.rBusy){clearTimeout(ui.rT);ui.rT=setTimeout(()=>{if(ui.view==='results'){const y=scrollY;renderDetail();scrollTo({top:y,behavior:'instant'})}},150)}}
+function openResults(raw){ui.rq=raw;ui.view='results';gsLive(norm(raw));render();toDetail();requestAnimationFrame(()=>scrollTo({top:0,behavior:'instant'}))}
+function resultItems(raw){const q=norm(raw),keep=ui.scope;let out={ing:[],brand:[],prod:[],manual:null};ui.rBusy=true;GSFULL=80;GSRAW=raw;
+  try{const pick=sc=>{ui.scope=sc;return gsItems(q).filter(x=>!x.header)};
+    if(keep!=='prod'&&keep!=='brand')out.ing=pick('ing').filter(x=>x.kind==='ing'||x.kind==='diet');
+    if(keep!=='ing'&&keep!=='inci'){out.brand=pick('brand');const pr=pick('prod');out.prod=pr.filter(x=>x.kind!=='manual');out.manual=pr.find(x=>x.kind==='manual')||null}}
+  finally{ui.scope=keep;GSFULL=0;GSRAW=null;ui.rBusy=false}
+  [...out.ing,...out.brand,...out.prod].forEach(o=>o.btns=gsBtns(o));return out}
+function resultsPage(){const raw=ui.rq||'',R=resultItems(raw),all=[];
+  const row=it=>{const i=all.push(it)-1;return`<div class="arow rrow${it.safe?' safe':''}"><button type="button" class="rmain" data-rpick="${i}"><b>${it.safe?ic('check'):''}${esc(it.label)}${it.vg?leaf(it.vg):''}</b><small>${esc(it.desc||'')}</small></button>${it.btns&&it.btns.length?`<span class="sbtns">${it.btns.map(b=>`<button type="button" class="sbtn ${b.cls||''}${b.text?' txt':''}" data-rb="${esc(b.act)}" data-ri="${i}" title="${esc(b.title)}" aria-label="${esc(b.title)}">${ic(b.icon)}${b.text?`<span>${esc(b.text)}</span>`:''}</button>`).join('')}</span>`:''}</div>`};
+  const sec=(t,l)=>l.length?`<h3>${t} <span class="rcount">${l.length}</span></h3><div class="alist rlist">${l.map(row).join('')}</div>`:'';
+  const n=R.ing.length+R.brand.length+R.prod.length;
+  const h=`<h2>Results for “${esc(raw)}”</h2><p class="lead" style="margin-bottom:14px">${n?n+' result'+(n===1?'':'s'):'Nothing found in ShelfLove.'}${ui.scope!=='all'?' · searching '+esc(({ing:'ingredients',prod:'products',brand:'brands',inci:'ingredient names'})[ui.scope]||'')+' only':''}</p>
+    ${sec('Ingredients',R.ing)}${sec('Brands',R.brand)}${sec('Products',R.prod)}
+    ${R.manual?`<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px;margin-top:16px"><span style="flex:1 1 240px">Not listed? Add “${esc(raw)}” yourself: fill in brand and name, and add ingredients later.</span><button class="btn quiet" data-rpick="${all.push(R.manual)-1}">Add it yourself</button></div>`:''}
+    <h3 style="margin-top:22px">Search elsewhere</h3><p class="note" style="margin:0 0 8px">Opens in a new tab.</p><div class="extl">${extLinks(raw)}</div>`;
+  ui.rItems=all;return h}
+document.addEventListener('click',e=>{if(ui.view!=='results')return;const b=e.target.closest('[data-rb]'),p=e.target.closest('[data-rpick]');const gs=$('#gs');
+  if(b){const it=(ui.rItems||[])[+b.dataset.ri];if(!it)return;const keep=gsAction(it,b.dataset.rb);if(gs&&ui.view==='results')gs.value=ui.rq||'';if(keep&&ui.view==='results'){const y=scrollY;renderDetail();scrollTo({top:y,behavior:'instant'})}return}
+  if(p){const it=(ui.rItems||[])[+p.dataset.rpick];if(it&&gs)gsPick(it,gs)}});
+
 function setupGlobal(){const gs=$('#gs');if(!gs||gs.dataset.ok)return;gs.dataset.ok='1';
   gsCombo=combo(gs,{max:200,head:()=>'',
     items:q=>{if(!q)return popularItems();const r=gsItems(q),raw=gs.value.trim();return raw.length>=2&&ui.scope!=='inci'?[...r,{header:true,ext:true,label:(r.length?'Not what you were looking for? ':'Nothing here. ')+'Search for “'+raw+'” on:',term:raw}]:r},action:gsAction,
@@ -2308,17 +2335,17 @@ function tourPlace(){if(!tour.els)return;const st=TOUR[tour.i];const{h,c}=tour.e
       if(i%3===1)h.style.color='var(--bad)';document.body.appendChild(h);h.addEventListener('animationend',()=>h.remove())}})})();
 window.ShelfLoveDebug={altHit,hitStr,parseList,dietCheck,DIETS,veganState,analyze,catalog,knownIng,norm,termAlts,GROUPS,ENUMS,E2CI};
 /* stay on the same page after a refresh or pull-down (per tab, so a fresh visit still opens the dashboard) */
-const VIEWKEY='safeshelf-view',VIEWS=['dash','product','diet','avoid','care','safe','quick','settings','backup','help','missing'];
-function saveView(){try{sessionStorage.setItem(VIEWKEY,JSON.stringify({view:ui.view,filter:ui.filter,cat:ui.cat,sel:S.sel,setTab:ui.setTab,afilt:ui.afilt,sfilt:ui.sfilt,y:Math.round(scrollY)}))}catch(e){}}
+const VIEWKEY='safeshelf-view',VIEWS=['dash','product','diet','avoid','care','safe','quick','settings','backup','help','missing','results'];
+function saveView(){try{sessionStorage.setItem(VIEWKEY,JSON.stringify({view:ui.view,rq:ui.rq,filter:ui.filter,cat:ui.cat,sel:S.sel,setTab:ui.setTab,afilt:ui.afilt,sfilt:ui.sfilt,y:Math.round(scrollY)}))}catch(e){}}
 function restoreView(){let v=null;try{v=JSON.parse(sessionStorage.getItem(VIEWKEY)||'null')}catch(e){}
   if(!v||!VIEWS.includes(v.view))return 0;
-  if(v.view==='quick'){quickReset()}else ui.view=v.view;
+  if(v.view==='quick'){quickReset()}else ui.view=v.view;if(v.rq)ui.rq=v.rq;if(ui.view==='results'&&!ui.rq)ui.view='dash';
   ui.filter=v.filter||'all';ui.cat=v.cat||'all';ui.afilt=v.afilt||'all';if(v.sfilt)ui.sfilt=v.sfilt;if(v.setTab)ui.setTab=v.setTab;
   if(v.sel&&S.products.some(p=>p.id===v.sel))S.sel=v.sel;return v.y||0}
 /* back button: every page change gets its own browser history entry, so Back steps through ShelfLove first */
-function pageKey(){const q=ui.quick;return ui.view+'|'+(ui.view==='product'?S.sel||'':'')+(ui.view==='quick'&&q&&q.matched?q.ean||q.name||'r':'')}
+function pageKey(){const q=ui.quick;return ui.view+'|'+(ui.view==='product'?S.sel||'':'')+(ui.view==='results'?ui.rq||'':'')+(ui.view==='quick'&&q&&q.matched?q.ean||q.name||'r':'')}
 function snapView(){const q=ui.quick,res=ui.view==='quick'&&q&&q.matched;
-  return{ss:1,view:ui.view,filter:ui.filter,cat:ui.cat,sel:S.sel,setTab:ui.setTab,setFrom:ui.setFrom,afilt:ui.afilt,sfilt:ui.sfilt,
+  return{ss:1,view:ui.view,rq:ui.rq,filter:ui.filter,cat:ui.cat,sel:S.sel,setTab:ui.setTab,setFrom:ui.setFrom,afilt:ui.afilt,sfilt:ui.sfilt,
     quick:res?{q:JSON.parse(JSON.stringify(q)),qlook:{...ui.qlook},raw:ui.draft&&ui.draft.raw||'',qmsg:ui.qmsg||'',qpaste:!!ui.qpaste}:null}}
 let histY=0;
 function syncHistory(){if(ui.popping){ui.popping=false;ui.histKey=pageKey();return}
@@ -2336,7 +2363,7 @@ addEventListener('popstate',e=>{if(ui.ignorePop){ui.ignorePop=false;const f=ui.a
   if(typeof tour!=='undefined'&&tour.els)return;
   document.querySelectorAll('.sugbox').forEach(b=>b.hidden=true);$('#app').classList.remove('open');
   if(v.view==='quick'){quickReset();if(v.quick){Object.assign(ui.quick,v.quick.q);ui.qlook=v.quick.qlook;if(ui.draft)ui.draft.raw=v.quick.raw;ui.qmsg=v.quick.qmsg;ui.qpaste=v.quick.qpaste}}
-  else ui.view=v.view;
+  else ui.view=v.view;if(v.rq)ui.rq=v.rq;
   ui.filter=v.filter||'all';ui.cat=v.cat||'all';ui.afilt=v.afilt||'all';if(v.sfilt)ui.sfilt=v.sfilt;if(v.setTab)ui.setTab=v.setTab;ui.setFrom=v.setFrom;
   if(v.sel&&S.products.some(p=>p.id===v.sel))S.sel=v.sel;
   ui.popping=true;ui.histPrev=v;render();const y=v.y||0;requestAnimationFrame(()=>scrollTo({top:y,behavior:'instant'}))});

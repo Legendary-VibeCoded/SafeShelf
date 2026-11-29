@@ -193,6 +193,10 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] The "To add something, search…" card on the Avoid list, Use with care and Safe list pages only shows while that
       list is empty, in the same layout with a Search to add button.
 
+- [ ] Products can be on Use with care (`type:'product'`, `careProduct`, `addCareProd`): orange unless the ingredients make
+      it Needs a look / Not safe; safe and avoid lists still win. `careOf` skips product entries. Moving between avoid,
+      safe and care asks first. Search shows Use with care on products and on free-text ingredients too.
+
 ## 5. Adding products
 
 - [ ] Every path that puts a product on the watchlist goes through `guardWatch()` (conflict dialog):

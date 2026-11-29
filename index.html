@@ -961,12 +961,12 @@ function renderDetailInner(target){
   if(ui.view==='dash'){el.innerHTML=dashHTML();wireImgs(el);return}
   if(ui.view==='settings'){el.innerHTML=settingsHTML();return}
   if(ui.view==='missing'){el.innerHTML=missingPage();return}
-  if(ui.view==='care'){const A=S.products.map(p=>({p,a:analyze(p)})).filter(r=>r.a.care&&r.a.care.length).sort((x,y)=>(y.a.status==='care')-(x.a.status==='care'));
-    const prow=({p,a})=>`<button class="arow carep${a.status==='care'?' on':''}" data-act="sel:${esc(p.id)}"><span class="dot s-${a.status}"></span><div><b>${esc(p.name)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${a.care.map(h=>h.name+' ('+(h.pos==='high'?'near the top':h.pos==='mid'?'middle':'low')+')').join(', ')}</small></div></button>`;
+  if(ui.view==='care'){const A=S.products.map(p=>({p,a:analyze(p)})).filter(r=>r.a.status==='care'||(r.a.care&&r.a.care.length)).sort((x,y)=>(y.a.status==='care')-(x.a.status==='care'));
+    const prow=({p,a})=>`<button class="arow carep${a.status==='care'?' on':''}" data-act="sel:${esc(p.id)}"><span class="dot s-${a.status}"></span><div><b>${esc(p.name)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${a.careProd&&!(a.care||[]).length?'On your use-with-care list':(a.care||[]).map(h=>h.name+' ('+(h.pos==='high'?'near the top':h.pos==='mid'?'middle':'low')+')').join(', ')}</small></div></button>`;
     el.innerHTML=`<h2>Use with care</h2><p class="lead">Ingredients that are fine in small amounts but that you don't want a lot of. Ingredient lists go from most to least, so ShelfLove looks at where they are in the list:</p>
      <ul class="carehow"><li><b>Near the top or in the middle:</b> a fair amount, so the product turns <span class="ctag">orange</span>.</li><li><b>Low in the list:</b> a small amount, so it stays fine, with a note.</li><li><b>Two or more</b> of these in one product: orange too, because together they add up.</li></ul>
      ${S.care.length?'':`<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, search for it in the bar at the top and tap <b>Use with care</b> next to it.</span><button class="btn" data-act="search">Search to add</button></div>`}
-     <h3>On your list (${S.care.length})</h3>${S.care.length?`<div class="alist">${S.care.map(e=>`<div class="arow care${ui.justCare===e.id?' new':''}"><div><b>${esc(careLabel(e))}</b><small>${e.type==='group'?'Ingredient group':e.type==='rule'?'Text rule':'Ingredient'} · fine in small amounts</small></div><button class="btn quiet" data-act="rmcare:${esc(e.id)}">Remove</button></div>`).join('')}</div>`:'<p class="note" style="margin:0 0 8px">Nothing here yet.</p>'}
+     <h3>On your list (${S.care.length})</h3>${S.care.length?`<div class="alist">${S.care.map(e=>`<div class="arow care${ui.justCare===e.id?' new':''}"><div><b>${esc(careLabel(e))}</b><small>${e.type==='product'?esc((e.brand?e.brand+' · ':'')+'Product · fine now and then'):(e.type==='group'?'Ingredient group':e.type==='rule'?'Text rule':'Ingredient')+' · fine in small amounts'}</small></div><button class="btn quiet" data-act="rmcare:${esc(e.id)}">Remove</button></div>`).join('')}</div>`:'<p class="note" style="margin:0 0 8px">Nothing here yet.</p>'}
      <div style="margin:14px 0 4px;max-width:720px">${ruleCard('-c')}</div>
      <hr class="listdiv">
      <h3>Products on your watchlist</h3>${S.care.length?`<p class="note" style="margin:0 0 10px">${careSentence(A.length)}.</p>`:'<p class="note">Add an ingredient above to see which products contain it.</p>'}${A.length?`<div class="alist">${A.map(prow).join('')}</div>`:''}`;return}
@@ -1659,10 +1659,11 @@ function gsBtns(it){
   const WL=on=>on?{act:'del',icon:'minus',title:'Remove from watchlist',text:'Remove from watchlist',cls:'del'}:{act:'add',icon:'plus',title:'Add to watchlist',text:'Add to watchlist',cls:'add'};
   if(it.kind==='ing'){const av=avoidOf(it.c)?{act:'avdel',icon:'minus',title:'Remove from your avoid list',text:'Remove from avoid list',cls:'del'}:{act:'avadd',icon:'ban',title:'Add to your avoid list',text:'Add to avoid list',cls:'avd'};
     const CR=careOfC(it.c)?{act:'cdel',icon:'minus',title:'Remove from use with care',text:'Remove from use with care',cls:'del'}:{act:'cadd',icon:'careic',title:'Use with care: fine in small amounts',text:'Use with care',cls:'cr'};it.careOn=!!careOfC(it.c);
-    return it.custom?[av]:it.c.kind==='group'?[av,CR]:[av,CR,SF(it.safe)]}
+    return it.custom?[av,CR]:it.c.kind==='group'?[av,CR]:[av,CR,SF(it.safe)]}
   if(it.kind==='brand'){const on=avoidedBrand(it.b.label);return[on?{act:'bavdel',icon:'minus',title:'Stop avoiding this brand',text:'Remove from avoid list',cls:'del'}:{act:'bavadd',icon:'ban',title:'Avoid every product from this brand',text:'Add to avoid list',cls:'avd'}]}
   const L={act:'look',icon:'search',title:'Look up product info'};
-  if(it.kind==='mine'||it.kind==='db'||it.kind==='name'){const x=prodOf(it);return[L,WL(it.kind==='mine'||!!onList(x)),AV(!!avoidedProduct(x)),SF(it.safe)]}
+  const CP=on=>on?{act:'pcdel',icon:'minus',title:'Remove from use with care',text:'Remove from use with care',cls:'del'}:{act:'pcadd',icon:'careic',title:'Use with care: fine now and then',text:'Use with care',cls:'cr'};
+  if(it.kind==='mine'||it.kind==='db'||it.kind==='name'){const x=prodOf(it);return[L,WL(it.kind==='mine'||!!onList(x)),AV(!!avoidedProduct(x)),CP(!!careProduct(x)),SF(it.safe)]}
   if(it.kind==='ean')return[L];return[]}
 function gsAction(it,act){
   if(it.kind==='incilist'){openPasted(it.raw);return false}
@@ -1684,6 +1685,8 @@ function gsAction(it,act){
   if(act==='sfdel'){pullSafe(safeProduct(prodOf(it)));return true}
   if(act==='pavadd'){const x=prodOf(it);close();okToAvoidSafe(safeProduct(x),x.name).then(ok=>ok?okToAvoidProduct(x):false).then(ok=>ok?pushAvoid({id:uid(),type:'product',name:x.name,brand:x.brand,code:x.code||''},x.name):render());return false}
   if(act==='pavdel'){pullAvoid(avoidedProduct(prodOf(it)));return true}
+  if(act==='pcadd'){const x=prodOf(it);close();addCareProd(x);return false}
+  if(act==='pcdel'){dropCare(careProduct(prodOf(it)));return true}
   if(act==='add'){const x=prodOf(it);close();
     guardWatch(x,async()=>{const db=it.kind==='db'?await fullDb(it.x.db):null;const np=db?addFromData(db):addByName(it.label,it.brand);
       S.sel=np.id;ui.view='product';ui.filter='all';clearDraft();render();toDetail();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));autoRefresh(np)});return false}
@@ -2226,15 +2229,20 @@ document.addEventListener('change',e=>{if(e.target&&(e.target.id==='scanph'||e.t
 /* ---------- use with care: fine in small amounts, not in large ones ---------- */
 // ingredient lists go from most to least (below about 1% the order is free), so the position says roughly how much is in it
 const careOfC=c=>c?S.care.find(x=>c.kind==='group'?x.type==='group'&&x.key===c.key:x.type==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term))):null;
-function careOf(it){for(const a of S.care){if(a.type==='group'){const g=GROUPS[a.key];if(g&&((g.hit.some(h=>hitStr(it.full,h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e))))return a}
+function careOf(it){for(const a of S.care){if(a.type==='product')continue;if(a.type==='group'){const g=GROUPS[a.key];if(g&&((g.hit.some(h=>hitStr(it.full,h))&&!g.not.some(n=>it.full.includes(n)))||g.exact.some(e=>it.parts.includes(e))))return a}
   else if(a.type==='rule'){if(ruleHit(it,a))return a}
   else if(termAlts(a).some(x=>altHit(it,x)))return a}return null}
-const careLabel=a=>a.type==='group'?(GROUPS[a.key]||{}).label||a.key:a.type==='rule'?allergenLabel(a):a.term;
+const careProduct=x=>x?S.care.find(a=>a.type==='product'&&sameProduct(a,x)):null;
+const careLabel=a=>a.type==='product'?a.name:a.type==='group'?(GROUPS[a.key]||{}).label||a.key:a.type==='rule'?allergenLabel(a):a.term;
 const ordinal=n=>n+(n%10===1&&n%100!==11?'st':n%10===2&&n%100!==12?'nd':n%10===3&&n%100!==13?'rd':'th');
 function careCheck(items){if(!S.care.length||!items||!items.length)return[];const n=items.length,top=Math.max(3,Math.ceil(n*.25)),mid=Math.ceil(n*.6);
   return items.map((it,i)=>{const e=matchItem(it)||safeIng(it)?null:careOf(it);return e?{name:it.name,i,n,pos:n<=4||i<top?'high':i<mid?'mid':'low',entry:e}:null}).filter(Boolean)}
 const careLine=h=>`${cap(h.name)} is ${ordinal(h.i+1)} of ${h.n} ingredients: ${h.pos==='high'?'near the top, so there\'s a lot of it':h.pos==='mid'?'in the middle, a fair amount':'low in the list, a small amount'}.`;
-function withCare(p,a){if(!S.care.length||!a.best)return a;const hs=careCheck(a.best.items);if(!hs.length)return a;
+// a product she put on the use-with-care list is orange whatever its ingredients, unless they make it worse
+function withCare(p,a){const r=withCareIng(p,a),cp=careProduct(p);if(!cp)return r;const line='You put this product on your use-with-care list: fine now and then or in small amounts.';
+  if(r.status==='bad'||r.status==='check')return{...r,why:[...r.why,line],careProd:cp};
+  return{...r,status:'care',tag:'On your use-with-care list',head:'You marked this as use with care',short:'On your use-with-care list',why:[line,...(r.why||[])],careProd:cp}}
+function withCareIng(p,a){if(!S.care.filter(x=>x.type!=='product').length||!a.best)return a;const hs=careCheck(a.best.items);if(!hs.length)return a;
   const big=hs.filter(h=>h.pos!=='low'),orange=big.length>0||hs.length>=2;const lines=hs.map(careLine);
   if(hs.length>=2)lines.push(`${hs.length} ingredients from your use-with-care list together: the more there are, the bigger the chance of irritation.`);
   if(a.status!=='ok')return{...a,why:[...a.why,...lines],care:hs};
@@ -2244,6 +2252,10 @@ function withCare(p,a){if(!S.care.length||!a.best)return a;const hs=careCheck(a.
 function addCare(c){if(careOfC(c))return;const av=avoidOf(c),sf=c.kind!=='group'&&safeOfC(c);
   const go=()=>{const e=c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]};S.care.push(e);touch('settings');ui.view='care';ui.justCare=e.id;setTimeout(()=>{if(ui.justCare===e.id){ui.justCare=null;if(ui.view==='care')renderDetail()}},4000);render();toDetail();toast(c.label+' added to use with care',()=>{S.care=S.care.filter(x=>x!==e);touch('settings');render()})};
   if(av||sf)return choose('“'+c.label+'” is on your '+(av?'avoid':'safe')+' list','Use with care means: fine in small amounts. Which list should it be on?',[{id:'move',label:'Move it to use with care'},{id:'keep',label:'Keep it on my '+(av?'avoid':'safe')+' list'}]).then(r=>{if(r!=='move')return render();if(av)dropAvoid(av);if(sf)dropSafe(sf);go()});
+  go()}
+function addCareProd(x){if(!x||careProduct(x))return;const av=avoidedProduct(x),sf=safeProduct(x);
+  const go=()=>{const e={id:uid(),type:'product',name:x.name,brand:x.brand||'',code:x.code||x.ean||''};S.care.push(e);touch('settings');ui.view='care';ui.justCare=e.id;setTimeout(()=>{if(ui.justCare===e.id){ui.justCare=null;if(ui.view==='care')renderDetail()}},4000);render();toDetail();toast('“'+x.name+'” added to use with care',()=>{S.care=S.care.filter(y=>y!==e);touch('settings');render()})};
+  if(av||sf)return choose('“'+x.name+'” is on your '+(av?'avoid':'safe')+' list','Use with care means: fine now and then. Which list should it be on?',[{id:'move',label:'Move it to use with care'},{id:'keep',label:'Keep it on my '+(av?'avoid':'safe')+' list'}]).then(r=>{if(r!=='move')return render();if(av)dropAvoid(av);if(sf)dropSafe(sf);go()});
   go()}
 function dropCare(e){if(!e)return;S.care=S.care.filter(x=>x!==e);touch('settings');render();toast(careLabel(e)+' removed from use with care',()=>{S.care.push(e);touch('settings');render()})}
 function toggleDiet(k){if(!DIETS[k])return;const before=[...S.diet],was=S.diet.includes(k);

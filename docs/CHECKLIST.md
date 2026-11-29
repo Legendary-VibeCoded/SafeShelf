@@ -82,7 +82,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       between digits (1,4-dioxane) or inside brackets. Matching: exact names, then alts, then group hits; notes in [ ],
       bracket text and text after two spaces are tried away. Three lists: Found, Not found, Removed. Remove / Put back only
       redraw `#bulkres` (no scroll jump) and statuses are recomputed, so a duplicate takes over when the first line is removed.
-      Nothing is added before she presses Add; Removed lines go nowhere. Her own list stays on her device, never in the repo.
+      Nothing is added before she presses Add; Removed lines go nowhere. Clear (`bulkclr`, shown only when there is text or
+      a result) empties the box and the three lists without a re-render. Her own list stays on her device, never in the repo.
 - [ ] Not found lines are added as her own text **and** to `safeshelf-missing-ing` (`missIngNote`). Missing info shows them
       in their own section, counts them in the menu, Copy list / Send to GitHub include them as bare names only.
 

@@ -26,6 +26,16 @@ Search and flagging use **different code paths**, so a term can easily be findab
       `normRaw()` turns a dot between digits into a comma (2.4- → 2,4-, after % amounts are stripped), so search,
       pasted lists and labels all treat 2.4-… and 2,4-… the same. Test the search box with both forms.
 
+- [ ] Pattern alts: an alt starting with `re:` is a regular expression tested on the normalised ingredient (`altHit`, `hitStr`),
+      `k:` is a name used only to find the entry (search, `knownIng`, paste-a-list). Both stay out of `hay` (`plainAlts`).
+      Regexes containing `|` or `;` go in the pattern array after `MORE_SINGLES`, not in the `MORE_SINGLES` string.
+      Group `hit` entries may also be `re:`; every `g.hit.some(...)` must go through `hitStr`.
+- [ ] Abbreviations (PET, DEA, PCA, DBP, lye, mel …) are in `WORDONLY`, so petrolatum is not PET and caramel is not mel.
+      A new short alt that is also part of longer words needs `WORDONLY` or a `NOT_INSIDE` entry (keyed by norm or by the raw `re:` alt).
+- [ ] TEA: `tea-…` and `tea lauryl/cocoyl/stearate…` are triethanolamine; tea, green tea, black tea and tea tree are not.
+- [ ] Run t106 (pattern hits and false positives: bacon, teeth, cocoa, caramel, polyethylene glycol vs ethylene glycol,
+      terephthalate vs phthalate, aminomethyl propanol vs propanol).
+
 ## 2. Spelling and normalising
 
 - [ ] Changes to `norm()` / `spell()` apply equally to all four sides:
@@ -67,6 +77,10 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Custom text rules (`ruleHit`: contains / begins with / ends with) use the same normalised names as the rest of
       the matching, and the preview on the avoid list page uses the same `ruleHit`.
 - [ ] `analyze()` still marks avoided brands and products Not safe, and alternatives skip them (pass `name`, `brand`, `ean`).
+
+- [ ] Paste a list (`bulkRows`/`bulkFind`/`bulkAdd`): exact names first, then alts, then group hits; notes in [ ] and text
+      after two spaces are ignored. Nothing is added before she presses Add; lines already on the list, on the safe list or
+      covered by another line are shown but skipped. Her own list is pasted on her device and never goes into the repo.
 
 ## 4b. Safe list
 

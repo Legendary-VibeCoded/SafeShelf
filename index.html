@@ -974,7 +974,7 @@ function renderDetail(){
     ${p.quick&&p.sources.length?`<div class="row"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Start over</button></div>`:''}
     `}`}
 }
-function render(){if(ui.view!=='quick'&&SCAN.stream)stopScan();if(typeof saveView==='function')queueMicrotask(saveView);if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet','quick','care'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
+function render(){if(ui.view!=='quick'&&SCAN.stream)stopScan();if(typeof saveView==='function'){queueMicrotask(saveView);queueMicrotask(syncHistory)}if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet','quick','care'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
 
 /* ---------- storage ---------- */
 let syncText='Saved on this device.';
@@ -1940,6 +1940,27 @@ function restoreView(){let v=null;try{v=JSON.parse(sessionStorage.getItem(VIEWKE
   if(v.view==='quick'){quickReset()}else ui.view=v.view;
   ui.filter=v.filter||'all';ui.cat=v.cat||'all';ui.afilt=v.afilt||'all';if(v.sfilt)ui.sfilt=v.sfilt;if(v.setTab)ui.setTab=v.setTab;
   if(v.sel&&S.products.some(p=>p.id===v.sel))S.sel=v.sel;return v.y||0}
+/* back button: every page change gets its own browser history entry, so Back steps through ShelfLove first */
+function pageKey(){const q=ui.quick;return ui.view+'|'+(ui.view==='product'?S.sel||'':'')+(ui.view==='quick'&&q&&q.matched?q.ean||q.name||'r':'')}
+function snapView(){const q=ui.quick,res=ui.view==='quick'&&q&&q.matched;
+  return{ss:1,view:ui.view,filter:ui.filter,cat:ui.cat,sel:S.sel,setTab:ui.setTab,setFrom:ui.setFrom,afilt:ui.afilt,sfilt:ui.sfilt,
+    quick:res?{q:JSON.parse(JSON.stringify(q)),qlook:{...ui.qlook},raw:ui.draft&&ui.draft.raw||'',qmsg:ui.qmsg||'',qpaste:!!ui.qpaste}:null}}
+let histY=0;
+function syncHistory(){if(ui.popping){ui.popping=false;ui.histKey=pageKey();return}
+  const k=pageKey(),st=snapView();
+  try{if(ui.histKey==null)history.replaceState(st,'');
+    else if(k!==ui.histKey){if(ui.histPrev)history.replaceState({...ui.histPrev,y:histY},'');history.pushState(st,'')}
+    else{const js=JSON.stringify(st);if(js!==ui.histJs)history.replaceState(st,'');ui.histJs=js}}catch(e){}
+  if(k!==ui.histKey)ui.histJs=JSON.stringify(st);ui.histKey=k;ui.histPrev=st}
+addEventListener('scroll',()=>{histY=Math.round(scrollY)},{passive:true});
+addEventListener('popstate',e=>{const v=e.state;if(!v||!v.ss)return;
+  if(typeof tour!=='undefined'&&tour.els)return;
+  document.querySelectorAll('.sugbox').forEach(b=>b.hidden=true);$('#app').classList.remove('open');
+  if(v.view==='quick'){quickReset();if(v.quick){Object.assign(ui.quick,v.quick.q);ui.qlook=v.quick.qlook;if(ui.draft)ui.draft.raw=v.quick.raw;ui.qmsg=v.quick.qmsg;ui.qpaste=v.quick.qpaste}}
+  else ui.view=v.view;
+  ui.filter=v.filter||'all';ui.cat=v.cat||'all';ui.afilt=v.afilt||'all';if(v.sfilt)ui.sfilt=v.sfilt;if(v.setTab)ui.setTab=v.setTab;ui.setFrom=v.setFrom;
+  if(v.sel&&S.products.some(p=>p.id===v.sel))S.sel=v.sel;
+  ui.popping=true;ui.histPrev=v;render();const y=v.y||0;requestAnimationFrame(()=>scrollTo({top:y,behavior:'instant'}))});
 try{history.scrollRestoration='manual'}catch(e){}
 const restoreY=restoreView();
 addEventListener('pagehide',saveView);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveView()});

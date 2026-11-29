@@ -106,6 +106,10 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Anything that counts statuses must know `care`: `passes()`/`FILTERS`, menu counts, dashboard counters, list dots (`s-care`), verdict colours.
 - [ ] Items already flagged by the avoid list or marked safe are skipped by `careCheck()`. Adding to care asks before moving something off the avoid or safe list.
 - [ ] `S.care` is saved in localStorage, the account sync settings doc and backups.
+- [ ] Back/forward: each page change pushes a browser history entry (`syncHistory`, key = `pageKey()`: view, the
+      open product, a Quick check result). `popstate` restores the page, filters and scroll position, so Back only leaves
+      the site from the first page. Filter changes update the entry instead of adding one. New views need nothing extra,
+      but new per-page state that should come back on Back belongs in `snapView()`.
 - [ ] A refresh or pull-down stays on the same page: `saveView()`/`restoreView()` keep view, filters, selected product,
       settings tab and scroll position in sessionStorage (`safeshelf-view`, per tab). A new page needs adding to `VIEWS`.
 - [ ] Menu order: Dashboard, Quick check, Broad filter, then the collapsible **My lists** section (`sec('l',…)`):

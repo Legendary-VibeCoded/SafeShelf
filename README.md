@@ -40,6 +40,22 @@ GitHub Pages must be set to **Settings → Pages → Source: GitHub Actions**.
 
 Product data and photos: © Open Beauty Facts / Open Food Facts contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
+## Where ingredient lists come from
+
+1. **Open Food Facts / Open Beauty Facts**: the weekly catalogue and live barcode lookups. The only open source with
+   European (including UK and Dutch) barcodes.
+2. **USDA FoodData Central** (US government, public domain): used when Open Food Facts has no list for a food barcode,
+   and by name to find the same product sold in the US. Needs a free key from fdc.nal.usda.gov/api-key-signup, entered
+   in Settings → Barcode scan or with a setup link (`…/#fdckey=KEY`). Never put the key in this repo.
+3. **The same product in another size or country**: when a barcode has no list, the app shows the closest match by
+   brand and name ("Probably the same product") with its list, labelled with where it came from.
+4. **Ingredient lists found by hand** (`data/ingredient-sources.json`, below).
+
+Checked and not usable (Nov 2026): Tesco's public API (retired), Oxford's foodDB (research only), UK CoFID (generic
+foods, no barcodes), the NHS Food Scanner data (paid licence), FatSecret (no ingredient lists), EWG Skin Deep, SkinSAFE,
+INCI Beauty, INCIDecoder, SkinSort (no open data; the app links to their search pages instead), MyFoodData (built on
+USDA and Open Food Facts). Open Food Repo (Switzerland) is open but food-only and not added yet.
+
 ## Ingredient lists found by hand
 
 `data/ingredient-sources.json` lists products the open databases don't have yet, with links to pages that publish their full ingredient (INCI) list. The app shows those links on the product page, after a scan, and when a barcode isn't found. To add one:

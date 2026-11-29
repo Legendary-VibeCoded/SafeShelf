@@ -365,6 +365,7 @@ body.sheetopen{overflow:hidden}
 .rscan .rn{flex:1;min-width:0}.rscan .rn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.rscan small{color:var(--mut);font-size:12.5px}
 .rst{flex:none;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--hov)}.rst-ok{color:var(--ok);background:var(--okbg)}.rst-chk{color:var(--chk);background:var(--chkbg)}.rst-care{color:var(--care);background:var(--carebg)}.rst-bad{color:var(--bad);background:var(--badbg)}.rst-mut{color:var(--mut)}
 .altvar{font-size:12px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.03em}
+.samebox{margin:12px 0;border-color:var(--brand)}
 </style>
 </head>
 <body>
@@ -978,7 +979,7 @@ function renderDetailInner(target){
         <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}${lookupLinks(p)}</div></div></div>`
       :p.id==='quick'&&p.sources[0]&&p.sources[0].id==='pasted'?'<h2>Pasted ingredient list</h2><p class="note">Checked against your avoid list and broad filter. Nothing is saved.</p>':'')
     +(ui.inSheet?(p.matched?shopLinks(p):''):(hasRes||p.matched?actionBar(p):''))+srcCard(p.ean)+(ui.inSheet?'':`<div class="row" style="margin:10px 0 0"><button class="btn quiet" data-act="capture">${ic('scan')} Scan another product</button><button class="linkbtn" data-act="quick">Type a barcode</button></div>`)
-    +(ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:'')+(p.matched&&!hasRes&&p.ean&&!(SRCS&&SRCS.get(p.ean))?qnfHelp(p.ean,p):'')
+    +(ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:'')+(p.matched&&!hasRes?sameBox(p):'')+(p.matched&&!hasRes&&p.ean&&!(SRCS&&SRCS.get(p.ean))?qnfHelp(p.ean,p):'')
     +(ui.qfound.length?`<h3>Which one is it?</h3><div class="srcs">${ui.qfound.map((x,i)=>`<div class="card src">${thumb({img:x.img,cat:x.cat,cats:x.cats,code:x.code},56)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${x.ing?'has ingredient list':'no ingredient list yet'}</p></div><button class="btn quiet" data-act="qpick:${i}">This one</button></div>`).join('')}</div>`:'')
     +(hasRes?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?(a.dietOnly?'Doesn\'t fit your broad filter':'Not safe for you'):a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh| is listed by /.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>${badgeRow(p,a)}`
       +(p.matched?`<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Ingredients · ${esc(p.sources[0].where||'')}, ${esc(fmtD(p.sources[0].date))}</summary><p class="note" style="margin:6px 0 0">Tap + to add an ingredient to your avoid list, or − to remove what flags it.</p>${ingList(p.sources[0].raw)}</details>`:''):'')
@@ -991,7 +992,7 @@ function renderDetailInner(target){
 </div>
     <p class="note" style="margin:4px 0 0">${esc(updLine(p))} ${ui.upd[p.id]==='busy'||(ui.match[p.id]&&ui.match[p.id].busy)?'<span>Checking…</span>':p.ean?'<button class="linkbtn" data-act="info">Check now</button>':'<button class="linkbtn" data-act="info">Find it in the databases</button>'}</p>
     ${p.ean?'':`<form id="fean" class="row" style="margin:6px 0 0"><input id="pean" inputmode="numeric" placeholder="Barcode number from the pack" aria-label="Barcode" style="flex:1 1 180px"><button class="btn quiet" type="submit">Add barcode</button></form>`}
-    </div></div>${actionBar(p)}${srcCard(p.ean)}${badgeRow(p,a)}${p.notFound&&p.ean?addCard(p):''}${matchCard(p)}`+rest();
+    </div></div>${actionBar(p)}${(p.sources||[]).length?'':sameBox(p)}${srcCard(p.ean)}${badgeRow(p,a)}${p.notFound&&p.ean?addCard(p):''}${matchCard(p)}`+rest();
   function rest(){return`
     <div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>
     ${mx}
@@ -1418,7 +1419,7 @@ function useVariantList(p,x){const src={id:uid(),kind:'database',where:(x.src||'
   if(p.quick){p.sources=[src];ui.qmsg='Using the ingredient list of '+x.name+' (same product, other size). Check the label to be sure.';ui.qpaste=false;if(p.ean)recordScan(p.ean);render();return}
   p.sources=[...(p.sources||[]),src];touch(p.id);toast('Ingredient list added from '+x.name);render()}
 async function findAlternatives(p){const key=p.id;
-  if(!S.allergens.length&&!S.diet.length){ui.alt2[key]={err:'Add what you avoid to your avoid list first, so alternatives can be checked against it.'};renderDetail();return}
+  const noList=!S.allergens.length&&!S.diet.length;if(noList&&(p.sources||[]).length){ui.alt2[key]={err:'Add what you avoid to your avoid list first, so alternatives can be checked against it.'};renderDetail();return}
   const kw=typeKeyword(p),cat=specCat(p),catWord=cat?cat.slice(3).replace(/-/g,' ').replace(/s$/,''):'';
   const kws=[kw&&kw.t,kw&&kw.g,catWord].filter(Boolean);
   if(!kws.length&&!p.brand){ui.alt2[key]={err:'Couldn\'t tell what kind of product this is. Try a search for the product type (e.g. “douchegel”) in the search bar.'};renderDetail();return}
@@ -1438,13 +1439,20 @@ async function findAlternatives(p){const key=p.id;
     if((typeOf(x)==='food')!==(type==='food'))continue;
     const v=isVariant(x,p);const sc=v?10:altScore(x,p,kws,cat);if(!sc)continue;
     const st=analyze({name:x.name,brand:x.brand,ean:x.code,cat:typeOf(x),tags:x.tags||[],sources:[{id:'t',kind:'database',where:x.src,date:x.date||today(),raw:x.ing}]}).status;
-    if(v)vars.push({x,st,sc,v:1});else if(st==='ok'||st==='check')out.push({x,st,sc})}
-  vars.sort((a,b)=>((b.x.img?1:0)-(a.x.img?1:0)));out.unshift(...vars.slice(0,3));
+    if(v)vars.push({x,st,sc,v:1});else if(!noList&&(st==='ok'||st==='check'))out.push({x,st,sc})}
+  vars.sort((a,b)=>((a.x.us?1:0)-(b.x.us?1:0))||((nameCore(b.x)===nameCore(p)?1:0)-(nameCore(a.x)===nameCore(p)?1:0))||((b.x.img?1:0)-(a.x.img?1:0)));out.unshift(...vars.slice(0,3));
   out.sort((a,b)=>((b.v?1:0)-(a.v?1:0))||(b.sc-a.sc)||((a.st==='ok')?0:1)-((b.st==='ok')?0:1)||((b.x.img?1:0)-(a.x.img?1:0))||((b.x.nl?1:0)-(a.x.nl?1:0)));
   ui.alt2[key]={items:out.slice(0,8),kw:catWord||(kw&&kw.g)||kws[0]||'similar',err:!out.length&&!live&&online===false?'Can\'t reach the product databases from here.':''};
   renderDetail()}
+function sameBox(p){if((p.sources||[]).length)return'';const m=ui.alt2[p.id];
+  if(!m||m.busy)return`<div class="card samebox"><p class="qsbusy" style="margin:0"><span class="spin"></span> Looking for the same product in other sizes and countries…</p></div>`;
+  const i=(m.items||[]).findIndex(r=>r.v&&r.x.ing);if(i<0)return'';const r=m.items[i];
+  return`<div class="card samebox"><span class="altvar">Probably the same product</span><b style="display:block;margin-top:2px">${esc(r.x.name)}</b>
+   <p class="note" style="margin:2px 0 8px">${esc([r.x.brand,r.x.qty,r.x.src+(r.x.us?' (US label data)':'')].filter(Boolean).join(' · '))}. Its ingredient list can stand in for this one. Check the label to be sure.</p>
+   <div class="row" style="margin:0"><button class="btn" data-act="altuse:${i}">Use this list</button><button class="btn quiet" data-act="altv:${i}">View</button></div></div>`}
 function altBottom(p){return`<div class="altwrap" data-alt="${esc(p.id)}">${ui.alt2[p.id]||ui.alts?altPanel(p):'<div class="card altsent" style="margin-top:14px"><b>Alternatives</b><p class="note">Looking for alternatives…</p></div>'}</div>`}
-function armAlts(){if(!('IntersectionObserver' in window))return;document.querySelectorAll('.altsent').forEach(el=>{if(el._io)return;const inS=!!el.closest('#qsheet');
+function armAlts(){{const p=cur();if(p&&!p.quick&&ui.view==='product'&&!(p.sources||[]).length&&!ui.alt2[p.id]&&(p.brand||p.name))setTimeout(()=>{if(!ui.alt2[p.id])findAlternatives(p)},0)}
+  if(!('IntersectionObserver' in window))return;document.querySelectorAll('.altsent').forEach(el=>{if(el._io)return;const inS=!!el.closest('#qsheet');
   if(inS){el._io=1;const p=ui.quick;if(p&&!ui.alt2[p.id])setTimeout(()=>{if(!ui.alt2[p.id])findAlternatives(p)},0);return}
   const io=new IntersectionObserver(es=>{if(!es.some(e=>e.isIntersecting))return;io.disconnect();const p=inS?ui.quick:cur();if(p&&!ui.alt2[p.id])findAlternatives(p)},{root:inS?el.closest('.qspanel'):null,rootMargin:'150px'});io.observe(el);el._io=io})}
 function altPanel(p){const m=ui.alt2[p.id];if(!m&&!ui.alts)return'';let h='';
@@ -1948,6 +1956,7 @@ function qnfHelp(code,p){const e=encodeURIComponent(code),a=(h,t)=>`<a href="${h
   return`<div class="card qnf"><p style="margin:0 0 6px"><b>Find the ingredient list</b></p><ul style="margin:0;padding-left:20px;line-height:1.7">
    <li>${a('https://www.google.com/search?q='+e,'Search the web for this barcode')}: shops often show the ingredients</li>
    ${nq?`<li>${a('https://www.google.com/search?q='+nq+'+ingredients','Search the web for the name')}</li>`:''}
+   ${nq?`<li>UK shops: ${a('https://www.tesco.com/groceries/en-GB/search?query='+nq,'Tesco')}, ${a('https://www.sainsburys.co.uk/gol-ui/SearchResults/'+nq,'Sainsbury\'s')}, ${a('https://www.ocado.com/search?entry='+nq,'Ocado')}: their product pages show the ingredients</li>`:''}
    <li>Cosmetics: ${inciLink({ean:code,cat:'skin'},'INCI Beauty')}${nq&&(!p||typeOf(p)!=='food')?`, ${a('https://www.ewg.org/skindeep/search/?search='+nq,'EWG Skin Deep')}, ${a('https://www.google.com/search?q=site%3Askinsafeproducts.com+'+nq,'SkinSAFE')}, ${a('https://incidecoder.com/search?query='+nq,'INCIDecoder')}`:', and by name on EWG Skin Deep, SkinSAFE or INCIDecoder'}</li>
    <li>Help others: add it to ${a('https://world.openfoodfacts.org/cgi/product.pl?type=search_or_add&action=process&code='+e,'Open Food Facts')} (food and drink) or ${a('https://world.openbeautyfacts.org/cgi/product.pl?type=search_or_add&action=process&code='+e,'Open Beauty Facts')} (cosmetics)</li></ul>
    <p class="note" style="margin:8px 0 0">Found the list? Choose <b>Paste a list</b> in the search bar to check it straight away.</p></div>`}

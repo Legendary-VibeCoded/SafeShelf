@@ -103,6 +103,9 @@ Search and flagging use **different code paths**, so a term can easily be findab
       Also used by the database update check (`refresh`) for food products without a list.
       The card and update messages always say whether USDA was checked and why it failed (`fdcNote`, `ui.fdcErr`:
       key refused / demo key refused / hourly limit / not reachable).
+- [ ] "Probably the same product" (`sameBox`): on the scan card and on watchlist products without a list, the best
+      variant from `findAlternatives` (catalogue / Open Food Facts first, then USDA by name) with Use this list. The
+      find-the-list help has UK shop searches (Tesco, Sainsbury's, Ocado) for food.
 - [ ] Missing photos: `variantPhoto()` takes the photo of the same product in another size from its brand file
       (watchlist update check and scan card), shown with "Photo: same product, other size" (`imgVar`).
       One-tap setup: opening `…/#fdckey=KEY` saves the key on that device and strips it from the address.

@@ -367,6 +367,8 @@ body.sheetopen{overflow:hidden}
 .rst{flex:none;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--hov)}.rst-ok{color:var(--ok);background:var(--okbg)}.rst-chk{color:var(--chk);background:var(--chkbg)}.rst-care{color:var(--care);background:var(--carebg)}.rst-bad{color:var(--bad);background:var(--badbg)}.rst-mut{color:var(--mut)}
 .altvar{font-size:12px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.03em}
 .samebox{margin:12px 0;border-color:var(--brand)}
+.implink{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.implink:hover{text-decoration-thickness:2px}
+@keyframes lflash{0%,100%{box-shadow:0 0 0 0 transparent}20%,70%{box-shadow:0 0 0 4px var(--brand)}}#list .flash{animation:lflash 2.4s ease}
 </style>
 </head>
 <body>
@@ -740,14 +742,16 @@ function renderBell(){const btn=$('#bell'),dot=$('#bdot');if(!btn)return;
 function toggleBell(open){const p=$('#bellp'),b=$('#bell');if(!p)return;const o=open===undefined?p.hidden:open;p.hidden=!o;b.setAttribute('aria-expanded',String(o));if(o)wireImgs(p)}
 function avoidKind(x){if(x.type==='group'||x.type==='brand'||x.type==='product'||x.type==='rule')return x.type;if(eTerm(x.term)||ciTerm(x.term))return'enum';CAT=CAT||catalog();return CAT.some(c=>c.kind==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term)))?'ing':'own'}
 // which avoid entries are behind the products that are currently Not safe (red) or Need a look (yellow)
-function avoidImpact(){const out=new Map();const put=(e,lv,p)=>{if(!e)return;const o=out.get(e.id)||{lv:'check',bad:[],chk:[]};if(lv==='bad')o.lv='bad';const arr=lv==='bad'?o.bad:o.chk;if(!arr.includes(p.name))arr.push(p.name);out.set(e.id,o)};
+function avoidImpact(){const out=new Map();const put=(e,lv,p)=>{if(!e)return;const o=out.get(e.id)||{lv:'check',bad:[],chk:[]};if(lv==='bad')o.lv='bad';const arr=lv==='bad'?o.bad:o.chk;if(!arr.some(q=>q.id===p.id))arr.push({id:p.id,name:p.name});out.set(e.id,o)};
   for(const p of S.products){const a=analyze(p);if(a.status!=='bad'&&a.status!=='check')continue;
     if(a.avoided){put(a.avoided,'bad',p);continue}
     (a.src||[]).forEach(src=>src.items.forEach(it=>{const m=src.hits.get(it.name);if(!m)return;put(avoidEntryFor(it),a.status==='bad'&&m.level==='hit'&&(src.ageM<18||src.best)?'bad':'check',p)}))}
   return out}
 function renderAllergens(){const el=$('#al');if(!el)return;
   const list=S.allergens.filter(x=>ui.afilt==='all'||avoidKind(x)===ui.afilt);const imp=avoidImpact();
-  const impLine=o=>{const nm=a=>a.length>2?a.slice(0,2).join(', ')+' and '+(a.length-2)+' more':a.join(' and ');return[o.bad.length?`<span class="r">Not safe: ${esc(nm(o.bad))}</span>`:'',o.chk.length?`<span class="a">Needs a look: ${esc(nm(o.chk))}</span>`:''].filter(Boolean).join(' · ')};
+  const impLine=o=>{const lk=q=>`<button type="button" class="implink" data-act="goprod:${esc(q.id)}" title="Show it in your watchlist">${esc(q.name)}</button>`;
+    const nm=(a,f)=>a.length>2?a.slice(0,2).map(lk).join(', ')+` and <button type="button" class="implink" data-act="f:${f}">${a.length-2} more</button>`:a.map(lk).join(' and ');
+    return[o.bad.length?`<span class="r">Not safe: ${nm(o.bad,'bad')}</span>`:'',o.chk.length?`<span class="a">Needs a look: ${nm(o.chk,'attn')}</span>`:''].filter(Boolean).join(' · ')};
   el.innerHTML=S.allergens.length?(list.length?'':`<p class="note" style="margin:0">${{product:'No products on your avoid list. Search for a product in the bar at the top and tap Add to avoid list.',brand:'No brands on your avoid list. Search for a brand in the bar at the top and tap Add to avoid list.',ing:'No ingredients on your avoid list yet. Search for one in the bar at the top.'}[ui.afilt]||'Nothing of this kind on your list.'}</p>`)+list.map(x=>{const g=x.type==='group'&&GROUPS[x.key];
     const o=imp.get(x.id);return`<div class="arow${x===S.allergens[S.allergens.length-1]&&ui.view==='avoid'&&ui.justAdded===x.id?' new':''}${o?' im-'+o.lv:''}"><div><b>${esc(allergenLabel(x))}</b>${o?`<small class="imp">${impLine(o)}</small>`:''}<small>${esc(x.type==='rule'?'Custom rule · flags any ingredient whose name '+({contains:'contains',starts:'begins with',ends:'ends with'}[x.mode]||'contains')+' “'+x.text+'”':x.type==='brand'?'Brand · every product from '+x.brand+' is marked Not safe':x.type==='product'?(x.brand?x.brand+' · ':'')+'Product · always marked Not safe':g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):(termAlts(x).length>1?'Flags ingredients mentioning '+termAlts(x).join(', '):'Flags any ingredient containing “'+x.term+'”'))}</small></div><button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></div>`}).join('')
     :'<p class="note" style="margin:0">Nothing on your list yet. Search above for what you react to.</p>'}
@@ -1850,6 +1854,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='capture'){closeMenu&&closeMenu();startCapture();return}
   if(act==='sq'){sheetAct(arg);return}
   if(act==='fdcclear'){prefs.fdcKey='';savePrefs();flashSaved();render();return}
+  if(act==='goprod'){if(!S.products.some(x=>x.id===arg))return;S.sel=arg;ui.view='product';ui.filter='all';ui.cat='all';ui.flash=arg;render();
+    requestAnimationFrame(()=>{const t=$('#list [data-act="sel:'+arg+'"]');if(t){t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2400)}});return}
   if(act==='rescan'){lookupToCard(arg);return}
   if(act==='rsclear'){try{localStorage.removeItem(SCANS_KEY)}catch(e){}renderDetail();return}
   if(act==='smode'){prefs.scanMode=['scan','photo','both'].includes(arg)?arg:'both';savePrefs();flashSaved();render();return}

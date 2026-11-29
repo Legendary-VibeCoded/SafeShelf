@@ -113,6 +113,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       their own search URL couldn't be verified), INCIDecoder. Also in `qnfHelp(code,p)`. These only open the sites, no data is copied.
 - [ ] Phones (≤1100 px, list and details stacked): a dark line labelled "Product details" separates the watchlist from the
       product below it (`main:not(.wide)>#detail`). Not shown on desktop, where they sit side by side.
+- [ ] Avoid list rows: the red/yellow "Not safe: … / Needs a look: …" product names are links (`goprod:<id>`) that open the
+      watchlist on that product and flash its tile (`#list .flash`); "N more" opens the matching status filter.
 - [ ] Dashboard: group tags (`.dchips.dkinds`) are inverted so they don't look like list entries.
 - [ ] Alternatives: no button; product pages show "Scroll down to find alternatives" and `altBottom()` loads them when
       the bottom comes into view (`armAlts()`, IntersectionObserver; in the card the card is the scroll root).

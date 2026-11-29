@@ -96,6 +96,10 @@ Search and flagging use **different code paths**, so a term can easily be findab
       is `prefs.scanRecent` (1-15, default 5) in Settings → Barcode scan.
 - [ ] Alternatives also load the product's own brand file (`cataBrand`) and show the same product in other sizes first
       (`isVariant`, `nameCore` strips sizes/packs), with "Use this list" when the product has no ingredient list.
+- [ ] USDA FoodData Central fallback (`fdcSearch`, `fdcByBarcode`): only when Open Food Facts has no ingredient list
+      for a food barcode (or doesn't know it); also feeds "same product" alternatives by name. The key is `prefs.fdcKey`,
+      entered in Settings → Barcode scan, stored in this browser only. NEVER put a key in the code or the repo: USDA
+      deactivates keys found online. Without a key `DEMO_KEY` is used (a few lookups per hour).
 - [ ] Lookup links (`lookupLinks`, cosmetics only, by brand + name): EWG Skin Deep, SkinSAFE (via a Google site search;
       their own search URL couldn't be verified), INCIDecoder. Also in `qnfHelp(code,p)`. These only open the sites, no data is copied.
 - [ ] Dashboard: group tags (`.dchips.dkinds`) are inverted so they don't look like list entries.

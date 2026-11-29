@@ -574,7 +574,7 @@ let S={allergens:[],products:[],history:[],safe:[],diet:[],care:[],sel:null};
 try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;if(Array.isArray(l.safe))S.safe=l.safe.filter(x=>x&&x.id);if(Array.isArray(l.diet))S.diet=normDiet(l.diet);if(Array.isArray(l.care))S.care=l.care.filter(x=>x&&x.id);}if(l&&Array.isArray(l.history))S.history=l.history.filter(h=>h&&typeof h.t==='string').slice(0,30)}catch(e){}
 // device settings (kept on this device only)
 const PREFS_KEY='safeshelf-prefs';
-const prefs=(()=>{const d={v:2,unsafe:'show',every:5,dedupe:true,lastCheck:0,lastAuto:0,theme:'light',scanMode:'both',scanDesk:false,scanRecent:5};let raw={};try{raw=JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')||{}}catch(e){}let v={...d,...raw};
+const prefs=(()=>{const d={v:2,unsafe:'show',every:5,dedupe:true,lastCheck:0,lastAuto:0,theme:'light',scanMode:'both',scanDesk:false,scanRecent:5,fdcKey:''};let raw={};try{raw=JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')||{}}catch(e){}let v={...d,...raw};
   if(!(raw.v>=2)){if(v.auto===false)v.every=0;else if(+v.every===15)v.every=5;v.v=2}delete v.auto;v.every=Math.max(0,Math.min(1440,Math.round(+v.every)||0));return v})();
 const autoOn=()=>prefs.every>0;
 function applyTheme(){const t=prefs.theme==='dark'?'dark':'light';const r=document.documentElement;r.classList.add('notrans');setTimeout(()=>r.classList.remove('notrans'),50);document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#171416':'#f8f6f4'}applyTheme();
@@ -835,6 +835,9 @@ function settingsHTML(){const tab=SETTABS.some(t=>t[0]===ui.setTab)?ui.setTab:'s
    <div class="setrow" style="border-top:0;padding-top:4px;display:block"><div><b>How to capture barcodes</b><small>Take photo uses your phone's own camera app: sharper, with autofocus and flash, so it reads barcodes most reliably. Live scan reads the barcode straight from the camera feed, which is quicker but can struggle with focus and lighting.</small></div>
      <div class="seg" role="group" aria-label="How to capture barcodes" style="margin-top:10px;max-width:460px">${[['scan','Live scan'],['photo','Take photo'],['both','Both']].map(([k,l])=>`<button type="button" data-act="smode:${k}" aria-pressed="${scanMode()===k}">${l}</button>`).join('')}</div></div>
    <div class="setrow"><div><b>Recent scans</b><small>How many recent scans to show under the scan buttons (1 to 15). Default: 5.</small></div><label class="swrow">Show <input type="number" id="scanrecent" min="1" max="15" step="1" inputmode="numeric" value="${scanCount()}" style="width:4.5em"></label></div>
+   <div class="setrow" style="display:block"><div><b>USDA FoodData Central key</b><small>Used only when Open Food Facts has no ingredient list for a food barcode: then ShelfLove looks it up in the US government's open database of branded foods. The key is saved in this browser on this device only and is never uploaded. Without a key a shared demo key is used, which allows only a few lookups per hour. Get a free key at <a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener">fdc.nal.usda.gov/api-key-signup</a>.</small></div>
+     <div class="row" style="margin:10px 0 0;max-width:520px"><input id="fdckey" type="password" autocomplete="off" spellcheck="false" placeholder="${prefs.fdcKey?'Key saved on this device':'Paste your key here'}" aria-label="USDA FoodData Central key" style="flex:1 1 220px">${prefs.fdcKey?'<button class="btn quiet" data-act="fdcclear">Remove key</button>':''}</div>
+     ${ui.fdcErr==='key'?'<p class="note" style="color:var(--bad)">The last lookup said this key isn\'t valid. Paste it again, or get a new one.</p>':ui.fdcErr==='limit'?'<p class="note">The hourly lookup limit was reached. A personal key raises it a lot.</p>':''}</div>
    <div class="setrow"><div><b>Show Barcode Scan on this computer</b><small>Scanning is made for phones: you point the camera at a product in the shop. On a computer there's usually no camera to point, so it can only check a typed barcode number or a photo you saved. That's why it's hidden from the menu on computers. Phones and tablets always show it.</small></div><label class="swrow"><input type="checkbox" id="scandesk" ${prefs.scanDesk?'checked':''}> Show</label></div>`,
    look:`<h3>Appearance</h3><div class="setrow" style="border-top:0;padding-top:4px"><div><b>Theme</b><small>Applies on this device only.</small>
      <div class="themes"><label class="tpick"><input type="radio" name="theme" data-act="theme:light" ${prefs.theme!=='dark'?'checked':''}><span class="tprev tl"><i></i><i></i><i></i></span><span>${ic('sun')}<b>Light</b></span></label>
@@ -1033,7 +1036,7 @@ function readDraft(){const d=ui.draft,g=(id,v)=>{const e=$(id);return e?e.value:
 
 /* ---------- product pictures ---------- */
 const safeImg=u=>/^https:\/\/[^\s"'<>]+$/.test(String(u||''))?String(u):'';
-const pageUrl=x=>x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'';
+const pageUrl=x=>x.fdc?'https://fdc.nal.usda.gov/food-details/'+encodeURIComponent(x.fdc)+'/nutrients':x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'';
 const picOf=p=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo||'')?p.photo:safeImg(p.img)||picCached(p.ean||p.code);
 /* missing photos: look the barcode up once in Open Beauty / Food Facts and remember the answer for 30 days */
 const PICS=(()=>{try{const v=JSON.parse(localStorage.getItem('safeshelf-pics')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}})();
@@ -1072,6 +1075,18 @@ function updLine(p){const u=ui.upd[p.id];
 const addUrl=p=>(p.cat==='food'?'https://world.openfoodfacts.org':'https://world.openbeautyfacts.org')+'/cgi/product.pl?type=search_or_add&action=process&code='+encodeURIComponent(p.ean);
 const addCard=p=>`<div class="card" style="margin-top:14px"><b>Not in the open databases yet</b><p class="note" style="margin:4px 0 8px">Adding it means it can be found and checked for updates next time, by you and everyone else. The easiest way is their free phone app: scan the barcode and take photos of the front and the ingredient list. Or use the website:</p>
   <a class="btn ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(addUrl(p))}" target="_blank" rel="noopener">Add it to ${p.cat==='food'?'Open Food Facts':'Open Beauty Facts'}</a></div>`;
+/* ---------- USDA FoodData Central (US branded foods, public domain) ----------
+   Used only when Open Food Facts has no ingredient list. The API key lives in this browser (Settings), never in the code. */
+const fdcKey=()=>String(prefs.fdcKey||'').trim()||'DEMO_KEY';
+const titleCase=t=>String(t||'').toLowerCase().replace(/(^|[\s(/-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+async function fdcSearch(q,n){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
+  try{const r=await fetch('https://api.nal.usda.gov/fdc/v1/foods/search?api_key='+encodeURIComponent(fdcKey())+'&dataType=Branded&pageSize='+(n||10)+'&query='+encodeURIComponent(q),{signal:ctl.signal});
+    if(r.status===403||r.status===401){ui.fdcErr='key';throw new Error('fdc key')}if(r.status===429){ui.fdcErr='limit';throw new Error('fdc limit')}if(!r.ok)throw new Error('http '+r.status);ui.fdcErr='';
+    const j=await r.json();return(j.foods||[]).filter(f=>f&&f.description).map(f=>({cat:'food',src:'USDA FoodData Central',fdc:String(f.fdcId||''),code:String(f.gtinUpc||''),name:titleCase(f.description),
+      brand:titleCase(f.brandName||f.brandOwner||''),qty:f.packageWeight?String(f.packageWeight):'',img:'',ing:String(f.ingredients||'').trim(),cats:'',tags:[],date:/^\d{4}-\d{2}-\d{2}/.test(f.publishedDate||'')?String(f.publishedDate).slice(0,10):'',nl:false,us:true}))}
+  finally{clearTimeout(t)}}
+async function fdcByBarcode(code){const d=String(code).replace(/^0+/,'');if(d.length<8)return null;
+  try{const l=await fdcSearch(code,10);return l.find(x=>x.code.replace(/^0+/,'')===d&&x.ing)||null}catch(e){return null}}
 async function lookupEan(ean,cat){
   const hosts=[['https://world.openbeautyfacts.org','cosmetic','Open Beauty Facts'],['https://world.openfoodfacts.org','food','Open Food Facts']].sort((a,b)=>(b[1]===cat)-(a[1]===cat));
   /* the same product can be stored as UPC-A (12 digits) or EAN-13 (with a leading 0) */
@@ -1398,6 +1413,7 @@ async function findAlternatives(p){const key=p.id;
   const brands=[...new Set([p.brand,(p.brand||'').split(' ')[0],norm(p.name||'').split(' ').slice(0,2).join(' ')].filter(b=>b&&b.length>1))];
   if(!CATA)await loadCatalogue();for(const bn of brands){const l=await cataBrand(bn);if(l)l.forEach(x=>cands.push(x))}
   Object.values(cataFiles).forEach(list=>list.forEach(x=>{if(kws.some(k=>smartMatch(x.name,k)))cands.push(x)}));
+  if(type==='food'&&!(p.sources||[]).length&&shopQuery(p)){try{cands=cands.concat(await fdcSearch(shopQuery(p),15))}catch(e){}}
   let live=true;const qs=[...new Set(kws)];
   const jobs=qs.map(q=>findProducts(q,type));if(cat)jobs.push(findByCategory(cat,type));
   (await Promise.allSettled(jobs)).forEach(r=>{if(r.status==='fulfilled')cands=cands.concat(r.value);else live=false});
@@ -1419,7 +1435,7 @@ function armAlts(){if(!('IntersectionObserver' in window))return;document.queryS
 function altPanel(p){const m=ui.alt2[p.id];if(!m&&!ui.alts)return'';let h='';
   if(m){if(m.busy)h='<p class="note">Looking for alternatives…</p>';else if(m.err)h=`<p class="note">${esc(m.err)}</p>`;
     else h=`<p class="note" style="margin:4px 0 10px">${m.items.length?(m.items.some(r=>r.v)&&!m.items.some(r=>!r.v)?'The same product in other sizes:':`Other ${esc(m.kw)} products with nothing from your avoid list in their ingredients${m.items.some(r=>r.v)?', and the same product in other sizes':''}:`):'No safe alternatives found in the open databases.'}</p>`+
-      (m.items.length?`<div class="srcs">${m.items.map((r,i)=>`<div class="card src" style="background:var(--bg)">${thumb({img:r.x.img,cat:r.x.cat,cats:r.x.cats,code:r.x.code},56)}<div style="flex:1 1 160px">${r.v?'<span class="altvar">Same product, other size</span>':''}<b style="display:block">${esc(r.x.name)}</b><p>${esc([r.x.brand,r.x.qty].filter(Boolean).join(' · '))} · ${({ok:'looks fine',check:'needs a look',care:'use with care',bad:'not safe for you'})[r.st]||'no verdict'}</p>${shopLinks(r.x,'mini')}</div><div class="row" style="margin:0;flex-direction:column;align-items:stretch"><button class="btn quiet" data-act="altv:${i}">View</button>${r.v&&!(p.sources||[]).length?`<button class="btn" data-act="altuse:${i}">Use this list</button>`:''}</div></div>`).join('')}</div>`:'')}
+      (m.items.length?`<div class="srcs">${m.items.map((r,i)=>`<div class="card src" style="background:var(--bg)">${thumb({img:r.x.img,cat:r.x.cat,cats:r.x.cats,code:r.x.code},56)}<div style="flex:1 1 160px">${r.v?'<span class="altvar">Same product, other size</span>':''}<b style="display:block">${esc(r.x.name)}</b><p>${esc([r.x.brand,r.x.qty,r.x.us?'US product data':''].filter(Boolean).join(' · '))} · ${({ok:'looks fine',check:'needs a look',care:'use with care',bad:'not safe for you'})[r.st]||'no verdict'}</p>${shopLinks(r.x,'mini')}</div><div class="row" style="margin:0;flex-direction:column;align-items:stretch"><button class="btn quiet" data-act="altv:${i}">View</button>${r.v&&!(p.sources||[]).length?`<button class="btn" data-act="altuse:${i}">Use this list</button>`:''}</div></div>`).join('')}</div>`:'')}
   if(sample)h+=`<div class="row"><button class="btn ghost" data-act="alt" ${ui.busy?'disabled':''}>Ask Claude for more ideas</button></div>`;
   if(ui.alts)h+=`<div class="alts">${ui.alts.length?ui.alts.map((x,i)=>`<div class="card src"><div><b>${esc(x.name)}</b> · ${esc(x.brand)}<p>${esc(x.why)}</p>${shopLinks({name:x.name,brand:x.brand,cat:p.cat},'mini')}</div><button class="btn quiet" data-act="watch:${i}">Watch and check</button></div>`).join(''):'<p class="note">No suggestions came back.</p>'}<p class="note">Ideas from Claude's general knowledge, which can be out of date. Check each one before buying.</p></div>`;
   return`<div class="card" style="margin-top:14px"><b>Alternatives</b>${h}</div>`}
@@ -1667,12 +1683,14 @@ function scopeHint(){const gs=$('#gs');if(gs)gs.placeholder=SCOPE_HINT[ui.scope]
 function runQuick(x){const q=ui.quick;if(!q||!x)return;
   Object.assign(q,{name:x.name,brand:x.brand||ui.qlook.brand,ean:x.code||'',img:x.img||'',page:pageUrl(x),tags:x.tags||[],cats:x.cats||'',cat:typeOf(x),matched:true});delete ui.alt2[q.id];
   ui.qlook={brand:q.brand,name:x.name,ean:x.code||ui.qlook.ean};ui.qfound=[];
-  if(x.ing){q.sources=[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:pageUrl(x),raw:x.ing}];ui.draft.raw=x.ing;ui.qmsg='';ui.qpaste=false}
+  if(x.ing){q.sources=[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:pageUrl(x),raw:x.ing}];ui.draft.raw=x.ing;ui.qmsg=x.us?'Ingredients from USDA FoodData Central (US label data). The version sold here can differ, so check the label.':'';ui.qpaste=false}
   else{q.sources=[];ui.qmsg='Found in '+(x.src||'the database')+', but there\'s no ingredient list there yet, so it can\'t be checked. The links below help you find it.';ui.qpaste=true}
   render()}
 async function quickLookup(){const L=ui.qlook,ean=(L.ean||'').replace(/\s/g,'');ui.qbusy=true;ui.qmsg='';ui.qfound=[];renderDetail();
   try{
-    if(/^\d{8,14}$/.test(ean)){const f=await lookupEan(ean,'cosmetic');const x=f.find(y=>y.ing)||f[0];if(x){ui.qbusy=false;return runQuick(x)}
+    if(/^\d{8,14}$/.test(ean)){let f=[],err=null;try{f=await lookupEan(ean,'cosmetic')}catch(e){err=e}let x=f.find(y=>y.ing)||f[0];
+      if((!x||!x.ing)&&(!x||x.cat==='food')){const u=await fdcByBarcode(ean);if(u)x=x?{...x,ing:u.ing,src:u.src,fdc:u.fdc,date:u.date,us:true,brand:x.brand||u.brand,name:x.name&&!/^Product \d/.test(x.name)?x.name:u.name}:u}
+      if(!x&&err)throw err;if(x){ui.qbusy=false;return runQuick(x)}
       ui.qnf=ean;ui.qmsg='Barcode '+ean+' isn\'t in the open databases yet. Search for the product by name in the bar at the top, or scan another one.';ui.qpaste=true}
     else if(L.brand.trim()||L.name.trim()){let items=[];const cb=await cataBrand(L.brand.trim());
       if(cb)items=rank(cb,norm(L.name.trim()),x=>x.name).slice(0,6);
@@ -1776,6 +1794,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset)return;if(
 document.addEventListener('change',async e=>{
   if(e.target.id==='rmode'){rulePreview();return}
   if(e.target.id==='dedupe'){prefs.dedupe=e.target.checked;savePrefs();flashSaved();return}
+  if(e.target.id==='fdckey'){const v=e.target.value.trim();if(!v)return;if(!/^[A-Za-z0-9]{20,60}$/.test(v)){toast('That doesn\'t look like a key. It should be one long code of letters and numbers.');return}prefs.fdcKey=v;ui.fdcErr='';savePrefs();e.target.value='';flashSaved();toast('Key saved on this device');render();return}
   if(e.target.id==='scanrecent'){let v=Math.round(+e.target.value);if(!isFinite(v))v=5;v=Math.max(1,Math.min(15,v));e.target.value=v;prefs.scanRecent=v;savePrefs();flashSaved();return}
   if(e.target.id==='scandesk'){prefs.scanDesk=e.target.checked;savePrefs();flashSaved();render();return}
   if(e.target.id==='autoevery'){let v=Math.round(+e.target.value);if(!isFinite(v)||v<0)v=0;if(v>1440)v=1440;prefs.every=v;e.target.value=v;savePrefs();flashSaved();toast(v?'Auto-refresh every '+v+' minute'+(v>1?'s':''):'Auto-refresh is off');return}
@@ -1806,6 +1825,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='scan'){closeMenu&&closeMenu();startCapture('live');return}
   if(act==='capture'){closeMenu&&closeMenu();startCapture();return}
   if(act==='sq'){sheetAct(arg);return}
+  if(act==='fdcclear'){prefs.fdcKey='';savePrefs();flashSaved();render();return}
   if(act==='rescan'){lookupToCard(arg);return}
   if(act==='rsclear'){try{localStorage.removeItem(SCANS_KEY)}catch(e){}renderDetail();return}
   if(act==='smode'){prefs.scanMode=['scan','photo','both'].includes(arg)?arg:'both';savePrefs();flashSaved();render();return}

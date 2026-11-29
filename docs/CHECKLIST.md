@@ -90,6 +90,13 @@ Search and flagging use **different code paths**, so a term can easily be findab
       `scanInMenu()`). Capture method `prefs.scanMode` = scan / photo / both (Settings only), buttons from `scanButtons()`.
       Results open in the card over the current page (`openSheet`/`renderSheet`/`closeSheet`, `#qsheet`, 1 s fade):
       watchlist / avoid / safe / scan another at the top (`sheetTop`, `sheetAct`). Back and Escape close the card.
+- [ ] Scan flow: the header icon / Capture opens the phone camera straight away (`#qcap`), live scan runs on the
+      Barcode scan page; the card only opens with a result or a not-found (`lookupToCard`). Opening the page from the
+      menu stays at the top. Recent scans (`safeshelf-scans`, `recordScan`, `recentScans`) under the buttons; how many
+      is `prefs.scanRecent` (1-15, default 5) in Settings → Barcode scan.
+- [ ] Alternatives also load the product's own brand file (`cataBrand`) and show the same product in other sizes first
+      (`isVariant`, `nameCore` strips sizes/packs), with "Use this list" when the product has no ingredient list.
+- [ ] Dashboard: group tags (`.dchips.dkinds`) are inverted so they don't look like list entries.
 - [ ] Alternatives: no button; product pages show "Scroll down to find alternatives" and `altBottom()` loads them when
       the bottom comes into view (`armAlts()`, IntersectionObserver; in the card the card is the scroll root).
       `findAlternatives` only keeps candidates that share the database category (`specCat`) or have the product-type word

@@ -974,7 +974,7 @@ function renderDetailInner(target){
   if(p.quick){const hasRes=p.sources.length>0;
     if(!p.matched&&!hasRes&&!ui.qfound.length){el.innerHTML=ui.inSheet?sheetLanding():quickLanding();return}
     el.innerHTML=(p.matched?`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''}${quickOnWatch(p)?' · on your watchlist':' · not on your watchlist'}</p>
-        <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
+        <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>${p.imgVar&&!p.photo?'<p class="note" style="margin:2px 0 0;font-size:12.5px">Photo: same product, other size</p>':''}
         <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}${lookupLinks(p)}</div></div></div>`
       :p.id==='quick'&&p.sources[0]&&p.sources[0].id==='pasted'?'<h2>Pasted ingredient list</h2><p class="note">Checked against your avoid list and broad filter. Nothing is saved.</p>':'')
     +(ui.inSheet?(p.matched?shopLinks(p):''):(hasRes||p.matched?actionBar(p):''))+srcCard(p.ean)+(ui.inSheet?'':`<div class="row" style="margin:10px 0 0"><button class="btn quiet" data-act="capture">${ic('scan')} Scan another product</button><button class="linkbtn" data-act="quick">Type a barcode</button></div>`)
@@ -985,7 +985,7 @@ function renderDetailInner(target){
     +(p.matched||hasRes?altBottom(p):'');
     return}
   el.innerHTML=`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''}</p>
-    <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
+    <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>${p.imgVar&&!p.photo?'<p class="note" style="margin:2px 0 0;font-size:12.5px">Photo: same product, other size</p>':''}
     <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}${lookupLinks(p)}
       <label>${p.photo?'Change your photo':'Add your own photo'}<input type="file" id="pphoto" accept="image/*" hidden></label>${p.photo?'<button data-act="rmphoto">Remove your photo</button>':''}
 </div>
@@ -1107,7 +1107,9 @@ async function refresh(p,quiet){
   if(!p||!p.ean||p.quick)return'skip';
   ui.upd[p.id]='busy';if(!quiet)renderDetail();
   let msg,changed=false;
-  try{const found=await lookupEan(p.ean,p.cat==='food'?'food':'cosmetic');const x=found.find(f=>f.ing)||found[0];
+  try{let found=[],err=null;try{found=await lookupEan(p.ean,p.cat==='food'?'food':'cosmetic')}catch(e){err=e}let x=found.find(f=>f.ing)||found[0];
+    if((!x||!x.ing)&&(typeOf(p)==='food'||(x&&x.cat==='food'))){const u=await fdcByBarcode(p.ean);if(u)x=x?{...x,ing:u.ing,src:u.src,fdc:u.fdc,date:u.date,us:true}:u}
+    if(!x&&err)throw err;
     p.checked=today();
     if(!x){p.notFound=true;msg='Not found in the open databases. You can add it there, see below.'}
     else{p.notFound=false;if(!p.img&&!x.img){const w=dedupe([x,...((dbCache[norm(p.brand||'')]||[]).filter(y=>pkey(y)===pkey(x)))]).find(y=>y.img);if(w)p.img=w.img}if(!p.img&&x.img)p.img=x.img;if(x.tags&&x.tags.length)p.tags=x.tags;if(!p.page)p.page=pageUrl(x);
@@ -1116,7 +1118,8 @@ async function refresh(p,quiet){
         const same=prev&&(()=>{const A=parseList(prev.raw).map(i=>i.name).join('|'),B=parseList(x.ing).map(i=>i.name).join('|');return A===B})();
         if(same)msg='Checked today: '+x.src+' shows the same ingredients as before.';
         else{p.sources=p.sources||[];p.sources.push({id:uid(),kind:'database',where:x.src,date:x.date||today(),url:pageUrl(x),raw:x.ing,fetched:today()});changed=true;
-          msg=prev?'New ingredient list found in '+x.src+' (updated '+fmtD(x.date)+'). Compare the sources below.':'Ingredient list added from '+x.src+'.'}}}
+          msg=prev?'New ingredient list found in '+x.src+' (updated '+fmtD(x.date)+'). Compare the sources below.':'Ingredient list added from '+x.src+(x.us?' (US label data: check the label, the version sold here can differ)':'')+'.'}}}
+    if(!p.img&&!p.photo){const im=await variantPhoto(p);if(im){p.img=im;p.imgVar=true}}
     touch(p.id)}
   catch(e){msg=online===false?'Can\'t reach the open databases from here. This works in the self-hosted version.':'The update check failed. Try again later.'}
   ui.upd[p.id]=msg;render();return changed?'changed':'done'}
@@ -1402,6 +1405,10 @@ function isVariant(x,p){const bp=norm(p.brand||''),bx=norm(x.brand||''),a=nameCo
   const sameBrand=bp&&bx&&(bp===bx||bp.split(' ')[0]===bx.split(' ')[0]);if(!sameBrand&&!(bp&&c.includes(bp.split(' ')[0])))return false;
   if(a===c)return true;const A=new Set(a.split(' ')),C=new Set(c.split(' '));const inA=[...A].every(w=>C.has(w)),inC=[...C].every(w=>A.has(w));
   return(inA&&C.size-A.size<=1)||(inC&&A.size-C.size<=1)}
+/* a photo of the same product in another size or pack, from its brand's catalogue file */
+async function variantPhoto(p){if(!p||p.img||p.photo||!(p.brand||p.name))return'';try{if(!CATA)await loadCatalogue();
+  for(const b of[...new Set([p.brand,(p.brand||'').split(' ')[0],norm(p.name||'').split(' ').slice(0,2).join(' ')].filter(x=>x&&x.length>1))]){const l=await cataBrand(b);if(!l)continue;
+    const v=l.find(x=>x.img&&x.code!==p.ean&&isVariant(x,p));if(v)return v.img}}catch(e){}return''}
 function useVariantList(p,x){const src={id:uid(),kind:'database',where:(x.src||'Database')+' · same product: '+x.name,date:x.date||today(),url:pageUrl(x),raw:x.ing};
   if(p.quick){p.sources=[src];ui.qmsg='Using the ingredient list of '+x.name+' (same product, other size). Check the label to be sure.';ui.qpaste=false;if(p.ean)recordScan(p.ean);render();return}
   p.sources=[...(p.sources||[]),src];touch(p.id);toast('Ingredient list added from '+x.name);render()}
@@ -2000,7 +2007,8 @@ async function lookupToCard(code){code=String(code||'').replace(/\D/g,'');
   ui.qlookup=true;delete ui.alt2.quick;ui.qnf='';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:code};ui.qfound=[];ui.qmsg='';ui.qpaste=false;
   if(ui.view!=='quick')toast('Looking up '+code+'…',null,2500);
   try{await quickLookup()}finally{ui.qlookup=false}
-  recordScan(code);openSheet()}
+  recordScan(code);openSheet();
+  const q=ui.quick;if(q&&q.matched&&!q.img)variantPhoto(q).then(im=>{if(im&&ui.quick===q){q.img=im;q.imgVar=true;renderSheet()}})}
 function sheetAct(a){const q=ui.quick;if(a==='close')return closeSheet();if(a==='photo')return startCapture('photo');if(a==='live')return startCapture('live');
   if(a==='again'){const m=scanMode(),live=m==='scan'&&canScan();if(live)return closeSheet(false,()=>startCapture('live'));startCapture('photo');return closeSheet()}
   if(!q||!q.ean&&!q.name)return;const x={name:q.name||'Product '+q.ean,brand:q.brand||'',code:q.ean||''};

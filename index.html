@@ -369,6 +369,10 @@ body.sheetopen{overflow:hidden}
 .samebox{margin:12px 0;border-color:var(--brand)}
 .implink{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.implink:hover{text-decoration-thickness:2px}
 @keyframes lflash{0%,100%{box-shadow:0 0 0 0 transparent}20%,70%{box-shadow:0 0 0 4px var(--brand)}}#list .flash{animation:lflash 2.4s ease}
+.downhint{display:none}
+@media(max-width:1100px){.downhint:not([hidden]){display:flex;justify-content:center;margin:12px 0 0;color:var(--mut)}.downhint svg{animation:dhb 1.8s ease-in-out infinite}}
+@keyframes dhb{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(5px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.downhint svg{animation:none}}
 </style>
 </head>
 <body>
@@ -391,6 +395,7 @@ body.sheetopen{overflow:hidden}
     <div class="chipf" id="lcats" role="group" aria-label="Product type"></div>
     <p class="note lcare" id="lcare" hidden></p>
     <ul class="plist" id="list" style="margin-top:12px"></ul>
+    <div class="downhint" id="downhint" hidden aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
   </section>
   <section id="detail" aria-live="polite"></section>
 </main>
@@ -792,7 +797,7 @@ function renderList(){
   $('#lcats').innerHTML=ps.length?[['all','All'],['skin','Skin & body'],['hair','Hair'],['food','Food & drink']].map(([k,l])=>`<button type="button" data-act="cat:${k}" aria-pressed="${ui.cat===k}">${l}<b>${tc(k)}</b></button>${k==='all'?'<span class="fbr"></span>':''}`).join(''):'';
   const rows=all.filter(r=>ui.cat==='all'||typeOf(r.p)===ui.cat).filter(r=>true&&(!q||smartMatch(r.p.name+' '+(r.p.brand||'')+' '+(r.p.ean||''),q))).sort((x,y)=>RANK[x.a.status]-RANK[y.a.status]);
   if(ui.view==='product'&&S.sel&&S.sel!==ui.lastSel&&!ui.listPick&&!rows.some(r=>r.p.id===S.sel)&&(ui.filter!=='all'||ui.cat!=='all')){ui.filter='all';ui.cat='all';return renderList()}ui.listPick=false;
-  ui.lempty=ui.view==='product'&&ps.length>0&&!rows.length;
+  ui.lempty=ui.view==='product'&&ps.length>0&&!rows.length;{const dh=$('#downhint');if(dh)dh.hidden=!(ui.view==='product'&&rows.length)}
   if(ui.view==='product'&&rows.length&&!rows.some(r=>r.p.id===S.sel))S.sel=rows[0].p.id;else if(!ps.some(p=>p.id===S.sel))S.sel=ps[0]?.id;ui.lastSel=S.sel;
   setTimeout(()=>wireImgs($('#list')),0);
   $('#ltitle').textContent='Watchlist';
@@ -1962,6 +1967,7 @@ const canScan=()=>'BarcodeDetector' in window&&!!(navigator.mediaDevices&&naviga
 function qnfHelp(code,p){const e=encodeURIComponent(code),a=(h,t)=>`<a href="${h}" target="_blank" rel="noopener">${t}</a>`,nq=p&&p.name&&shopQuery(p)?encodeURIComponent(shopQuery(p)):'';
   return`<div class="card qnf"><p style="margin:0 0 6px"><b>Find the ingredient list</b></p><ul style="margin:0;padding-left:20px;line-height:1.7">
    <li>${a('https://www.google.com/search?q='+e,'Search the web for this barcode')}: shops often show the ingredients</li>
+   ${nq?'':`<li>${a('https://www.ean-search.org/?q='+e,'Find the product name on EAN-Search')}, then search for it by name</li>`}
    ${nq?`<li>${a('https://www.google.com/search?q='+nq+'+ingredients','Search the web for the name')}</li>`:''}
    ${nq?`<li>UK shops: ${a('https://www.tesco.com/groceries/en-GB/search?query='+nq,'Tesco')}, ${a('https://www.sainsburys.co.uk/gol-ui/SearchResults/'+nq,'Sainsbury\'s')}, ${a('https://www.ocado.com/search?entry='+nq,'Ocado')}: their product pages show the ingredients</li>`:''}
    <li>Cosmetics: ${inciLink({ean:code,cat:'skin'},'INCI Beauty')}${nq&&(!p||typeOf(p)!=='food')?`, ${a('https://www.ewg.org/skindeep/search/?search='+nq,'EWG Skin Deep')}, ${a('https://www.google.com/search?q=site%3Askinsafeproducts.com+'+nq,'SkinSAFE')}, ${a('https://incidecoder.com/search?query='+nq,'INCIDecoder')}`:', and by name on EWG Skin Deep, SkinSAFE or INCIDecoder'}</li>

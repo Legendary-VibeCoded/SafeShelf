@@ -105,7 +105,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       key refused / demo key refused / hourly limit / not reachable).
 - [ ] "Probably the same product" (`sameBox`): on the scan card and on watchlist products without a list, the best
       variant from `findAlternatives` (catalogue / Open Food Facts first, then USDA by name) with Use this list. The
-      find-the-list help has UK shop searches (Tesco, Sainsbury's, Ocado) for food.
+      find-the-list help has UK shop searches (Tesco, Sainsbury's, Ocado) for food. For barcodes without a name it links
+      EAN-Search (names only, no ingredients; automated use needs a paid account).
 - [ ] Missing photos: `variantPhoto()` takes the photo of the same product in another size from its brand file
       (watchlist update check and scan card), shown with "Photo: same product, other size" (`imgVar`).
       One-tap setup: opening `…/#fdckey=KEY` saves the key on that device and strips it from the address.
@@ -113,6 +114,7 @@ Search and flagging use **different code paths**, so a term can easily be findab
       their own search URL couldn't be verified), INCIDecoder. Also in `qnfHelp(code,p)`. These only open the sites, no data is copied.
 - [ ] Phones (≤1100 px, list and details stacked): a dark line labelled "Product details" separates the watchlist from the
       product below it (`main:not(.wide)>#detail`). Not shown on desktop, where they sit side by side.
+      Between the tiles and that header a small bouncing down-arrow (`#downhint`) shows when the list has at least 1 tile.
 - [ ] Avoid list rows: the red/yellow "Not safe: … / Needs a look: …" product names are links (`goprod:<id>`) that open the
       watchlist on that product and flash its tile (`#list .flash`); "N more" opens the matching status filter.
 - [ ] Dashboard: group tags (`.dchips.dkinds`) are inverted so they don't look like list entries.

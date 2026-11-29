@@ -117,6 +117,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       Between the tiles and that header a small bouncing down-arrow (`#downhint`) shows when the list has at least 1 tile.
 - [ ] Avoid list rows: the red/yellow "Not safe: … / Needs a look: …" product names are links (`goprod:<id>`) that open the
       watchlist on that product and flash its tile (`#list .flash`); "N more" opens the matching status filter.
+- [ ] A dark divider (`hr.listdiv`, list width) ends the list on the Avoid list (before Custom text rule) and on Use with
+      care (before Products on your watchlist).
 - [ ] Dashboard: group tags (`.dchips.dkinds`) are inverted so they don't look like list entries.
 - [ ] Alternatives: no button; product pages show "Scroll down to find alternatives" and `altBottom()` loads them when
       the bottom comes into view (`armAlts()`, IntersectionObserver; in the card the card is the scroll root).

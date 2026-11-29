@@ -90,6 +90,11 @@ Search and flagging use **different code paths**, so a term can easily be findab
       Nothing is added before she presses Add; Removed lines go nowhere. Clear (`bulkclr`, shown only when there is text or
       a result) empties the box and the three lists without a re-render.
       The Add button sits under all three lists; after Check the list the page scrolls to it. Her own list stays on her device, never in the repo.
+- [ ] Paste a list exists on all three lists (`bulkCard('avoid'|'safe'|'care')`, state per list in `ui.bulks`, ids with
+      suffix '' / '-s' / '-c', acts `bulkchk:L`, `bulkrm:L|i`). Lines already on another of the three lists are skipped,
+      groups are skipped for the safe list.
+- [ ] Safe and Use with care pages mirror the avoid list: kind chips (`kindChips`, `ui.sfilt`/`ui.cfilt`), a “which products”
+      line per entry (`safeImpact`, `careImpact`), text rule, paste a list, Good to know.
 - [ ] Not found lines are added as her own text **and** to `safeshelf-missing-ing` (`missIngNote`). Missing info shows them
       in their own section, counts them in the menu, Copy list / Send to GitHub include them as bare names only.
 

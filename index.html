@@ -1538,7 +1538,7 @@ function iidxLoad(k){if(IIDX[k]!==undefined)return IIDX[k];IIDX[k]=null;
     IIDX[k]=(j.i||[]).filter(Array.isArray).map(([n,c])=>({n:String(n),c:+c||0,h:norm(String(n))})).filter(x=>x.h);gsCombo&&gsCombo.redraw()}catch(e){IIDX[k]=[]}})();return null}
 function knownIng(){if(!KNOWN){KNOWN=new Set();CAT=CAT||catalog();CAT.forEach(c=>{if(c.kind!=='term')return;[c.term,c.label,c.name,...(c.ids||[]),...plainAlts(c.alts)].forEach(x=>x&&KNOWN.add(norm(x)))})}return KNOWN}
 // how well an ingredient's own name (not its description) matches the search
-function ingScore(c,q){const l=norm(c.label);if(l===q)return 5;if(l.startsWith(q))return 4;if(new RegExp('(^|[^a-z0-9])'+esc_re(q)).test(l))return 3;if(l.includes(q))return 2;
+function ingScore(c,q){const l=norm(c.label);if(l===q||plainAlts(c.alts).some(a=>norm(a)===q))return 5;if(l.startsWith(q))return 4;if(new RegExp('(^|[^a-z0-9])'+esc_re(q)).test(l))return 3;if(l.includes(q))return 2;
   return[c.term,...(c.alts||[])].some(a=>a&&norm(a).includes(q))?1:0}
 function iidxSearch(q,max=4){const ks=idxKeys(q);if(!ks.length)return[];const pool=new Map();ks.forEach(k=>{const l=iidxLoad(k);if(l)l.forEach(x=>pool.set(x.h,x))});
   const ws=q.split(' ').filter(Boolean),kn=knownIng(),cq=compact(q),all=[...pool.values()].filter(x=>!kn.has(x.h));
@@ -1577,10 +1577,10 @@ function bulkView(){const b=ui.bulk;if(!b.rows)return b.msg?`<p class="note" sty
   const li=(i,btn)=>{const r=R[i],st=ST[i];return`<li class="b-${st}"><div><span>${esc(r.line)}</span>${r.c&&st!=='removed'?` → <b>${esc(bulkLabel(r.c))}</b>`:''}${note[st]?` <small>${note[st]}</small>`:''}</div>${btn}</li>`};
   const found=idx(s=>s==='add'||s==='have'||s==='dup'||s==='safe'),miss=idx(s=>s==='own'),gone=idx(s=>s==='removed'),n=bulkNew();
   const rm=i=>`<button class="btn quiet sm" data-act="bulkrm:${i}">Remove</button>`;
-  return`${n?`<div class="row" style="margin:12px 0 4px"><button class="btn" data-act="bulkadd">Add ${n} to your avoid list</button></div>`:''}
-  <h4 class="bulkh">Found <b>${found.length}</b></h4>${found.length?`<ul class="bulkl">${found.map(i=>li(i,ST[i]==='add'?rm(i):'')).join('')}</ul>`:'<p class="note">Nothing matched yet.</p>'}
+  return`<h4 class="bulkh">Found <b>${found.length}</b></h4>${found.length?`<ul class="bulkl">${found.map(i=>li(i,ST[i]==='add'?rm(i):'')).join('')}</ul>`:'<p class="note">Nothing matched yet.</p>'}
   <h4 class="bulkh">Not found <b>${miss.length}</b></h4>${miss.length?`<p class="note" style="margin:0 0 6px">ShelfLove doesn't know these names. They are added to your avoid list as written, and to <b>Missing info</b> so they can be looked up and added. Remove typos and anything you don't want on your list first.</p><ul class="bulkl">${miss.map(i=>li(i,rm(i))).join('')}</ul>`:'<p class="note">Every line was recognised.</p>'}
-  ${gone.length?`<h4 class="bulkh">Removed <b>${gone.length}</b></h4><p class="note" style="margin:0 0 6px">Not added to your avoid list and not sent to Missing info.</p><ul class="bulkl">${gone.map(i=>li(i,`<button class="btn quiet sm" data-act="bulkback:${i}">Put back</button>`)).join('')}</ul>`:''}`}
+  ${gone.length?`<h4 class="bulkh">Removed <b>${gone.length}</b></h4><p class="note" style="margin:0 0 6px">Not added to your avoid list and not sent to Missing info.</p><ul class="bulkl">${gone.map(i=>li(i,`<button class="btn quiet sm" data-act="bulkback:${i}">Put back</button>`)).join('')}</ul>`:''}
+  ${n?`<div class="row" style="margin:14px 0 2px"><button class="btn" data-act="bulkadd">Add ${n} to your avoid list</button></div>`:`<p class="note" style="margin:14px 0 0">Nothing new to add.</p>`}`}
 function bulkAdd(){const R=ui.bulk.rows||[],ST=bulkStatus(),add=R.filter((r,i)=>ST[i]==='add'||ST[i]==='own');if(!add.length)return;let unk=0;
   add.forEach(r=>{const c=r.c;if(!c){unk++;missIngNote(r.t)}S.allergens.push(c?(c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]}):{id:uid(),type:'term',term:r.t,alts:[]})});
   touch('settings');ui.bulk={text:'',rows:null,msg:'Added '+add.length+' entr'+(add.length===1?'y':'ies')+' to your avoid list.'+(unk?' '+unk+' unknown name'+(unk===1?' is':'s are')+' in Missing info now.':'')};render()}
@@ -1719,9 +1719,9 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope
   const raw=$('#gs').value.trim();if(raw.length>=2&&!/^\d{8,14}$/.test(raw.replace(/\s/g,''))&&!eTerm(raw)&&!ciTerm(raw))out.push({label:'Not listed? Add “'+raw+'” yourself',desc:'Fill in brand and name, and add ingredients later',tag:'',kind:'manual',v:raw});
   }
   // ingredients for the avoid list: only known ingredients and groups, never free text
-  const ings=[];const et=eTerm(q)||ciTerm(q);if(sc!=='prod'&&(q.length>=3||et)){CAT=CAT||catalog();const ws=q.split(' ');
+  const ings=[];const et=eTerm(q)||ciTerm(q);if(sc!=='prod'&&(q.length>=3||et||(q.length===2&&knownIng().has(q)))){CAT=CAT||catalog();const ws=q.split(' ');
     const cq=compact(q);CAT.filter(c=>ws.every(w=>c.hay.includes(w))||(cq.length>=12&&(c.chay||(c.chay=compact(c.hay))).includes(cq))).filter(c=>!(c.code&&!et&&c.dup)&&!(et&&!c.code&&c.ids&&c.ids.includes(et))&&!(sc==='inci'&&c.code&&/^E\d/i.test(c.code)&&!(c.ci&&c.ci.length))).map(c=>!c.code?c:!et?nameForm(c):c.code===et?c:codeForm(c,c.codes.find(x=>x===et)||c.code)).sort((x,y)=>(ingScore(y,q)-ingScore(x,q))||((y.kind==='group')-(x.kind==='group'))).slice(0,sc==='ing'||sc==='inci'?fitRows():3)
-      .forEach(c=>ings.push({label:c.label,desc:(c.kind==='group'?'Ingredient group · ':(c.pre||'Ingredient · '))+c.desc,kind:'ing',c}));
+      .forEach(c=>{const ex=norm(c.label)!==q&&plainAlts(c.alts).some(a=>norm(a)===q);ings.push({label:c.label,desc:(c.kind==='group'?'Ingredient group · ':(c.pre||'Ingredient · '))+(ex?'also written '+(q.length<=5&&!/\s/.test(q)?q.toUpperCase():q)+' · ':'')+c.desc,kind:'ing',c})});
     if(!et)iidxSearch(q,sc==='ing'||sc==='inci'?fitRows():4).forEach(x=>{if(!ings.some(o=>norm(o.label)===x.h)){const n=cap(x.n);ings.push({label:n,desc:'Ingredient · on '+x.c+' product'+(x.c>1?'s':'')+' in the catalogue',kind:'ing',c:{kind:'term',term:n,label:n,alts:[]}})}});
     ings.sort((x,y)=>(ingScore(y.c,q)-ingScore(x.c,q))||((y.c.kind==='group')-(x.c.kind==='group')));if(sc!=='ing')ings.splice(7);
     const rawT=$('#gs').value.trim();
@@ -1732,7 +1732,7 @@ function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope
   const mineIds=new Set(out.filter(o=>o.kind==='mine').map(o=>o.p.id));
   const res=dedupeResults(markUnsafe(out.filter(o=>{if(o.kind!=='db'&&o.kind!=='name')return true;const on=onList(o.kind==='db'?o.x.db:{name:o.label,brand:o.brand});return!(on&&mineIds.has(on.id))})));
   res.forEach(o=>{o.btns=gsBtns(o);o.tag='';const x=o.kind==='mine'?o.p:o.kind==='db'?o.x.db:null;if(x){const it=x.ing&&x.ing!=='1'?parseList(x.ing):(x.sources?parseList((x.sources[0]||{}).raw||''):[]);o.vg=veganState(x,it)}});ings.forEach(o=>o.btns=gsBtns(o));
-  const strength=o=>{const l=norm(o.kind==='ing'?(o.c.label||o.label):o.label);if(l===q)return 3;if(l.startsWith(q))return 2;if(o.kind==='ing'&&new RegExp('(^|[^a-z0-9])'+esc_re(q)).test(l))return 1;return 0};
+  const strength=o=>{const l=norm(o.kind==='ing'?(o.c.label||o.label):o.label);if(l===q||(o.kind==='ing'&&o.c&&plainAlts(o.c.alts).some(a=>norm(a)===q)))return 3;if(l.startsWith(q))return 2;if(o.kind==='ing'&&new RegExp('(^|[^a-z0-9])'+esc_re(q)).test(l))return 1;return 0};
   let prod=res.filter(o=>o.kind!=='manual'),man=res.filter(o=>o.kind==='manual');
   const best=[...ings,...prod].filter(o=>o.kind!=='ean'&&!o.custom&&strength(o)>=2).sort((a,b)=>strength(b)-strength(a)).slice(0,3);
   const looksLikeProduct=!!brandIn(q)||prod.some(o=>strength(o)>=2||o.kind==='db'||o.kind==='name')||brandList().some(b=>norm(b.label).startsWith(q));
@@ -1930,7 +1930,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='bulkt')return;ui.bulk.te
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;
   if(b.tagName==='A')e.preventDefault();const[act,arg]=b.dataset.act.split(/:(.*)/s);const p=b.closest('#qsheet')?ui.quick:cur();
   if(act!=='menu'&&b.closest('#side'))closeMenu();
-  if(act==='bulkchk'){const t=$('#bulkt');if(t)ui.bulk.text=t.value;const r=bulkRows(ui.bulk.text);ui.bulk.rows=r.length?r:null;ui.bulk.msg=r.length?'':'Paste at least one ingredient first.';render();return}
+  if(act==='bulkchk'){const t=$('#bulkt');if(t)ui.bulk.text=t.value;const r=bulkRows(ui.bulk.text);ui.bulk.rows=r.length?r:null;ui.bulk.msg=r.length?'':'Paste at least one ingredient first.';render();setTimeout(()=>{const t=document.querySelector('[data-act="bulkadd"]')||$('#bulkres');if(t)t.scrollIntoView({behavior:'smooth',block:'center'})},60);return}
   if(act==='bulkadd'){bulkAdd();return}
   if(act==='bulkclr'){ui.bulk={text:'',rows:null,msg:''};const t=$('#bulkt'),r=$('#bulkres');if(t){t.value='';t.focus()}if(r)r.innerHTML='';b.hidden=true;document.querySelector('[data-act="bulkchk"]')?.classList.remove('quiet');return}
   if((act==='bulkrm'||act==='bulkback')&&ui.bulk.rows&&ui.bulk.rows[+arg]){ui.bulk.rows[+arg].removed=act==='bulkrm';const r=$('#bulkres');if(r)r.innerHTML=bulkView();return}

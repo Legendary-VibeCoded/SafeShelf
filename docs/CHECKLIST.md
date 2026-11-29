@@ -83,7 +83,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       bracket text and text after two spaces are tried away. Three lists: Found, Not found, Removed. Remove / Put back only
       redraw `#bulkres` (no scroll jump) and statuses are recomputed, so a duplicate takes over when the first line is removed.
       Nothing is added before she presses Add; Removed lines go nowhere. Clear (`bulkclr`, shown only when there is text or
-      a result) empties the box and the three lists without a re-render. Her own list stays on her device, never in the repo.
+      a result) empties the box and the three lists without a re-render.
+      The Add button sits under all three lists; after Check the list the page scrolls to it. Her own list stays on her device, never in the repo.
 - [ ] Not found lines are added as her own text **and** to `safeshelf-missing-ing` (`missIngNote`). Missing info shows them
       in their own section, counts them in the menu, Copy list / Send to GitHub include them as bare names only.
 
@@ -214,6 +215,9 @@ Search and flagging use **different code paths**, so a term can easily be findab
       and respect the Settings choice (light red or hidden; watchlist items always stay visible).
 
 - [ ] Anything that fetches during search (`searchStatus` FULL lookups, `loadBrand`, live search) must try each item once and only redraw on new data. A fetch that "fails" and redraws will loop and freeze the page. `gsCombo.redraw()` is coalesced to one draw per frame.
+
+- [ ] An exact other name or abbreviation (TEA, PET, DEA, BP, mel, lye) counts as an exact match in `ingScore` and in the
+      Best match `strength`, and the result says “also written TEA”. Two-letter searches work when they are a known name (BP).
 
 ## 7. Catalogue and name index
 

@@ -109,6 +109,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       EAN-Search (names only, no ingredients; automated use needs a paid account).
 - [ ] Hand-found lists (`handFor`): an entry in `data/ingredient-sources.json` with a word-for-word `ingredients` list is
       used as a source ("Found by hand: <site>") after Open Food Facts and USDA, in scans and in the update check.
+      The weekly source check (`tools/verify_sources.py` → `data/ingredient-sources-status.json`, read into `HSTAT`)
+      downgrades a product to Needs a look when its source page changed, partly matches or is gone (`handState`, in analyze).
 - [ ] Missing info (menu → Settings and data): `missingList()` = scans and search results without a list or photo
       (`missNote`, `safeshelf-missing`, on this device only) + watchlist products without them, minus removed ones
       (`safeshelf-missing-hide`) and ones solved since (list found, hand-found list added). Copy list (`missingText`) and

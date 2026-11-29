@@ -68,5 +68,12 @@ USDA and Open Food Facts). Open Food Repo (Switzerland) is open but food-only an
    `checked` date. With it, the app uses the list for the verdict (labelled "found by hand") when the databases have
    none. Leave it empty rather than retyping or guessing a list.
 
-Only the ingredient list itself and links are stored, never copies of the pages. If you're adding a product anyway, also consider adding it to Open Beauty Facts, so it ends up in the catalogue for everyone.
+Only the ingredient list itself and links are stored, never copies of the pages.
+
+**Weekly check.** `tools/verify_sources.py` runs with every catalogue build (forced on the Monday build, otherwise at
+most every 6 days) and re-opens the page each stored list came from. It respects robots.txt and opens one page per
+product. Results go to `data/ingredient-sources-status.json` (not in git): `same`, `partial`, `changed`, `gone`,
+`unreachable` or `blocked`. In the app a `changed`, `partial` or `gone` page means that product can no longer get
+"Looks fine": it shows "Source page changed, check the label". A confirmed page keeps the list's date fresh. When a
+page changes, look at it again and update or remove the stored list. If you're adding a product anyway, also consider adding it to Open Beauty Facts, so it ends up in the catalogue for everyone.
 

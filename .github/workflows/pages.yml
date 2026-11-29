@@ -66,6 +66,24 @@ jobs:
         continue-on-error: true
         run: python tools/audit_catalogue.py catalogue | cut -c1-200000
 
+      - name: Restore last source check
+        uses: actions/cache/restore@v4
+        with:
+          path: data/ingredient-sources-status.json
+          key: srccheck-${{ github.run_id }}
+          restore-keys: srccheck-
+
+      - name: Check the hand-found ingredient lists against their pages
+        continue-on-error: true
+        run: python tools/verify_sources.py data/ingredient-sources.json data/ingredient-sources-status.json ${{ github.event_name == 'schedule' && '--force' || '' }}
+
+      - name: Save source check
+        if: always() && hashFiles('data/ingredient-sources-status.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/ingredient-sources-status.json
+          key: srccheck-${{ github.run_id }}
+
       - name: Assemble site
         run: |
           mkdir -p _site

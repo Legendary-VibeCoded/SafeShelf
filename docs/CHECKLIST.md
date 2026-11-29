@@ -36,6 +36,11 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Run t106 (pattern hits and false positives: bacon, teeth, cocoa, caramel, polyethylene glycol vs ethylene glycol,
       terephthalate vs phthalate, aminomethyl propanol vs propanol).
 
+- [ ] Family entries (`FAMILY`: AHA, Phthalates, Polymers, Citrus oils …) never absorb an additive in `catalog()`; an E-number
+      whose name is one of their alts (lactic acid E270) stays its own entry.
+- [ ] A line or search that contains a known name (“cananga odorata flower oil”, “pelargonium graveolens * oil”) maps to that
+      entry via `bulkContains` (longest name wins; `*` is ignored). Run t116 with a list to check recognition.
+
 ## 2. Spelling and normalising
 
 - [ ] Changes to `norm()` / `spell()` apply equally to all four sides:

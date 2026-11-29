@@ -232,6 +232,7 @@ footer textarea{min-height:70px;font-size:14px}
 .sugbox li.unsafe{background:color-mix(in srgb,var(--bad) 9%,var(--bg))}.sugbox li.unsafe:hover,.sugbox li.unsafe[aria-selected=true]{background:color-mix(in srgb,var(--bad) 15%,var(--bg))}
 .sugbox li.unsafe small{color:var(--bad)}
 main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watchlist"]{display:none}
+@media(max-width:1100px){main:not(.wide)>#detail{border-top:2px solid var(--ink);margin-top:6px;padding-top:22px;position:relative}main:not(.wide)>#detail::before{content:'Product details';position:absolute;top:-11px;left:0;background:var(--bg);padding:0 10px 0 0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:20px}}
 .dash .dsub{margin:4px 0 0;color:var(--mut)}.dash .dcd{font-size:14px;font-variant-numeric:tabular-nums}
 .dsec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:16px}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;margin-top:16px}

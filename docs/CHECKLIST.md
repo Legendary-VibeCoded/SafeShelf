@@ -111,6 +111,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       One-tap setup: opening `…/#fdckey=KEY` saves the key on that device and strips it from the address.
 - [ ] Lookup links (`lookupLinks`, cosmetics only, by brand + name): EWG Skin Deep, SkinSAFE (via a Google site search;
       their own search URL couldn't be verified), INCIDecoder. Also in `qnfHelp(code,p)`. These only open the sites, no data is copied.
+- [ ] Phones (≤1100 px, list and details stacked): a dark line labelled "Product details" separates the watchlist from the
+      product below it (`main:not(.wide)>#detail`). Not shown on desktop, where they sit side by side.
 - [ ] Dashboard: group tags (`.dchips.dkinds`) are inverted so they don't look like list entries.
 - [ ] Alternatives: no button; product pages show "Scroll down to find alternatives" and `altBottom()` loads them when
       the bottom comes into view (`armAlts()`, IntersectionObserver; in the card the card is the scroll root).

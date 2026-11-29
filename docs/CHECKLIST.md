@@ -97,6 +97,10 @@ Search and flagging use **different code paths**, so a term can easily be findab
       A rule on the safe list goes through `safeIng`, on the care list through `careOf`; labels via `allergenLabel`/`careLabel`.
       A new rule mode must work in `ruleHit` for all three. Lists that show alts filter out `re:`/`k:` names (`isPat`).
 
+- [ ] Avoid list ⇄ Use with care: rows have Move buttons (`moveEntry`, keeps the entry as is, Undo in the toast; brands
+      stay on the avoid list). Adding from search to one list while it is on the other asks first (`okToAvoidCare`, `addCare`).
+      A new entry type must work in `sameEntry` and on both lists.
+
 ## 4b. Safe list
 
 - [ ] Safe ingredients (`safeIng`) are skipped in **both** `matchItem` and `avoidEntryFor`; they match by name or any

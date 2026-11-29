@@ -341,6 +341,24 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .arow.im-bad{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}.arow.im-check{border-color:var(--chk);box-shadow:0 0 0 1px var(--chk)}.arow small.imp{font-weight:600;font-size:13px;margin:1px 0 2px}.arow small.imp .r{color:var(--bad)}.arow small.imp .a{color:var(--chk)}
 .arow.safe b svg{width:16px;height:16px;color:var(--ok);vertical-align:-2px;margin-right:6px}
 .ilist li{display:flex;align-items:center}
+#qsheet{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:12px}
+#qsheet .qsbg{position:absolute;inset:0;background:rgba(18,10,14,.6);opacity:0;transition:opacity 1s ease}
+#qsheet .qspanel{position:relative;background:var(--bg);color:var(--ink);width:min(820px,100%);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.35);opacity:0;transform:translateY(18px) scale(.985);transition:opacity 1s ease,transform .6s ease}
+#qsheet.open .qsbg{opacity:1}#qsheet.open .qspanel{opacity:1;transform:none}
+.qstop{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:flex-start;gap:8px;padding:12px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.qstop .qsacts{flex:1;margin:0}.qstitle{flex:1;display:flex;align-items:center;gap:8px;font-size:17px;min-height:40px}
+.qsx{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.qsbody{padding:14px 18px 22px}.qsbody .phead{margin-top:0}
+.qsbusy{display:flex;align-items:center;gap:10px;font-weight:600;margin:10px 0}
+.qsbusy .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--brand);animation:qspin .8s linear infinite}
+@keyframes qspin{to{transform:rotate(360deg)}}
+.qmsg{margin:10px 0;font-weight:500}
+body.sheetopen{overflow:hidden}
+.qbtns{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px;max-width:520px}
+.qbtns .btn.qb{flex:1 1 0;min-width:0;min-height:46px;padding:10px 12px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.qbtns .btn.qb svg{flex:none;width:18px;height:18px}
+@media (max-width:560px){.qstop .qsacts{display:grid;grid-template-columns:1fr 1fr;gap:6px}.qstop .qsacts .btn{min-height:40px;padding:6px 8px;font-size:14px;justify-content:center;margin:0;width:100%;white-space:nowrap}.qstop .qsacts .btn svg{width:16px;height:16px}#qsheet{padding:0;align-items:flex-end}#qsheet .qspanel{border-radius:18px 18px 0 0;max-height:94dvh}.qsbody{padding:12px 14px 20px}.qbtns .btn.qb{font-size:14px;padding:10px 8px}}
+@media (prefers-reduced-motion:reduce){#qsheet .qsbg,#qsheet .qspanel{transition:none}}
 </style>
 </head>
 <body>
@@ -350,7 +368,8 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 <div class="dim" aria-hidden="true"></div>
 <div class="scrim" data-act="menu"></div>
 <div>
-<div class="topbar"><button class="tscan" data-act="scan" aria-label="Scan a barcode" title="Scan a barcode"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8v8M11 8v8M14 8v8M17 8v8"/></svg></button><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="tbrand" href="./" data-act="home" style="display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><svg class="logo" width="26" height="26" style="color:var(--brand)" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(16 24.3) scale(1.22) translate(-16 -21.2)"><path d="M16 21.2c-.4 0-7.6-4.4-7.6-9.6a4.1 4.1 0 0 1 7.6-2.2 4.1 4.1 0 0 1 7.6 2.2c0 5.2-7.2 9.6-7.6 9.6z" fill="currentColor"/><path d="M12.6 10.6a2 2 0 0 0-1.9 1.6" fill="none" stroke="var(--bg)" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></g><path d="M4 25.5h24" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><path d="M8 25.5v3M24 25.5v3" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>ShelfLove</a></div>
+<div id="qsheet" hidden><div class="qsbg" data-act="qsbg"></div><div class="qspanel" role="dialog" aria-modal="true" aria-label="Barcode scan"><div class="qstop" id="qstop"></div><div class="qsbody" id="qsbody"></div></div></div><input type="file" id="qcap" accept="image/*" capture="environment" hidden>
+<div class="topbar"><button class="tscan" data-act="capture" aria-label="Scan a barcode" title="Scan a barcode"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8v8M11 8v8M14 8v8M17 8v8"/></svg></button><button data-act="menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="tbrand" href="./" data-act="home" style="display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none"><svg class="logo" width="26" height="26" style="color:var(--brand)" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(16 24.3) scale(1.22) translate(-16 -21.2)"><path d="M16 21.2c-.4 0-7.6-4.4-7.6-9.6a4.1 4.1 0 0 1 7.6-2.2 4.1 4.1 0 0 1 7.6 2.2c0 5.2-7.2 9.6-7.6 9.6z" fill="currentColor"/><path d="M12.6 10.6a2 2 0 0 0-1.9 1.6" fill="none" stroke="var(--bg)" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></g><path d="M4 25.5h24" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><path d="M8 25.5v3M24 25.5v3" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>ShelfLove</a></div>
 <div class="gbar"><div class="gin"><div class="gwrap"><input id="gs" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Search products" placeholder="Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)"><select id="gscope" class="gscope" aria-label="Search in"><option value="all">All</option><option value="ing">Ingredients</option><option value="inci">Paste a list</option><option value="prod">Products</option><option value="brand">Brands</option></select><kbd class="kbd" title="Press / to search">/</kbd></div><div class="bellw"><button id="bell" class="bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bdot" id="bdot" hidden></span></button><div class="bellp" id="bellp" role="dialog" aria-label="Notifications" hidden></div></div></div></div>
 
 <main>
@@ -549,7 +568,7 @@ let S={allergens:[],products:[],history:[],safe:[],diet:[],care:[],sel:null};
 try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&Array.isArray(l.products)){S.products=l.products;if(Array.isArray(l.allergens))S.allergens=l.allergens;if(Array.isArray(l.safe))S.safe=l.safe.filter(x=>x&&x.id);if(Array.isArray(l.diet))S.diet=normDiet(l.diet);if(Array.isArray(l.care))S.care=l.care.filter(x=>x&&x.id);}if(l&&Array.isArray(l.history))S.history=l.history.filter(h=>h&&typeof h.t==='string').slice(0,30)}catch(e){}
 // device settings (kept on this device only)
 const PREFS_KEY='safeshelf-prefs';
-const prefs=(()=>{const d={v:2,unsafe:'show',every:5,dedupe:true,lastCheck:0,lastAuto:0,theme:'light'};let raw={};try{raw=JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')||{}}catch(e){}let v={...d,...raw};
+const prefs=(()=>{const d={v:2,unsafe:'show',every:5,dedupe:true,lastCheck:0,lastAuto:0,theme:'light',scanMode:'both',scanDesk:false};let raw={};try{raw=JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')||{}}catch(e){}let v={...d,...raw};
   if(!(raw.v>=2)){if(v.auto===false)v.every=0;else if(+v.every===15)v.every=5;v.v=2}delete v.auto;v.every=Math.max(0,Math.min(1440,Math.round(+v.every)||0));return v})();
 const autoOn=()=>prefs.every>0;
 function applyTheme(){const t=prefs.theme==='dark'?'dark':'light';const r=document.documentElement;r.classList.add('notrans');setTimeout(()=>r.classList.remove('notrans'),50);document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#171416':'#f8f6f4'}applyTheme();
@@ -694,7 +713,7 @@ function renderSide(){
   const recent=[...ps].map(p=>({p,d:(p.sources||[]).reduce((m,s)=>s.date>m?s.date:m,'')})).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5);
   $('#side').innerHTML=`<a class="brand" href="./" data-act="home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(16 24.3) scale(1.22) translate(-16 -21.2)"><path d="M16 21.2c-.4 0-7.6-4.4-7.6-9.6a4.1 4.1 0 0 1 7.6-2.2 4.1 4.1 0 0 1 7.6 2.2c0 5.2-7.2 9.6-7.6 9.6z" fill="currentColor"/><path d="M12.6 10.6a2 2 0 0 0-1.9 1.6" fill="none" stroke="var(--bg)" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></g><path d="M4 25.5h24" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><path d="M8 25.5v3M24 25.5v3" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>ShelfLove</a>
    ${nav('dash','grid','Dashboard',nb+na||null,nb?'r':na?'a':'',ui.view==='dash')}
-   ${nav('quick','scan','Quick check',null,'',ui.view==='quick')}
+   ${scanInMenu()?nav('quick','scan','Barcode Scan (EAN)',null,'',ui.view==='quick'):''}
    ${nav('diet','leaf','Broad filter',S.diet.length||null,'',ui.view==='diet')}
    ${sec('l','My lists',nav('f:all','list','Watchlist',cnt('all')||null,'',ui.view==='product','lc-chk'+(cnt('all')?' has':''))+nav('safe','check','Safe list',S.safe.length||null,'',ui.view==='safe','lc-ok'+(S.safe.length?' has':''))+nav('care','careic','Use with care',S.care.length||null,'',ui.view==='care','lc-care'+(S.care.length?' has':''))+nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid','lc-bad'+(S.allergens.length?' has':'')))}
    ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('settings','gear','Settings',null,'',ui.view==='settings')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
@@ -796,7 +815,7 @@ function dashHTML(){
   return`<div class="dash"><div class="dhead"><div><h2>Dashboard</h2><p class="dsub">${autoOn()?'Refreshes by itself while you leave this page open.':'Auto-refresh is off.'}</p></div><button class="dgear" type="button" data-act="settings" aria-label="Settings" title="Settings">${ic('gear')}</button></div>${autoOn()?(()=>{const b=barState();return`<div class="arbar${b.wait?' wait':''}" id="autocd" role="progressbar" aria-label="Time until the next auto-refresh" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${b.pct}" aria-valuetext="${esc(b.text)}" title="${esc(b.text)}"><i style="width:${b.pct}%"></i></div>`})():''}
     <div class="dsec"><p class="dtitle">${ic('alert')}Needs attention${n?`<span class="n">${n}</span>`:''}</p>${attn}</div>
     <div class="dgrid">${avoidTile}${watchTile}${dbTile}</div></div>`}
-const SETTABS=[['search','search','Search','What shows up in the search bar'],['dash','grid','Dashboard','Auto-refresh and updates'],['look','sun','Appearance','Light or dark'],['lists','shield','Lists and data','Reset lists, backup'],['help','help','Help','Guided tour and how it works']];
+const SETTABS=[['search','search','Search','What shows up in the search bar'],['dash','grid','Dashboard','Auto-refresh and updates'],['look','sun','Appearance','Light or dark'],['scan','scan','Barcode scan','How barcodes are captured'],['lists','shield','Lists and data','Reset lists, backup'],['help','help','Help','Guided tour and how it works']];
 function settingsHTML(){const tab=SETTABS.some(t=>t[0]===ui.setTab)?ui.setTab:'search';
   const body={
    search:`<h3>Search</h3><div class="setrow" style="border-top:0;padding-top:4px"><div><b>Products that aren't safe for you</b><small>Based on your avoid list. Applies to products in the search bar.</small>
@@ -806,6 +825,10 @@ function settingsHTML(){const tab=SETTABS.some(t=>t[0]===ui.setTab)?ui.setTab:'s
    dash:`<h3>Dashboard</h3><div class="setrow" style="border-top:0"><div><b>Refresh the dashboard by itself</b><small>Checks your products for database updates and refreshes flags and the “Needs attention” list. It only runs while the dashboard is open and you're not using the app: moving the mouse, scrolling or typing pauses the countdown, and it starts again from the beginning once you stop.</small></div>
      <div><label class="swrow">Refresh every <input type="number" id="autoevery" min="0" max="1440" step="1" inputmode="numeric" value="${prefs.every}" style="width:5.5em"> minutes</label><small style="display:block;color:var(--mut);font-size:13px;margin-top:4px">0 turns auto-refresh off. Default: 5.</small></div></div>
    <div class="setrow"><div><b>Check now</b><small>Last checked: ${esc(fmtTime(prefs.lastCheck))}.</small></div><button class="btn quiet" data-act="refreshall" ${ui.allBusy||!S.products.length?'disabled':''}>${ui.allBusy?'Checking…':'Check for database updates'}</button></div>`,
+   scan:`<h3>Barcode scan</h3>
+   <div class="setrow" style="border-top:0;padding-top:4px;display:block"><div><b>How to capture barcodes</b><small>Take photo uses your phone's own camera app: sharper, with autofocus and flash, so it reads barcodes most reliably. Live scan reads the barcode straight from the camera feed, which is quicker but can struggle with focus and lighting.</small></div>
+     <div class="seg" role="group" aria-label="How to capture barcodes" style="margin-top:10px;max-width:460px">${[['scan','Live scan'],['photo','Take photo'],['both','Both']].map(([k,l])=>`<button type="button" data-act="smode:${k}" aria-pressed="${scanMode()===k}">${l}</button>`).join('')}</div></div>
+   <div class="setrow"><div><b>Show Barcode Scan on this computer</b><small>Scanning is made for phones: you point the camera at a product in the shop. On a computer there's usually no camera to point, so it can only check a typed barcode number or a photo you saved. That's why it's hidden from the menu on computers. Phones and tablets always show it.</small></div><label class="swrow"><input type="checkbox" id="scandesk" ${prefs.scanDesk?'checked':''}> Show</label></div>`,
    look:`<h3>Appearance</h3><div class="setrow" style="border-top:0;padding-top:4px"><div><b>Theme</b><small>Applies on this device only.</small>
      <div class="themes"><label class="tpick"><input type="radio" name="theme" data-act="theme:light" ${prefs.theme!=='dark'?'checked':''}><span class="tprev tl"><i></i><i></i><i></i></span><span>${ic('sun')}<b>Light</b></span></label>
      <label class="tpick"><input type="radio" name="theme" data-act="theme:dark" ${prefs.theme==='dark'?'checked':''}><span class="tprev td"><i></i><i></i><i></i></span><span>${ic('moon')}<b>Dark</b></span></label></div></div></div>`,
@@ -855,8 +878,9 @@ setInterval(async()=>{if(!autoOk()||ui.allBusy||userActive()||Date.now()<nextAut
   prefs.lastAuto=Date.now();savePrefs();
   if(S.products.some(p=>p.ean))await refreshAll(()=>!autoOk()||userActive());else{prefs.lastCheck=Date.now();savePrefs()}
   if(ui.view==='dash')render()},1000);
-function renderDetail(){
-  const el=$('#detail');
+function renderDetail(){renderDetailInner();if(ui.sheet&&!ui.inSheet)renderSheet()}
+function renderDetailInner(target){
+  const el=target||$('#detail');
   if(ui.view==='help'){el.innerHTML=`<div class="help"><div class="row" style="justify-content:space-between;align-items:center;margin-top:0"><h2>How it works</h2><button class="btn quiet" data-act="tour">Take the guided tour</button></div>
     <ol><li><b>1. Set your avoid list.</b> Type what you react to in the search bar at the top, for example coconut, gluten or E471, and tap Add to avoid list. You can also avoid whole brands or single products. Groups such as Coconut, Dairy or Gluten know the Latin, English and Dutch names (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum and more). Something not in the list can be added as your own ingredient with “Avoid …”. Avoid list in the menu shows everything on your list.</li>
     <li><b>Broad filter.</b> Vegan, vegetarian, pescatarian, lactose intolerant, no pork, no beef or no alcohol: tick what fits you and every product is checked for it, including things like gelatin, carmine, beeswax glazing on coffee beans or animal rennet in cheese. Clear conflicts are Not safe; ingredients that can be animal- or plant-based (E471, vitamin D3) are Needs a look. A green leaf after a name means the label or the database says vegan. The 14 food allergens are one-tap buttons on the same page, and food products show allergen icons: filled for contains, dashed for may contain.</li>
@@ -919,7 +943,7 @@ function renderDetail(){
     <textarea id="bk" style="margin-top:12px" aria-label="Paste backup data here" placeholder="Paste backup data here to restore">${esc(ui.bk)}</textarea>`;return}
   if(ui.view==='product'&&ui.lempty){el.innerHTML='';lastAnimKey='';return}
   const p=cur();
-  const akey=ui.view+':'+(p?p.id:'')+':'+(p&&p.quick?p.sources.length+':'+((p.sources[0]||{}).id||''):'');const anim=akey!==lastAnimKey;lastAnimKey=akey;
+  const akey=ui.view+':'+(p?p.id:'')+':'+(p&&p.quick?p.sources.length+':'+((p.sources[0]||{}).id||''):'');const anim=ui.inSheet?akey!==ui.sheetAnim:akey!==lastAnimKey;if(ui.inSheet)ui.sheetAnim=akey;else lastAnimKey=akey;
   if(!p){el.innerHTML=`<div class="vd s-empty"><div class="tag">Watchlist</div><h2>${S.products.length?'Pick a product from the list':'Your watchlist is empty'}</h2><ul>
     <li>Search for the products you use and tap <b>Add to watchlist</b>. ShelfLove checks each one against your avoid list and keeps an eye on changes.</li></ul>
     <div class="row"><button class="btn" data-act="wlstart">Add a product</button><button class="btn quiet" data-act="dash">Back to dashboard</button></div></div>`;return}
@@ -936,13 +960,14 @@ function renderDetail(){
       <p class="note">Green: fine · amber: possibly related · red: on your avoid list · – not listed in that source · shaded rows: the sources disagree · + adds an ingredient to your avoid list, ✓ marks it as safe for you (green ✓: on your safe list)</p>
       <h4 class="xh">Where these come from</h4><div class="srcl">${srcRows}</div></details>`}
   const opts=Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${d.kind===k?'selected':''}>${v}</option>`).join('');
+  if(p.quick&&ui.sheet&&!ui.inSheet&&ui.view==='quick'){el.innerHTML=quickLanding();return}
   if(p.quick){const hasRes=p.sources.length>0;
-    if(!p.matched&&!hasRes&&!ui.qfound.length){el.innerHTML=quickLanding();return}
-    el.innerHTML=(p.matched?`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''} · not on your watchlist</p>
+    if(!p.matched&&!hasRes&&!ui.qfound.length){el.innerHTML=ui.inSheet?sheetLanding():quickLanding();return}
+    el.innerHTML=(p.matched?`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''}${quickOnWatch(p)?' · on your watchlist':' · not on your watchlist'}</p>
         <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>
         <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}</div></div></div>`
       :p.id==='quick'&&p.sources[0]&&p.sources[0].id==='pasted'?'<h2>Pasted ingredient list</h2><p class="note">Checked against your avoid list and broad filter. Nothing is saved.</p>':'')
-    +(hasRes||p.matched?actionBar(p):'')+srcCard(p.ean)+`<div class="row" style="margin:10px 0 0"><button class="btn quiet" data-act="scan">${ic('scan')} Scan another product</button><button class="linkbtn" data-act="quick">Type a barcode</button></div>`+altPanel(p)
+    +(ui.inSheet?(p.matched?shopLinks(p):''):(hasRes||p.matched?actionBar(p):''))+srcCard(p.ean)+(ui.inSheet?'':`<div class="row" style="margin:10px 0 0"><button class="btn quiet" data-act="capture">${ic('scan')} Scan another product</button><button class="linkbtn" data-act="quick">Type a barcode</button></div>`)+altPanel(p)
     +(ui.qmsg?`<p class="note">${esc(ui.qmsg)}</p>`:'')
     +(ui.qfound.length?`<h3>Which one is it?</h3><div class="srcs">${ui.qfound.map((x,i)=>`<div class="card src">${thumb({img:x.img,cat:x.cat,cats:x.cats,code:x.code},56)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${x.ing?'has ingredient list':'no ingredient list yet'}</p></div><button class="btn quiet" data-act="qpick:${i}">This one</button></div>`).join('')}</div>`:'')
     +(hasRes?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?(a.dietOnly?'Doesn\'t fit your broad filter':'Not safe for you'):a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh| is listed by /.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>${badgeRow(p,a)}`
@@ -974,7 +999,7 @@ function renderDetail(){
     ${p.quick&&p.sources.length?`<div class="row"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Start over</button></div>`:''}
     `}`}
 }
-function render(){if(ui.view!=='quick'&&SCAN.stream)stopScan();if(typeof saveView==='function'){queueMicrotask(saveView);queueMicrotask(syncHistory)}if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet','quick','care'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
+function render(){if(ui.view!=='quick'&&!ui.sheet&&SCAN.stream)stopScan();if(typeof saveView==='function'){queueMicrotask(saveView);queueMicrotask(syncHistory)}if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet','quick','care'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
 
 /* ---------- storage ---------- */
 let syncText='Saved on this device.';
@@ -1355,8 +1380,9 @@ function altPanel(p){const m=ui.alt2[p.id];if(!m&&!ui.alts)return'';let h='';
 function openPreview(x){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;clearDraft();ui.draft.kind='label';runQuick(x);toDetail()}
 function openLookup(L){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:L.brand||'',name:L.name||'',ean:L.ean||''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;clearDraft();ui.draft.kind='label';render();toDetail();quickLookup()}
 function saveQuick(name,brand){const p=ui.quick;if(!p)return;guardWatch({name,brand,code:p.ean||''},()=>saveQuick2(name,brand,p))}
-function saveQuick2(name,brand,p){
+function saveQuick2(name,brand,p,stay){
   const np={id:uid(),name,brand,ean:p.ean||'',cat:p.matched?typeOf(p):typeOf({name,brand}),sources:p.sources,img:p.img||'',page:p.page||'',tags:p.tags||[],checked:p.ean?today():undefined,added:new Date().toISOString()};
+  if(stay){S.products.push(np);touch(np.id);return np}
   S.products.push(np);S.sel=np.id;ui.view='product';ui.filter='all';clearDraft();touch(np.id);render()}
 /* ---------- global product search ---------- */
 const GS={live:{},timer:null};
@@ -1704,6 +1730,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset)return;if(
 document.addEventListener('change',async e=>{
   if(e.target.id==='rmode'){rulePreview();return}
   if(e.target.id==='dedupe'){prefs.dedupe=e.target.checked;savePrefs();flashSaved();return}
+  if(e.target.id==='scandesk'){prefs.scanDesk=e.target.checked;savePrefs();flashSaved();render();return}
   if(e.target.id==='autoevery'){let v=Math.round(+e.target.value);if(!isFinite(v)||v<0)v=0;if(v>1440)v=1440;prefs.every=v;e.target.value=v;savePrefs();flashSaved();toast(v?'Auto-refresh every '+v+' minute'+(v>1?'s':''):'Auto-refresh is off');return}
   if(e.target.id==='pphoto'&&e.target.files[0]){const p=cur();if(!p||p.quick)return;try{p.photo=await shrink(e.target.files[0]);touch(p.id);render()}catch(err){ui.msg='That photo couldn\'t be read.';renderDetail()}return}
   if(e.target.id==='sk')readDraft();
@@ -1725,11 +1752,14 @@ document.addEventListener('submit',async e=>{e.preventDefault();
     const p={id:uid(),name,brand:$('#pb').value.trim(),ean:$('#pe').value.trim(),cat:ui.pf.filt&&ui.pf.filt!=='all'?ui.pf.filt:x?typeOf(x):(ui.pf.guess||typeOf({name,brand:$('#pb').value.trim()})),sources:x&&x.ing?[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'',raw:x.ing}]:[],img:x?x.img||'':'',page:x?pageUrl(x):'',tags:x&&x.tags||[],notFound:!x&&!!ui.pf.notFound&&ui.pf.ean===$('#pe').value.trim(),checked:(x||ui.pf.notFound)?today():undefined,added:new Date().toISOString()};
     guardWatch({name:p.name,brand:p.brand,code:p.ean},()=>{S.products.push(p);S.sel=p.id;ui.view='product';ui.alts=null;ui.pick=null;ui.pf={brand:'',name:'',ean:'',cat:'skin',filt:ui.pf.filt||'all',touched:false};touch(p.id);render();autoRefresh(p)})}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;
-  if(b.tagName==='A')e.preventDefault();const[act,arg]=b.dataset.act.split(/:(.*)/s);const p=cur();
+  if(b.tagName==='A')e.preventDefault();const[act,arg]=b.dataset.act.split(/:(.*)/s);const p=b.closest('#qsheet')?ui.quick:cur();
   if(act!=='menu'&&b.closest('#side'))closeMenu();
   const resetDraft=()=>{ui.alts=null;ui.msg='';ui.draft={kind:'retailer',where:'',date:today(),url:'',raw:''}};
   if(act==='tour'){startTour();return}
-  if(act==='scan'){closeMenu&&closeMenu();startScan();return}
+  if(act==='scan'){closeMenu&&closeMenu();startCapture('live');return}
+  if(act==='capture'){closeMenu&&closeMenu();startCapture();return}
+  if(act==='sq'){sheetAct(arg);return}
+  if(act==='smode'){prefs.scanMode=['scan','photo','both'].includes(arg)?arg:'both';savePrefs();flashSaved();render();return}
   if(act==='scanstop'){stopScan();renderDetail();return}
   if(act==='wltog'){ui.wlOpen=ui.wlOpen===false;try{localStorage.setItem('safeshelf-wl',ui.wlOpen?'1':'0')}catch(e){}render();return}
   if(act==='dtog'){toggleDiet(arg);return}
@@ -1744,6 +1774,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='sfaddi'){addSafeIng({kind:'term',term:cap(arg),label:cap(arg),alts:[]},true);return}
   if(act==='settings'){if(ui.view!=='settings')ui.setFrom=ui.view;ui.view='settings';render();toDetail();return}
   if(act==='setback'){ui.view=ui.setFrom&&ui.setFrom!=='settings'?ui.setFrom:'dash';render();scrollTo({top:0,behavior:'smooth'});return}
+  if(act==='qsbg'){closeSheet();return}
   if(act==='theme'){prefs.theme=arg==='dark'?'dark':'light';savePrefs();applyTheme();flashSaved();return}
   if(act==='unsafe'){prefs.unsafe=arg==='hide'?'hide':'show';savePrefs();flashSaved();return}
   if(act==='reset'){resetList(arg);return}
@@ -1818,7 +1849,7 @@ const TOUR=[
  {view:'dash',el:'.dgrid > .dsec:nth-child(2)',title:'3. One glance verdict',text:['Every product gets a colour: green looks fine, yellow needs a look, orange has a lot of a use-with-care ingredient, red is not safe for you.','Tap a counter to see those products.']},
  {view:'dash',el:'.dash > .dsec',title:'Needs attention',text:['Anything that needs your attention shows up here first, with the reason.']},
  {view:'safe',el:'#detail',mark:'#side [data-act="safe"]',title:'Your safe list',text:['Products and ingredients you know are fine for you. They get a checkmark in search and are never flagged.']},
- {view:'quick',el:'#detail',mark:'#side [data-act="quick"]',title:'Quick check',text:['In the shop? Scan a barcode with your phone camera and see straight away if the product is fine for you.','On your phone, the scan button is always at the top of the screen.']},
+ {view:'quick',el:'#detail',mark:'#side [data-act="quick"]',title:'Barcode scan',text:['In the shop? Scan a barcode with your phone camera and see straight away if the product is fine for you.','On your phone, the scan button is always at the top of the screen. The result opens over the page you\'re on.']},
  {view:'dash',el:'#bell',title:'Notifications',text:['The bell lights up when a product on your watchlist needs a look.']},
  {view:'dash',el:'.dwide',title:'Ingredient lists change',text:['Brands change their formulas. ShelfLove checks your products for new ingredient lists, and refreshes the dashboard by itself while it is open.']},
  {view:'dash',el:'.dgear',title:'Settings',text:['Choose whether unsafe products show up in search, how often to refresh, and replay this tour.','Remember: the packaging in your hand is always the final word.'],last:true}];
@@ -1833,24 +1864,63 @@ function qnfHelp(code){const e=encodeURIComponent(code),a=(h,t)=>`<a href="${h}"
    <li>Cosmetics: ${inciLink({ean:code,cat:'skin'},'INCI Beauty')}</li>
    <li>Help others: add it to ${a('https://world.openfoodfacts.org/cgi/product.pl?type=search_or_add&action=process&code='+e,'Open Food Facts')} (food and drink) or ${a('https://world.openbeautyfacts.org/cgi/product.pl?type=search_or_add&action=process&code='+e,'Open Beauty Facts')} (cosmetics)</li></ul>
    <p class="note" style="margin:8px 0 0">Found the list? Choose <b>Paste a list</b> in the search bar to check it straight away.</p></div>`}
-function quickLanding(){const sc=ui.scanning;
-  return`<h2>Quick check</h2><p class="lead">Scan a product's barcode in the shop to see straight away whether it fits your avoid list and broad filter. Nothing is added to your lists unless you choose to.</p>
-   <div class="scanbox${sc?' on':''}" ${sc?'':'hidden'}><video id="scanv" playsinline muted autoplay></video><div class="scanframe"><i></i></div><button class="btn quiet scanstop" data-act="scanstop">Stop</button></div>
-   ${ui.qbusy?'<p class="note"><b>Looking it up…</b></p>':''}${ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:''}${ui.qnf?srcCard(ui.qnf):''}${ui.qnf&&!(SRCS&&SRCS.get(ui.qnf))?qnfHelp(ui.qnf):''}
-   ${sc?'<p class="note">Hold the barcode inside the frame. It scans by itself.</p>':`<div class="row" style="margin:14px 0 6px">${canScan()?`<button class="btn big" data-act="scan">${ic('scan')} Scan a barcode</button>`:''}
-     ${'BarcodeDetector' in window?`<label class="btn quiet">${ic('scan')} Photo of a barcode<input type="file" id="scanph" accept="image/*" capture="environment" hidden></label>`:''}</div>
-     ${canScan()?'':`<p class="note">${'BarcodeDetector' in window?'This page can\'t use the camera directly here. Take a photo of the barcode instead, or type the number.':'This browser can\'t read barcodes with the camera (iPhones can\'t yet). Type the number under the barcode instead.'}</p>`}`}
-   <form id="fqean" class="row" style="margin:10px 0 0;max-width:520px"><input id="qean" inputmode="numeric" autocomplete="off" placeholder="Or type the barcode number" aria-label="Barcode number" style="flex:1 1 200px" value="${esc(ui.qlook&&ui.qlook.ean||'')}"><button class="btn quiet" type="submit">Check</button></form>
-   <p class="note" style="margin-top:14px">You can also search for any product by name in the bar at the top.</p>`}
-function quickReset(){ui.view='quick';ui.qnf='';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false}
-function quickEan(code){code=String(code||'').replace(/\D/g,'');if(!/^\d{8,14}$/.test(code)){ui.qmsg='That doesn\'t look like a barcode number (8 to 14 digits).';renderDetail();return}
+function scanMode(){return['scan','photo','both'].includes(prefs.scanMode)?prefs.scanMode:'both'}
+const isDesk=()=>{try{return matchMedia('(hover:hover) and (pointer:fine)').matches&&innerWidth>=900}catch(e){return false}};
+const scanInMenu=()=>!isDesk()||!!prefs.scanDesk;
+function scanButtons(){const m=scanMode(),live=canScan()&&m!=='photo',photo='BarcodeDetector' in window&&(m!=='scan'||!canScan());
+  return(live||photo)?`<div class="qbtns">${photo?`<button class="btn qb" data-act="sq:photo">${ic('scan')}<span>Capture a barcode</span></button>`:''}${live?`<button class="btn qb" data-act="sq:live">${ic('scan')}<span>Scan a barcode</span></button>`:''}</div>`:''}
+function quickLanding(){
+  return`<h2>Barcode scan</h2><p class="lead">Check a product in the shop by its barcode (EAN) and see straight away whether it fits your avoid list and broad filter. Nothing is added to your lists unless you choose to.</p>
+   ${scanButtons()}
+   ${'BarcodeDetector' in window?'':`<p class="note">This browser can't read barcodes with the camera (iPhones can't yet). Type the number under the barcode instead.</p>`}
+   <form id="fqean" class="row" style="margin:12px 0 0;max-width:520px"><input id="qean" inputmode="numeric" autocomplete="off" placeholder="Or type the barcode number" aria-label="Barcode number" style="flex:1 1 200px"><button class="btn quiet" type="submit">Check</button></form>
+   <p class="note" style="margin-top:14px">You can also search for any product by name in the bar at the top. You can change how barcodes are captured in Settings → Barcode scan.</p>`}
+/* ---------- result card over the current page ---------- */
+const quickOnWatch=q=>q&&q.ean?S.products.find(x=>x.ean&&x.ean===q.ean):null;
+const quickAvoided=q=>q&&q.ean?S.allergens.find(a=>a.type==='product'&&a.code===q.ean):null;
+function sheetLanding(){const sc=ui.scanning;
+  return`<div class="scanbox${sc?' on':''}" ${sc?'':'hidden'}><video id="scanv" playsinline muted autoplay></video><div class="scanframe"><i></i></div><button class="btn quiet scanstop" data-act="scanstop">Stop</button></div>
+   ${sc?'<p class="note">Hold the barcode inside the frame. It scans by itself.</p>':''}
+   ${ui.qbusy?'<p class="qsbusy"><span class="spin"></span> Looking it up…</p>':''}
+   ${!sc&&!ui.qbusy&&!ui.qmsg&&!ui.qnf&&ui.qwait?'<p class="note">Take a photo of the barcode. It\'s read as soon as you\'re back.</p>':''}
+   ${ui.qmsg?`<p class="qmsg">${esc(ui.qmsg)}</p>`:''}${ui.qnf?srcCard(ui.qnf):''}${ui.qnf&&!(SRCS&&SRCS.get(ui.qnf))?qnfHelp(ui.qnf):''}
+   ${sc||ui.qbusy?'':`${scanButtons()}<form id="fqean2" class="row" style="margin:12px 0 0"><input id="qean2" inputmode="numeric" autocomplete="off" placeholder="Or type the barcode number" aria-label="Barcode number" style="flex:1 1 180px"><button class="btn quiet" type="submit">Check</button></form>`}`}
+function sheetTop(){const q=ui.quick,res=q&&(q.matched||q.sources&&q.sources.length);
+  const close='<button class="qsx" data-act="sq:close" aria-label="Close">'+ic('x')+'</button>';
+  if(!res)return`<b class="qstitle">${ic('scan')} Barcode scan</b>${close}`;
+  const w=quickOnWatch(q),av=quickAvoided(q),sf=safeProduct({name:q.name,brand:q.brand,code:q.ean}),b=(a,i,l,c,dis)=>`<button class="btn quiet act ${c||''}" data-act="sq:${a}" ${dis?'disabled':''}>${ic(i)}<span>${l}</span></button>`;
+  return`<div class="actions qsacts">${w?b('open','list','Open in watchlist','primary'):b('watch','plus','Add to watchlist','primary')}${av?b('','shield','On your avoid list','danger',1):b('avoid','shield','Avoid product','danger')}${sf?b('','check','On your safe list','',1):b('safe','check','Safe list')}${b('again','scan','Scan another')}</div>${close}`}
+function renderSheet(){if(!ui.sheet)return;const body=$('#qsbody');if(!body)return;$('#qstop').innerHTML=sheetTop();
+  if(ui.scanning&&body.querySelector('#scanv'))return;
+  const v=ui.view;ui.view='quick';ui.inSheet=true;try{renderDetailInner(body)}finally{ui.view=v;ui.inSheet=false}}
+function openSheet(){const el=$('#qsheet');if(!ui.sheet){ui.sheet=true;el.hidden=false;void el.offsetWidth;el.classList.add('open');document.body.classList.add('sheetopen');
+    try{history.pushState({...snapView(),sheet:1},'');ui.sheetHist=true}catch(e){}}
+  quickReset();ui.qwait=false;renderSheet();setTimeout(()=>{const x=el.querySelector('.qsx');x&&x.focus({preventScroll:true})},50)}
+function closeSheet(fromPop,then){if(!ui.sheet)return;stopScan();ui.sheet=false;ui.qwait=false;sheetClosed();const el=$('#qsheet');el.classList.remove('open');document.body.classList.remove('sheetopen');setTimeout(()=>{if(!ui.sheet)el.hidden=true},350);
+  if(!fromPop&&ui.sheetHist){ui.sheetHist=false;ui.afterPop=then||null;ui.ignorePop=true;history.back();return}
+  ui.sheetHist=false;if(then)then();else render()}
+function sheetClosed(){if(ui.view==='quick'&&ui.quick&&(ui.quick.matched||ui.quick.sources&&ui.quick.sources.length)){ui.quick=newQuick();ui.qnf='';ui.qmsg='';ui.qfound=[]}}
+function startCapture(kind){const m=scanMode();kind=kind||(m==='scan'&&canScan()?'live':'photo');
+  if(kind==='photo'&&!('BarcodeDetector' in window)){openSheet();ui.qmsg='This browser can\'t read barcodes from a photo (iPhones can\'t yet). Type the number under the barcode instead.';renderSheet();return}
+  if(kind==='live'&&!canScan())kind='photo';
+  if(kind==='photo'){const i=$('#qcap');i.value='';i.click();openSheet();ui.qwait=true;renderSheet();return}
+  openSheet();startScan()}
+function sheetAct(a){const q=ui.quick;if(a==='close')return closeSheet();if(a==='photo')return startCapture('photo');if(a==='live')return startCapture('live');if(a==='again')return startCapture();
+  if(!q||!q.ean&&!q.name)return;const x={name:q.name||'Product '+q.ean,brand:q.brand||'',code:q.ean||''};
+  if(a==='watch'){guardWatch(x,()=>{saveQuick2(x.name,x.brand,q,true);toast(x.name+' added to your watchlist');render()});return}
+  if(a==='open'){const w=quickOnWatch(q);if(!w)return;closeSheet(false,()=>{S.sel=w.id;ui.view='product';ui.filter='all';ui.cat='all';render();toDetail()});return}
+  if(a==='avoid'){okToAvoidSafe(safeProduct(x),x.name).then(ok=>ok?okToAvoidProduct(x):false).then(ok=>{if(ok){S.allergens.push({id:uid(),type:'product',name:x.name,brand:x.brand,code:x.code});touch('settings');toast(x.name+' added to your avoid list')}render()});return}
+  if(a==='safe'){addSafeProd(x,true).then(()=>{if(safeProduct(x))toast(x.name+' added to your safe list');render()});return}}
+function quickReset(){if(!ui.sheet)ui.view='quick';ui.qnf='';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false}
+function quickEan(code){code=String(code||'').replace(/\D/g,'');if(!/^\d{8,14}$/.test(code)){ui.qmsg='That doesn\'t look like a barcode number (8 to 14 digits).';renderDetail();return}ui.qwait=false;
   quickReset();ui.qlook={brand:'',name:'',ean:code};quickLookup()}
-async function startScan(){stopScan();quickReset();if(!canScan()){render();toDetail();return}
-  ui.scanning=true;render();toDetail();
+async function startScan(){stopScan();quickReset();if(!canScan()){render();if(!ui.sheet)toDetail();return}
+  ui.scanning=true;render();if(!ui.sheet)toDetail();
   try{const fm=(await BarcodeDetector.getSupportedFormats()).filter(f=>['ean_13','ean_8','upc_a','upc_e'].includes(f));
     SCAN.det=new BarcodeDetector({formats:fm.length?fm:['ean_13']});
-    SCAN.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-    const v=$('#scanv');if(!v||!ui.scanning){stopScan();return}v.srcObject=SCAN.stream;await v.play().catch(()=>{});
+    SCAN.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]},audio:false});
+    try{const tr=SCAN.stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};if(cap.focusMode&&cap.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+    const v=(ui.sheet?$('#qsbody #scanv'):null)||$('#scanv');if(!v||!ui.scanning){stopScan();return}v.srcObject=SCAN.stream;await v.play().catch(()=>{});
     const tick=async()=>{if(!SCAN.stream)return;try{const r=await SCAN.det.detect(v);const c=r.map(x=>x.rawValue).find(x=>/^\d{8,14}$/.test(x));
         if(c){stopScan();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}quickEan(c);return}}catch(e){}SCAN.timer=setTimeout(tick,180)};tick()}
   catch(e){stopScan();ui.qmsg=e&&e.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for this site in your browser settings, or type the number below.':e&&e.name==='NotFoundError'?'No camera found on this device. Type the number below instead.':'The camera couldn\'t start. Type the number below instead.';render()}}
@@ -1859,8 +1929,8 @@ async function scanPhoto(file){if(!file||!('BarcodeDetector' in window))return;u
   try{const bmp=await createImageBitmap(file);const r=await new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']}).detect(bmp);ui.qbusy=false;const c=r.map(x=>x.rawValue).find(x=>/^\d{8,14}$/.test(x));
     if(c)return quickEan(c);ui.qmsg='No barcode found in that photo. Try again closer and sharper, or type the number.'}catch(e){ui.qbusy=false;ui.qmsg='Couldn\'t read that photo. Type the number instead.'}renderDetail()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&SCAN.stream){stopScan();if(ui.view==='quick')renderDetail()}});
-document.addEventListener('submit',e=>{if(e.target&&e.target.id==='fqean'){e.preventDefault();quickEan($('#qean').value)}},true);
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='scanph'){scanPhoto(e.target.files[0]);e.target.value=''}});
+document.addEventListener('submit',e=>{if(e.target&&(e.target.id==='fqean'||e.target.id==='fqean2')){e.preventDefault();const v=$(e.target.id==='fqean'?'#qean':'#qean2').value;if(!ui.sheet)openSheet();quickEan(v)}},true);
+document.addEventListener('change',e=>{if(e.target&&(e.target.id==='scanph'||e.target.id==='qcap')){const f=e.target.files[0];e.target.value='';if(!f)return;if(!ui.sheet)openSheet();ui.qwait=false;scanPhoto(f)}});
 /* ---------- use with care: fine in small amounts, not in large ones ---------- */
 // ingredient lists go from most to least (below about 1% the order is free), so the position says roughly how much is in it
 const careOfC=c=>c?S.care.find(x=>c.kind==='group'?x.type==='group'&&x.key===c.key:x.type==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term))):null;
@@ -1953,7 +2023,10 @@ function syncHistory(){if(ui.popping){ui.popping=false;ui.histKey=pageKey();retu
     else{const js=JSON.stringify(st);if(js!==ui.histJs)history.replaceState(st,'');ui.histJs=js}}catch(e){}
   if(k!==ui.histKey)ui.histJs=JSON.stringify(st);ui.histKey=k;ui.histPrev=st}
 addEventListener('scroll',()=>{histY=Math.round(scrollY)},{passive:true});
-addEventListener('popstate',e=>{const v=e.state;if(!v||!v.ss)return;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet&&!(typeof tour!=='undefined'&&tour.els)){e.preventDefault();closeSheet()}});
+addEventListener('popstate',e=>{if(ui.ignorePop){ui.ignorePop=false;const f=ui.afterPop;ui.afterPop=null;if(f)f();else render();return}
+  if(ui.sheet){closeSheet(true);return}
+  const v=e.state;if(!v||!v.ss)return;
   if(typeof tour!=='undefined'&&tour.els)return;
   document.querySelectorAll('.sugbox').forEach(b=>b.hidden=true);$('#app').classList.remove('open');
   if(v.view==='quick'){quickReset();if(v.quick){Object.assign(ui.quick,v.quick.q);ui.qlook=v.quick.qlook;if(ui.draft)ui.draft.raw=v.quick.raw;ui.qmsg=v.quick.qmsg;ui.qpaste=v.quick.qpaste}}

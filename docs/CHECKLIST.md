@@ -86,7 +86,11 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] One main diet at a time (`DIET_MAIN`, radio buttons); extra restrictions combine freely. `DIET_COVERS` says which extras a main diet already includes (shown as "included with …"). Old saved data with several main diets is cleaned by `normDiet()`.
 - [ ] `DIET_ALG` lists which of the 14 allergens each diet already rules out; their buttons show "via <diet>" and switch on and off with the diet without touching the avoid list.
 - [ ] Multi-word entries stay whole in the word lists ("fish oil", not "fish" + "oil"); Dutch compounds (kipfilet, rundergehakt) are caught by the word-start regex on `DLIST.meat`, with exceptions in `MEAT_NOT` (kippeneieren, kipkruiden).
-- [ ] Quick check (`startScan`, `quickEan`, `quickLanding`): a scanned barcode goes through `quickLookup` → `runQuick`, so the result uses the same `analyze()` as everything else. The camera stops when leaving the page or hiding the app.
+- [ ] Barcode Scan (EAN) (menu item `quick`, hidden on computers unless Settings → Barcode scan → Show is on; `isDesk()`,
+      `scanInMenu()`). Capture method `prefs.scanMode` = scan / photo / both (Settings only), buttons from `scanButtons()`.
+      Results open in the card over the current page (`openSheet`/`renderSheet`/`closeSheet`, `#qsheet`, 1 s fade):
+      watchlist / avoid / safe / scan another at the top (`sheetTop`, `sheetAct`). Back and Escape close the card.
+- [ ] Quick check internals (`startScan`, `quickEan`, `quickLanding`): a scanned barcode goes through `quickLookup` → `runQuick`, so the result uses the same `analyze()` as everything else. The camera stops when leaving the page or hiding the app.
       `lookupEan` tries 12-digit codes as 13 digits with a leading 0 too (and the other way round), `offName()` accepts a
       name in any language (or the brand) for barcode hits, and a database that errors (e.g. 429) is reported as
       "didn't answer", never as "not found". Not found shows `qnfHelp()`: web search, INCI Beauty, add to OFF/OBF.

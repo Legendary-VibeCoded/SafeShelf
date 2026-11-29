@@ -1077,6 +1077,8 @@ const addCard=p=>`<div class="card" style="margin-top:14px"><b>Not in the open d
   <a class="btn ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(addUrl(p))}" target="_blank" rel="noopener">Add it to ${p.cat==='food'?'Open Food Facts':'Open Beauty Facts'}</a></div>`;
 /* ---------- USDA FoodData Central (US branded foods, public domain) ----------
    Used only when Open Food Facts has no ingredient list. The API key lives in this browser (Settings), never in the code. */
+const fdcWhy=()=>({key:'it refused your key (check it in Settings → Barcode scan)',demo:'the shared demo key was refused. Add your own key in Settings → Barcode scan',limit:'the hourly lookup limit was reached. Try again later',net:'it couldn\'t be reached from this browser'})[ui.fdcErr]||'';
+const fdcNote=()=>ui.fdcErr?' USDA FoodData Central couldn\'t be checked: '+fdcWhy()+'.':' USDA FoodData Central doesn\'t have it either.';
 const fdcKey=()=>String(prefs.fdcKey||'').trim()||'DEMO_KEY';
 /* one-tap setup: opening …/#fdckey=KEY saves the key on this device. The part after # never reaches any server, and is removed from the address right away */
 (()=>{try{const m=location.hash.match(/(?:^#|&)fdckey=([A-Za-z0-9]{20,60})(?:&|$)/);if(!m)return;prefs.fdcKey=m[1];savePrefs();
@@ -1084,11 +1086,12 @@ const fdcKey=()=>String(prefs.fdcKey||'').trim()||'DEMO_KEY';
 const titleCase=t=>String(t||'').toLowerCase().replace(/(^|[\s(/-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 async function fdcSearch(q,n){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
   try{const r=await fetch('https://api.nal.usda.gov/fdc/v1/foods/search?api_key='+encodeURIComponent(fdcKey())+'&dataType=Branded&pageSize='+(n||10)+'&query='+encodeURIComponent(q),{signal:ctl.signal});
-    if(r.status===403||r.status===401){ui.fdcErr='key';throw new Error('fdc key')}if(r.status===429){ui.fdcErr='limit';throw new Error('fdc limit')}if(!r.ok)throw new Error('http '+r.status);ui.fdcErr='';
+    if(r.status===403||r.status===401){ui.fdcErr=prefs.fdcKey?'key':'demo';throw new Error('fdc key')}if(r.status===429){ui.fdcErr='limit';throw new Error('fdc limit')}if(!r.ok)throw new Error('http '+r.status);ui.fdcErr='';
     const j=await r.json();return(j.foods||[]).filter(f=>f&&f.description).map(f=>({cat:'food',src:'USDA FoodData Central',fdc:String(f.fdcId||''),code:String(f.gtinUpc||''),name:titleCase(f.description),
       brand:titleCase(f.brandName||f.brandOwner||''),qty:f.packageWeight?String(f.packageWeight):'',img:'',ing:String(f.ingredients||'').trim(),cats:'',tags:[],date:/^\d{4}-\d{2}-\d{2}/.test(f.publishedDate||'')?String(f.publishedDate).slice(0,10):'',nl:false,us:true}))}
+  catch(e){if(!/fdc /.test(e.message||''))ui.fdcErr='net';throw e}
   finally{clearTimeout(t)}}
-async function fdcByBarcode(code){const d=String(code).replace(/^0+/,'');if(d.length<8)return null;
+async function fdcByBarcode(code){const d=String(code).replace(/^0+/,'');if(d.length<8)return null;ui.fdcTried=true;ui.fdcErr='';
   try{const l=await fdcSearch(code,10);return l.find(x=>x.code.replace(/^0+/,'')===d&&x.ing)||null}catch(e){return null}}
 async function lookupEan(ean,cat){
   const hosts=[['https://world.openbeautyfacts.org','cosmetic','Open Beauty Facts'],['https://world.openfoodfacts.org','food','Open Food Facts']].sort((a,b)=>(b[1]===cat)-(a[1]===cat));
@@ -1108,12 +1111,12 @@ async function refresh(p,quiet){
   ui.upd[p.id]='busy';if(!quiet)renderDetail();
   let msg,changed=false;
   try{let found=[],err=null;try{found=await lookupEan(p.ean,p.cat==='food'?'food':'cosmetic')}catch(e){err=e}let x=found.find(f=>f.ing)||found[0];
-    if((!x||!x.ing)&&(typeOf(p)==='food'||(x&&x.cat==='food'))){const u=await fdcByBarcode(p.ean);if(u)x=x?{...x,ing:u.ing,src:u.src,fdc:u.fdc,date:u.date,us:true}:u}
+    ui.fdcTried=false;if((!x||!x.ing)&&(typeOf(p)==='food'||(x&&x.cat==='food'))){const u=await fdcByBarcode(p.ean);if(u)x=x?{...x,ing:u.ing,src:u.src,fdc:u.fdc,date:u.date,us:true}:u}
     if(!x&&err)throw err;
     p.checked=today();
     if(!x){p.notFound=true;msg='Not found in the open databases. You can add it there, see below.'}
     else{p.notFound=false;if(!p.img&&!x.img){const w=dedupe([x,...((dbCache[norm(p.brand||'')]||[]).filter(y=>pkey(y)===pkey(x)))]).find(y=>y.img);if(w)p.img=w.img}if(!p.img&&x.img)p.img=x.img;if(x.tags&&x.tags.length)p.tags=x.tags;if(!p.page)p.page=pageUrl(x);
-      if(!x.ing)msg='Found in '+x.src+', but there is no ingredient list there yet.';
+      if(!x.ing)msg='Found in '+x.src+', but there is no ingredient list there yet.'+(ui.fdcTried?fdcNote():'');
       else{const prev=[...(p.sources||[])].filter(s=>s.kind==='database'&&s.where===x.src).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
         const same=prev&&(()=>{const A=parseList(prev.raw).map(i=>i.name).join('|'),B=parseList(x.ing).map(i=>i.name).join('|');return A===B})();
         if(same)msg='Checked today: '+x.src+' shows the same ingredients as before.';
@@ -1403,8 +1406,10 @@ const SIZE_RE=/\b\d+([.,]\d+)?\s*(ml|l|cl|dl|g|gr|kg|oz|fl|st|stuks|pcs|x|pack|p
 function nameCore(x){return norm(String(x.name||'').replace(SIZE_RE,' ')).split(' ').filter(w=>w&&!/^\d+$/.test(w)).join(' ')}
 function isVariant(x,p){const bp=norm(p.brand||''),bx=norm(x.brand||''),a=nameCore(p),c=nameCore(x);if(!a||!c)return false;
   const sameBrand=bp&&bx&&(bp===bx||bp.split(' ')[0]===bx.split(' ')[0]);if(!sameBrand&&!(bp&&c.includes(bp.split(' ')[0])))return false;
-  if(a===c)return true;const A=new Set(a.split(' ')),C=new Set(c.split(' '));const inA=[...A].every(w=>C.has(w)),inC=[...C].every(w=>A.has(w));
-  return(inA&&C.size-A.size<=1)||(inC&&A.size-C.size<=1)}
+  if(a===c)return true;const A=new Set(a.split(' ')),C=new Set(c.split(' '));
+  /* only generic words may differ ("Monster Energy" = "Monster Energy Drink"), never a flavour or line ("Ultra", "Mango", "Zero") */
+  const extra=[...A].filter(w=>!C.has(w)).concat([...C].filter(w=>!A.has(w)));return extra.length>0&&extra.every(w=>VAR_OK.has(w))}
+const VAR_OK=new Set(['drink','drank','energiedrank','energydrink','original','classic','regular','the','can','blik','fles','bottle','boisson','bebida','getrank','getraenk'].map(norm));
 /* a photo of the same product in another size or pack, from its brand's catalogue file */
 async function variantPhoto(p){if(!p||p.img||p.photo||!(p.brand||p.name))return'';try{if(!CATA)await loadCatalogue();
   for(const b of[...new Set([p.brand,(p.brand||'').split(' ')[0],norm(p.name||'').split(' ').slice(0,2).join(' ')].filter(x=>x&&x.length>1))]){const l=await cataBrand(b);if(!l)continue;
@@ -1694,14 +1699,14 @@ function runQuick(x){const q=ui.quick;if(!q||!x)return;
   Object.assign(q,{name:x.name,brand:x.brand||ui.qlook.brand,ean:x.code||'',img:x.img||'',page:pageUrl(x),tags:x.tags||[],cats:x.cats||'',cat:typeOf(x),matched:true});delete ui.alt2[q.id];
   ui.qlook={brand:q.brand,name:x.name,ean:x.code||ui.qlook.ean};ui.qfound=[];
   if(x.ing){q.sources=[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:pageUrl(x),raw:x.ing}];ui.draft.raw=x.ing;ui.qmsg=x.us?'Ingredients from USDA FoodData Central (US label data). The version sold here can differ, so check the label.':'';ui.qpaste=false}
-  else{q.sources=[];ui.qmsg='Found in '+(x.src||'the database')+', but there\'s no ingredient list there yet, so it can\'t be checked. The links below help you find it.';ui.qpaste=true}
+  else{q.sources=[];ui.qmsg='Found in '+(x.src||'the database')+', but there\'s no ingredient list there yet, so it can\'t be checked.'+(ui.fdcTried?fdcNote():'')+' The links below help you find it.';ui.qpaste=true}
   render()}
 async function quickLookup(){const L=ui.qlook,ean=(L.ean||'').replace(/\s/g,'');ui.qbusy=true;ui.qmsg='';ui.qfound=[];renderDetail();
   try{
     if(/^\d{8,14}$/.test(ean)){let f=[],err=null;try{f=await lookupEan(ean,'cosmetic')}catch(e){err=e}let x=f.find(y=>y.ing)||f[0];
-      if((!x||!x.ing)&&(!x||x.cat==='food')){const u=await fdcByBarcode(ean);if(u)x=x?{...x,ing:u.ing,src:u.src,fdc:u.fdc,date:u.date,us:true,brand:x.brand||u.brand,name:x.name&&!/^Product \d/.test(x.name)?x.name:u.name}:u}
+      ui.fdcTried=false;if((!x||!x.ing)&&(!x||x.cat==='food')){const u=await fdcByBarcode(ean);if(u)x=x?{...x,ing:u.ing,src:u.src,fdc:u.fdc,date:u.date,us:true,brand:x.brand||u.brand,name:x.name&&!/^Product \d/.test(x.name)?x.name:u.name}:u}
       if(!x&&err)throw err;if(x){ui.qbusy=false;return runQuick(x)}
-      ui.qnf=ean;ui.qmsg='Barcode '+ean+' isn\'t in the open databases yet. Search for the product by name in the bar at the top, or scan another one.';ui.qpaste=true}
+      ui.qnf=ean;ui.qmsg='Barcode '+ean+' isn\'t in Open Food Facts or Open Beauty Facts yet.'+(ui.fdcTried?fdcNote():'')+' Search for the product by name in the bar at the top, or scan another one.';ui.qpaste=true}
     else if(L.brand.trim()||L.name.trim()){let items=[];const cb=await cataBrand(L.brand.trim());
       if(cb)items=rank(cb,norm(L.name.trim()),x=>x.name).slice(0,6);
       if(cb&&L.name.trim()&&items.length===1&&items[0].ing){ui.qbusy=false;return runQuick(items[0])}

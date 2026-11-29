@@ -95,12 +95,14 @@ Search and flagging use **different code paths**, so a term can easily be findab
       menu stays at the top. Recent scans (`safeshelf-scans`, `recordScan`, `recentScans`) under the buttons; how many
       is `prefs.scanRecent` (1-15, default 5) in Settings → Barcode scan.
 - [ ] Alternatives also load the product's own brand file (`cataBrand`) and show the same product in other sizes first
-      (`isVariant`, `nameCore` strips sizes/packs), with "Use this list" when the product has no ingredient list.
+      (`isVariant`, `nameCore` strips sizes/packs; only generic words in `VAR_OK` may differ, never a flavour or line like Ultra), with "Use this list" when the product has no ingredient list.
 - [ ] USDA FoodData Central fallback (`fdcSearch`, `fdcByBarcode`): only when Open Food Facts has no ingredient list
       for a food barcode (or doesn't know it); also feeds "same product" alternatives by name. The key is `prefs.fdcKey`,
       entered in Settings → Barcode scan, stored in this browser only. NEVER put a key in the code or the repo: USDA
       deactivates keys found online. Without a key `DEMO_KEY` is used (a few lookups per hour).
       Also used by the database update check (`refresh`) for food products without a list.
+      The card and update messages always say whether USDA was checked and why it failed (`fdcNote`, `ui.fdcErr`:
+      key refused / demo key refused / hourly limit / not reachable).
 - [ ] Missing photos: `variantPhoto()` takes the photo of the same product in another size from its brand file
       (watchlist update check and scan card), shown with "Photo: same product, other size" (`imgVar`).
       One-tap setup: opening `…/#fdckey=KEY` saves the key on that device and strips it from the address.

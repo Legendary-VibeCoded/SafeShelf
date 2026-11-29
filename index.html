@@ -1050,7 +1050,7 @@ function readDraft(){const d=ui.draft,g=(id,v)=>{const e=$(id);return e?e.value:
 
 /* ---------- product pictures ---------- */
 const safeImg=u=>/^https:\/\/[^\s"'<>]+$/.test(String(u||''))?String(u):'';
-const pageUrl=x=>x.fdc?'https://fdc.nal.usda.gov/food-details/'+encodeURIComponent(x.fdc)+'/nutrients':x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'';
+const pageUrl=x=>x.hand&&x.page?x.page:x.fdc?'https://fdc.nal.usda.gov/food-details/'+encodeURIComponent(x.fdc)+'/nutrients':x.code?(x.cat==='food'?'https://world.openfoodfacts.org/product/':'https://world.openbeautyfacts.org/product/')+encodeURIComponent(x.code):'';
 const picOf=p=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo||'')?p.photo:safeImg(p.img)||picCached(p.ean||p.code);
 /* missing photos: look the barcode up once in Open Beauty / Food Facts and remember the answer for 30 days */
 const PICS=(()=>{try{const v=JSON.parse(localStorage.getItem('safeshelf-pics')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}})();
@@ -1126,6 +1126,7 @@ async function refresh(p,quiet){
   let msg,changed=false;
   try{let found=[],err=null;try{found=await lookupEan(p.ean,p.cat==='food'?'food':'cosmetic')}catch(e){err=e}let x=found.find(f=>f.ing)||found[0];
     ui.fdcTried=false;if((!x||!x.ing)&&(typeOf(p)==='food'||(x&&x.cat==='food'))){const u=await fdcByBarcode(p.ean);if(u)x=x?{...x,ing:u.ing,src:u.src,fdc:u.fdc,date:u.date,us:true}:u}
+    if(!x||!x.ing){const h=await handFor(p.ean);if(h)x=x?{...x,ing:h.ing,src:h.src,page:h.page,date:h.date,hand:true}:h}
     if(!x&&err)throw err;
     p.checked=today();
     if(!x){p.notFound=true;msg='Not found in the open databases. You can add it there, see below.'}
@@ -1242,11 +1243,14 @@ function lookupLinks(p){if(!p||typeOf(p)==='food')return'';const q=encodeURIComp
     .map(([h,t])=>`<a class="inci" href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`).join('')}
 const inciLink=(p,txt)=>{const e=String(p.ean||p.code||'').replace(/\D/g,'');return/^\d{8,14}$/.test(e)&&typeOf(p)!=='food'?`<a class="inci" href="https://incibeauty.com/en/produit/${e}" target="_blank" rel="noopener">${txt||'Look it up on INCI Beauty'}</a>`:''};
 // hand-checked pages that publish ingredient lists of products the open databases don't have (data/ingredient-sources.json)
-let SRCS=null;
-function loadSources(){if(SRCS)return;SRCS=new Map();fetch('data/ingredient-sources.json').then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.products))return;
+let SRCS=null,SRCS_P=null;
+function loadSources(){if(SRCS)return SRCS_P;SRCS=new Map();return SRCS_P=fetch('data/ingredient-sources.json').then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.products))return;
   j.products.forEach(x=>{const c=String(x.code||'').replace(/\D/g,'');if(c&&Array.isArray(x.sources))SRCS.set(c,{...x,sources:x.sources.filter(s=>safeImg(s.url))})});render()}).catch(()=>{})}
+/* a list found by hand (stored word for word in data/ingredient-sources.json) counts as a source when the databases have none */
+async function handFor(code){try{await loadSources()}catch(e){}const e=SRCS&&SRCS.get(String(code||'').replace(/\D/g,''));if(!e||!String(e.ingredients||'').trim())return null;
+  const from=e.sources.find(s=>s.list)||e.sources[0]||{};return{cat:e.cat==='food'?'food':'cosmetic',code:String(e.code),name:e.name||'',brand:e.brand||'',ing:String(e.ingredients).trim(),src:'Found by hand: '+(from.name||'online'),page:from.url||'',date:e.checked||from.checked||'',hand:true,img:'',tags:[],cats:''}}
 function srcCard(code){const e=SRCS&&SRCS.get(String(code||'').replace(/\D/g,''));if(!e||!e.sources.length)return'';
-  return`<div class="card srccard"><b>${ic('search')} Ingredient list found online</b><p class="note" style="margin:2px 0 8px">Checked by hand for ${esc(e.brand)} ${esc(e.name)}. Open one, check it matches the box, and paste the list here to check it.</p>
+  return`<div class="card srccard"><b>${ic('search')} Ingredient list found online</b><p class="note" style="margin:2px 0 8px">Checked by hand for ${esc(e.brand)} ${esc(e.name)}${e.checked?' on '+esc(fmtD(e.checked)):''}. ${String(e.ingredients||'').trim()?'This list is used for the verdict. The pages below are where it was found.':'Open one, check it matches the box, and paste the list here to check it.'}</p>
    <div class="srclinks">${e.sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener"><span>${esc(s.name)}</span><small>${esc(s.what||'')}</small></a>`).join('')}</div></div>`}
 const leaf=st=>st?`<span class="vleaf" title="${esc(LEAF_T[st]||'Vegan')}" aria-label="Vegan">${ic('leaf')}</span>`:'';
 const leafOf=(p,a)=>leaf(veganState(p,a&&a.best?a.best.items:parseList(((p.sources||[])[0]||{}).raw||p.ing||'')));
@@ -1719,13 +1723,14 @@ function scopeHint(){const gs=$('#gs');if(gs)gs.placeholder=SCOPE_HINT[ui.scope]
 function runQuick(x){const q=ui.quick;if(!q||!x)return;
   Object.assign(q,{name:x.name,brand:x.brand||ui.qlook.brand,ean:x.code||'',img:x.img||'',page:pageUrl(x),tags:x.tags||[],cats:x.cats||'',cat:typeOf(x),matched:true});delete ui.alt2[q.id];
   ui.qlook={brand:q.brand,name:x.name,ean:x.code||ui.qlook.ean};ui.qfound=[];
-  if(x.ing){q.sources=[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:pageUrl(x),raw:x.ing}];ui.draft.raw=x.ing;ui.qmsg=x.us?'Ingredients from USDA FoodData Central (US label data). The version sold here can differ, so check the label.':'';ui.qpaste=false}
+  if(x.ing){q.sources=[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:pageUrl(x),raw:x.ing}];ui.draft.raw=x.ing;ui.qmsg=x.hand?'Ingredient list found by hand ('+x.src.replace(/^Found by hand: /,'')+(x.date?', checked '+fmtD(x.date):'')+'). Check the label to be sure.':x.us?'Ingredients from USDA FoodData Central (US label data). The version sold here can differ, so check the label.':'';ui.qpaste=false}
   else{q.sources=[];ui.qmsg='Found in '+(x.src||'the database')+', but there\'s no ingredient list there yet, so it can\'t be checked.'+(ui.fdcTried?fdcNote():'')+' The links below help you find it.';ui.qpaste=true}
   render()}
 async function quickLookup(){const L=ui.qlook,ean=(L.ean||'').replace(/\s/g,'');ui.qbusy=true;ui.qmsg='';ui.qfound=[];renderDetail();
   try{
     if(/^\d{8,14}$/.test(ean)){let f=[],err=null;try{f=await lookupEan(ean,'cosmetic')}catch(e){err=e}let x=f.find(y=>y.ing)||f[0];
       ui.fdcTried=false;if((!x||!x.ing)&&(!x||x.cat==='food')){const u=await fdcByBarcode(ean);if(u)x=x?{...x,ing:u.ing,src:u.src,fdc:u.fdc,date:u.date,us:true,brand:x.brand||u.brand,name:x.name&&!/^Product \d/.test(x.name)?x.name:u.name}:u}
+      if(!x||!x.ing){const h=await handFor(ean);if(h)x=x?{...x,ing:h.ing,src:h.src,page:h.page,date:h.date,hand:true,us:false}:h}
       if(!x&&err)throw err;if(x){ui.qbusy=false;return runQuick(x)}
       ui.qnf=ean;ui.qmsg='Barcode '+ean+' isn\'t in Open Food Facts or Open Beauty Facts yet.'+(ui.fdcTried?fdcNote():'')+' Search for the product by name in the bar at the top, or scan another one.';ui.qpaste=true}
     else if(L.brand.trim()||L.name.trim()){let items=[];const cb=await cataBrand(L.brand.trim());

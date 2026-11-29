@@ -107,6 +107,8 @@ Search and flagging use **different code paths**, so a term can easily be findab
       variant from `findAlternatives` (catalogue / Open Food Facts first, then USDA by name) with Use this list. The
       find-the-list help has UK shop searches (Tesco, Sainsbury's, Ocado) for food. For barcodes without a name it links
       EAN-Search (names only, no ingredients; automated use needs a paid account).
+- [ ] Hand-found lists (`handFor`): an entry in `data/ingredient-sources.json` with a word-for-word `ingredients` list is
+      used as a source ("Found by hand: <site>") after Open Food Facts and USDA, in scans and in the update check.
 - [ ] Missing photos: `variantPhoto()` takes the photo of the same product in another size from its brand file
       (watchlist update check and scan card), shown with "Photo: same product, other size" (`imgVar`).
       One-tap setup: opening `…/#fdckey=KEY` saves the key on that device and strips it from the address.

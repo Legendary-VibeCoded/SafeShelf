@@ -62,7 +62,11 @@ USDA and Open Food Facts). Open Food Repo (Switzerland) is open but food-only an
 
 1. Find a page with the full list (shop, brand site, ingredient site).
 2. Check it's the same product: the barcode, or the exact name and size.
-3. Add an entry with the barcode, brand, name and the source links (`name`, `url`, `what`, `checked` date).
+3. Add an entry with the barcode, brand, name, `cat` (skin, hair or food) and the source links (`name`, `url`, `what`,
+   `checked` date; mark the page the list came from with `"list": true`).
+4. Optionally add `ingredients`: the list copied word for word from that page, in label order, plus a top-level
+   `checked` date. With it, the app uses the list for the verdict (labelled "found by hand") when the databases have
+   none. Leave it empty rather than retyping or guessing a list.
 
-Only links are stored, never copies of the pages. If you're adding a product anyway, also consider adding it to Open Beauty Facts, so it ends up in the catalogue for everyone.
+Only the ingredient list itself and links are stored, never copies of the pages. If you're adding a product anyway, also consider adding it to Open Beauty Facts, so it ends up in the catalogue for everyone.
 

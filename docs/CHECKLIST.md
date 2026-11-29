@@ -90,6 +90,11 @@ Search and flagging use **different code paths**, so a term can easily be findab
       `scanInMenu()`). Capture method `prefs.scanMode` = scan / photo / both (Settings only), buttons from `scanButtons()`.
       Results open in the card over the current page (`openSheet`/`renderSheet`/`closeSheet`, `#qsheet`, 1 s fade):
       watchlist / avoid / safe / scan another at the top (`sheetTop`, `sheetAct`). Back and Escape close the card.
+- [ ] Alternatives: no button; product pages show "Scroll down to find alternatives" and `altBottom()` loads them when
+      the bottom comes into view (`armAlts()`, IntersectionObserver; in the card the card is the scroll root).
+      `findAlternatives` only keeps candidates that share the database category (`specCat`) or have the product-type word
+      in their name (`altScore`); shared name words and brand rank them. Never trust the databases' full-text search alone:
+      "energy" matches the nutrition table of every product.
 - [ ] Quick check internals (`startScan`, `quickEan`, `quickLanding`): a scanned barcode goes through `quickLookup` → `runQuick`, so the result uses the same `analyze()` as everything else. The camera stops when leaving the page or hiding the app.
       `lookupEan` tries 12-digit codes as 13 digits with a leading 0 too (and the other way round), `offName()` accepts a
       name in any language (or the brand) for barcode hits, and a database that errors (e.g. 429) is reported as

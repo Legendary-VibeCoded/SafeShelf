@@ -100,6 +100,7 @@ Search and flagging use **different code paths**, so a term can easily be findab
       for a food barcode (or doesn't know it); also feeds "same product" alternatives by name. The key is `prefs.fdcKey`,
       entered in Settings → Barcode scan, stored in this browser only. NEVER put a key in the code or the repo: USDA
       deactivates keys found online. Without a key `DEMO_KEY` is used (a few lookups per hour).
+      One-tap setup: opening `…/#fdckey=KEY` saves the key on that device and strips it from the address.
 - [ ] Lookup links (`lookupLinks`, cosmetics only, by brand + name): EWG Skin Deep, SkinSAFE (via a Google site search;
       their own search URL couldn't be verified), INCIDecoder. Also in `qnfHelp(code,p)`. These only open the sites, no data is copied.
 - [ ] Dashboard: group tags (`.dchips.dkinds`) are inverted so they don't look like list entries.

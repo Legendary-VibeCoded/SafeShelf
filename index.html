@@ -1078,6 +1078,9 @@ const addCard=p=>`<div class="card" style="margin-top:14px"><b>Not in the open d
 /* ---------- USDA FoodData Central (US branded foods, public domain) ----------
    Used only when Open Food Facts has no ingredient list. The API key lives in this browser (Settings), never in the code. */
 const fdcKey=()=>String(prefs.fdcKey||'').trim()||'DEMO_KEY';
+/* one-tap setup: opening …/#fdckey=KEY saves the key on this device. The part after # never reaches any server, and is removed from the address right away */
+(()=>{try{const m=location.hash.match(/(?:^#|&)fdckey=([A-Za-z0-9]{20,60})(?:&|$)/);if(!m)return;prefs.fdcKey=m[1];savePrefs();
+  history.replaceState(history.state,'',location.pathname+location.search);setTimeout(()=>toast('USDA key saved on this device'),800)}catch(e){}})();
 const titleCase=t=>String(t||'').toLowerCase().replace(/(^|[\s(/-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 async function fdcSearch(q,n){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
   try{const r=await fetch('https://api.nal.usda.gov/fdc/v1/foods/search?api_key='+encodeURIComponent(fdcKey())+'&dataType=Branded&pageSize='+(n||10)+'&query='+encodeURIComponent(q),{signal:ctl.signal});

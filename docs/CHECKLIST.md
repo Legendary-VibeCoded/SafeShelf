@@ -109,6 +109,10 @@ Search and flagging use **different code paths**, so a term can easily be findab
       EAN-Search (names only, no ingredients; automated use needs a paid account).
 - [ ] Hand-found lists (`handFor`): an entry in `data/ingredient-sources.json` with a word-for-word `ingredients` list is
       used as a source ("Found by hand: <site>") after Open Food Facts and USDA, in scans and in the update check.
+- [ ] Missing info (menu → Settings and data): `missingList()` = scans and search results without a list or photo
+      (`missNote`, `safeshelf-missing`, on this device only) + watchlist products without them, minus removed ones
+      (`safeshelf-missing-hide`) and ones solved since (list found, hand-found list added). Copy list (`missingText`) and
+      Send to GitHub (pre-filled public issue, label `missing-info`, only barcodes and names).
 - [ ] Missing photos: `variantPhoto()` takes the photo of the same product in another size from its brand file
       (watchlist update check and scan card), shown with "Photo: same product, other size" (`imgVar`).
       One-tap setup: opening `…/#fdckey=KEY` saves the key on that device and strips it from the address.

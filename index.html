@@ -374,6 +374,7 @@ body.sheetopen{overflow:hidden}
 @keyframes dhb{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(5px);opacity:1}}
 @media(prefers-reduced-motion:reduce){.downhint svg{animation:none}}
 .listdiv{border:0;border-top:2px solid var(--ink);margin:24px 0 18px;opacity:.85;max-width:720px}
+.mstag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--badbg);color:var(--bad);margin-right:2px}.mstag.ph{background:var(--hov);color:var(--mut)}
 </style>
 </head>
 <body>
@@ -732,7 +733,7 @@ function renderSide(){
    ${scanInMenu()?nav('quick','scan','Barcode Scan (EAN)',null,'',ui.view==='quick'):''}
    ${nav('diet','leaf','Broad filter',S.diet.length||null,'',ui.view==='diet')}
    ${sec('l','My lists',nav('f:all','list','Watchlist',cnt('all')||null,'',ui.view==='product','lc-chk'+(cnt('all')?' has':''))+nav('safe','check','Safe list',S.safe.length||null,'',ui.view==='safe','lc-ok'+(S.safe.length?' has':''))+nav('care','careic','Use with care',S.care.length||null,'',ui.view==='care','lc-care'+(S.care.length?' has':''))+nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid','lc-bad'+(S.allergens.length?' has':'')))}
-   ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('settings','gear','Settings',null,'',ui.view==='settings')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
+   ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('missing','alert','Missing info',missingList().length||null,'',ui.view==='missing')+nav('settings','gear','Settings',null,'',ui.view==='settings')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
    ${sec('r','Recent',recent.map(({p})=>{const a=A.find(r=>r.p===p).a;return`<button class="nav" data-act="sel:${esc(p.id)}" ${ui.view==='product'&&S.sel===p.id?'aria-current="true"':''}><i class="rdot s-${a.status}"></i><span>${esc(p.name)}</span></button>`}).join(''))}
    <div class="foot"><i></i><span id="sync">${esc(syncText)}</span></div>`}
 function renderBell(){const btn=$('#bell'),dot=$('#bdot');if(!btn)return;
@@ -926,6 +927,7 @@ function renderDetailInner(target){
     <div class="row" style="margin:0"><button class="btn" type="submit">Add to watchlist</button><button class="btn quiet" type="button" data-act="home">Cancel</button></div></form>`;setupForm();return}
   if(ui.view==='dash'){el.innerHTML=dashHTML();wireImgs(el);return}
   if(ui.view==='settings'){el.innerHTML=settingsHTML();return}
+  if(ui.view==='missing'){el.innerHTML=missingPage();return}
   if(ui.view==='care'){const A=S.products.map(p=>({p,a:analyze(p)})).filter(r=>r.a.care&&r.a.care.length).sort((x,y)=>(y.a.status==='care')-(x.a.status==='care'));
     const prow=({p,a})=>`<button class="arow carep${a.status==='care'?' on':''}" data-act="sel:${esc(p.id)}"><span class="dot s-${a.status}"></span><div><b>${esc(p.name)}</b><small>${esc(p.brand||'')}${p.brand?' · ':''}${a.care.map(h=>h.name+' ('+(h.pos==='high'?'near the top':h.pos==='mid'?'middle':'low')+')').join(', ')}</small></div></button>`;
     el.innerHTML=`<h2>Use with care</h2><p class="lead">Ingredients that are fine in small amounts but that you don't want a lot of. Ingredient lists go from most to least, so ShelfLove looks at where they are in the list:</p>
@@ -1023,7 +1025,7 @@ function renderDetailInner(target){
     ${p.quick&&p.sources.length?`<div class="row"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Start over</button></div>`:''}
     ${altBottom(p)}`}`}
 }
-function render(){if(ui.view!=='quick'&&!ui.sheet&&SCAN.stream)stopScan();if(typeof saveView==='function'){queueMicrotask(saveView);queueMicrotask(syncHistory)}if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet','quick','care'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
+function render(){if(ui.view!=='quick'&&!ui.sheet&&SCAN.stream)stopScan();if(typeof saveView==='function'){queueMicrotask(saveView);queueMicrotask(syncHistory)}if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet','quick','care','missing'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
 
 /* ---------- storage ---------- */
 let syncText='Saved on this device.';
@@ -1479,7 +1481,7 @@ function altPanel(p){const m=ui.alt2[p.id];if(!m&&!ui.alts)return'';let h='';
   if(sample)h+=`<div class="row"><button class="btn ghost" data-act="alt" ${ui.busy?'disabled':''}>Ask Claude for more ideas</button></div>`;
   if(ui.alts)h+=`<div class="alts">${ui.alts.length?ui.alts.map((x,i)=>`<div class="card src"><div><b>${esc(x.name)}</b> · ${esc(x.brand)}<p>${esc(x.why)}</p>${shopLinks({name:x.name,brand:x.brand,cat:p.cat},'mini')}</div><button class="btn quiet" data-act="watch:${i}">Watch and check</button></div>`).join(''):'<p class="note">No suggestions came back.</p>'}<p class="note">Ideas from Claude's general knowledge, which can be out of date. Check each one before buying.</p></div>`;
   return`<div class="card" style="margin-top:14px"><b>Alternatives</b>${h}</div>`}
-function openPreview(x){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;clearDraft();ui.draft.kind='label';runQuick(x);toDetail()}
+function openPreview(x){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;clearDraft();ui.draft.kind='label';ui.fromSearch=true;try{runQuick(x)}finally{ui.fromSearch=false}toDetail()}
 function openLookup(L){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:L.brand||'',name:L.name||'',ean:L.ean||''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;clearDraft();ui.draft.kind='label';render();toDetail();quickLookup()}
 function saveQuick(name,brand){const p=ui.quick;if(!p)return;guardWatch({name,brand,code:p.ean||''},()=>saveQuick2(name,brand,p))}
 function saveQuick2(name,brand,p,stay){
@@ -1720,7 +1722,7 @@ function setupGlobal(){const gs=$('#gs');if(!gs||gs.dataset.ok)return;gs.dataset
   const sc=$('#gscope');if(sc){sc.value=ui.scope;scopeHint();sc.addEventListener('change',()=>{ui.scope=sc.value;try{localStorage.setItem('safeshelf-scope',ui.scope)}catch(e){}scopeHint();gs.focus();gsCombo.redraw()})}}
 const SCOPE_HINT={all:'Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)',ing:'Search ingredients: name, E-number or CI number (e.g. coconut, panthenol, E471)',prod:'Search products: brand, name or barcode',brand:'Search brands (e.g. Andrélon, Neutral)',inci:'Paste a whole ingredient list from a label, shop or INCI Beauty to check it at once'};
 function scopeHint(){const gs=$('#gs');if(gs)gs.placeholder=SCOPE_HINT[ui.scope]||SCOPE_HINT.all}
-function runQuick(x){const q=ui.quick;if(!q||!x)return;
+function runQuick(x){const q=ui.quick;if(!q||!x)return;if(ui.qlookup||ui.fromSearch){const f=ui.fromSearch;setTimeout(()=>{const s0=ui.fromSearch;ui.fromSearch=f;missNote(x);ui.fromSearch=s0},0)}
   Object.assign(q,{name:x.name,brand:x.brand||ui.qlook.brand,ean:x.code||'',img:x.img||'',page:pageUrl(x),tags:x.tags||[],cats:x.cats||'',cat:typeOf(x),matched:true});delete ui.alt2[q.id];
   ui.qlook={brand:q.brand,name:x.name,ean:x.code||ui.qlook.ean};ui.qfound=[];
   if(x.ing){q.sources=[{id:uid(),kind:'database',where:x.src,date:x.date||today(),url:pageUrl(x),raw:x.ing}];ui.draft.raw=x.ing;ui.qmsg=x.hand?'Ingredient list found by hand ('+x.src.replace(/^Found by hand: /,'')+(x.date?', checked '+fmtD(x.date):'')+'). Check the label to be sure.':x.us?'Ingredients from USDA FoodData Central (US label data). The version sold here can differ, so check the label.':'';ui.qpaste=false}
@@ -1869,6 +1871,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='fdcclear'){prefs.fdcKey='';savePrefs();flashSaved();render();return}
   if(act==='goprod'){if(!S.products.some(x=>x.id===arg))return;S.sel=arg;ui.view='product';ui.filter='all';ui.cat='all';ui.flash=arg;render();
     requestAnimationFrame(()=>{const t=$('#list [data-act="sel:'+arg+'"]');if(t){t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2400)}});return}
+  if(act==='missing'){ui.view='missing';render();scrollTo({top:0,behavior:'instant'});return}
+  if(act==='msdrop'){missDrop(arg);render();return}
+  if(act==='msclear'){try{localStorage.removeItem(MISS_KEY)}catch(e){}ui.missHide=missingList().map(m=>m.key);try{localStorage.setItem(MISS_HIDE,JSON.stringify(ui.missHide))}catch(e){}render();return}
+  if(act==='mscopy'){const t=missingText(false);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('List copied. Paste it in a message.'),()=>{const ta=$('#mstext');if(ta){ta.hidden=false;ta.select()}toast('Select the text below and copy it.')});return}
+  if(act==='msgh'){const body=missingText(true),url='https://github.com/Legendary-VibeCoded/SafeShelf/issues/new?title='+encodeURIComponent('Missing ingredient lists / photos ('+missingList().length+')')+'&labels=missing-info&body='+encodeURIComponent(body);window.open(url,'_blank','noopener');return}
   if(act==='rescan'){lookupToCard(arg);return}
   if(act==='rsclear'){try{localStorage.removeItem(SCANS_KEY)}catch(e){}renderDetail();return}
   if(act==='smode'){prefs.scanMode=['scan','photo','both'].includes(arg)?arg:'both';savePrefs();flashSaved();render();return}
@@ -1995,6 +2002,36 @@ function quickLanding(){const sc=ui.scanning;
    <form id="fqean" class="row" style="margin:12px 0 0;max-width:520px"><input id="qean" inputmode="numeric" autocomplete="off" placeholder="Or type the barcode number" aria-label="Barcode number" style="flex:1 1 200px"><button class="btn quiet" type="submit">Check</button></form>
    ${recentScans()}
    <p class="note" style="margin-top:14px">You can also search for any product by name in the bar at the top. You can change how barcodes are captured in Settings → Barcode scan.</p>`}
+/* ---------- missing info: products without an ingredient list or photo (kept on this device only) ---------- */
+const MISS_KEY='safeshelf-missing',MISS_HIDE='safeshelf-missing-hide';
+function missGet(){try{const v=JSON.parse(localStorage.getItem(MISS_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function missSet(l){try{localStorage.setItem(MISS_KEY,JSON.stringify(l.slice(0,300)))}catch(e){}}
+const missKey=x=>x.ean||x.code?'e:'+String(x.ean||x.code):'n:'+norm((x.brand||'')+' '+(x.name||''));
+function missNote(x){if(!x||!(x.code||x.name))return;const k=missKey(x),hasIng=!!String(x.ing||'').trim(),hasImg=!!x.img;let l=missGet().filter(m=>m.key!==k);
+  if(!hasIng||!hasImg)l.unshift({key:k,ean:String(x.code||''),name:x.name&&!/^Product \d/.test(x.name)?x.name:'',brand:x.brand||'',cat:x.cat||'',ing:hasIng,img:hasImg,from:ui.fromSearch?'search':'scan',t:Date.now()});
+  missSet(l)}
+function missDrop(k){missSet(missGet().filter(m=>m.key!==k));const h=new Set(ui.missHide||[]);h.add(k);ui.missHide=[...h];try{localStorage.setItem(MISS_HIDE,JSON.stringify(ui.missHide))}catch(e){}}
+/* everything currently missing: stored scans/searches + watchlist products, minus what has been sorted out since */
+function missingList(){if(!ui.missHide){try{ui.missHide=JSON.parse(localStorage.getItem(MISS_HIDE)||'[]')}catch(e){ui.missHide=[]}}const hide=new Set(ui.missHide),out=new Map();
+  const hand=k=>{const e=SRCS&&k.startsWith('e:')&&SRCS.get(k.slice(2));return!!(e&&String(e.ingredients||'').trim())};
+  S.products.forEach(p=>{const ing=(p.sources||[]).length>0,img=!!(p.img||p.photo);if(ing&&img)return;const k=missKey(p);if(hide.has(k)&&!ing)return;
+    out.set(k,{key:k,ean:p.ean||'',name:p.name,brand:p.brand||'',cat:p.cat||'',ing,img,from:'watchlist',pid:p.id,t:Date.parse(p.added||'')||0})});
+  missGet().forEach(m=>{if(out.has(m.key)||hide.has(m.key))return;const w=S.products.find(p=>missKey(p)===m.key);if(w&&(w.sources||[]).length&&(w.img||w.photo))return;out.set(m.key,m)});
+  return[...out.values()].filter(m=>!(m.ing===false&&hand(m.key))).filter(m=>!m.ing||!m.img).sort((a,b)=>(a.ing?1:0)-(b.ing?1:0)||(b.t||0)-(a.t||0))}
+function missingText(md){const l=missingList();const miss=m=>[m.ing?'':'ingredient list',m.img?'':'photo'].filter(Boolean).join(' + ');
+  if(!md)return'ShelfLove: products without an ingredient list or photo ('+l.length+')\n\n'+l.map(m=>'- '+[m.brand,m.name||'(no name)'].filter(Boolean).join(' · ')+(m.ean?' · barcode '+m.ean:'')+' · missing: '+miss(m)).join('\n');
+  let rows=l.map(m=>'| '+(m.ean||'–')+' | '+(m.brand||'').replace(/\|/g,'/')+' | '+(m.name||'(no name)').replace(/\|/g,'/')+' | '+miss(m)+' | '+(m.cat||'')+' |'),body='';
+  const head='Products ShelfLove found without an ingredient list or photo. Only barcodes and product names, nothing personal.\n\n| Barcode | Brand | Name | Missing | Type |\n|---|---|---|---|---|\n';
+  for(const r of rows){if((head+body+r).length>5500){body+='| … | | (more: use Copy list in the app) | | |\n';break}body+=r+'\n'}return head+body}
+function missingPage(){const l=missingList(),FROM={scan:'scanned',search:'from search',watchlist:'on your watchlist'};
+  return`<h2>Missing info</h2><p class="lead">Products ShelfLove found without an ingredient list or a photo. This list is kept on this device only. Share it when you want, so the missing lists can be looked up and added to ShelfLove's collection.</p>
+   ${l.length?`<div class="row" style="margin:0 0 14px"><button class="btn" data-act="mscopy">Copy list</button><button class="btn quiet" data-act="msgh">Send to GitHub</button><button class="linkbtn" data-act="msclear">Clear list</button></div>
+   <p class="note" style="margin:-6px 0 14px">Send to GitHub opens a new issue in the ShelfLove repository with the list filled in, ready to check and submit. Issues there are public: only barcodes and product names are included, nothing personal.</p>
+   <textarea id="mstext" hidden readonly style="width:100%;min-height:140px;margin-bottom:12px">${esc(missingText(false))}</textarea>
+   <div class="alist">${l.map(m=>`<div class="arow"><div><b>${esc([m.brand,m.name||(m.ean?'Barcode '+m.ean:'Unnamed product')].filter(Boolean).join(' · '))}</b>
+     <small>${[m.ing?'':'<span class="mstag">No ingredient list</span>',m.img?'':'<span class="mstag ph">No photo</span>'].join(' ')} ${esc([m.ean&&m.name?'barcode '+m.ean:'',FROM[m.from]||'',m.t?fmtWhen(m.t):''].filter(Boolean).join(' · '))}</small></div>
+     <div class="row" style="margin:0;flex:none">${m.pid?`<button class="btn quiet" data-act="goprod:${esc(m.pid)}">Open</button>`:m.ean?`<button class="btn quiet" data-act="rescan:${esc(m.ean)}">Check again</button>`:''}<button class="btn quiet" data-act="msdrop:${esc(m.key)}" aria-label="Remove from this list">Remove</button></div></div>`).join('')}</div>`
+   :'<div class="card"><p class="note" style="margin:0">Nothing missing right now. Products without an ingredient list or photo show up here when you scan, search or add them.</p></div>'}`}
 /* ---------- recent scans ---------- */
 const SCANS_KEY='safeshelf-scans';
 function scansGet(){try{const v=JSON.parse(localStorage.getItem(SCANS_KEY)||'[]');return Array.isArray(v)?v.filter(x=>x&&/^\d{8,14}$/.test(x.ean)):[]}catch(e){return[]}}
@@ -2043,7 +2080,7 @@ async function lookupToCard(code){code=String(code||'').replace(/\D/g,'');
   if(ui.view!=='quick')toast('Looking up '+code+'…',null,2500);
   try{await quickLookup()}finally{ui.qlookup=false}
   recordScan(code);openSheet();
-  const q=ui.quick;if(q&&q.matched&&!q.img)variantPhoto(q).then(im=>{if(im&&ui.quick===q){q.img=im;q.imgVar=true;renderSheet()}})}
+  const q=ui.quick;if(q&&q.matched&&!q.img)variantPhoto(q).then(im=>{if(im&&ui.quick===q){q.img=im;q.imgVar=true;renderSheet();ui.qlookup=true;missNote({...q,code:q.ean,ing:(q.sources[0]||{}).raw||''});ui.qlookup=false}})}
 function sheetAct(a){const q=ui.quick;if(a==='close')return closeSheet();if(a==='photo')return startCapture('photo');if(a==='live')return startCapture('live');
   if(a==='again'){const m=scanMode(),live=m==='scan'&&canScan();if(live)return closeSheet(false,()=>startCapture('live'));startCapture('photo');return closeSheet()}
   if(!q||!q.ean&&!q.name)return;const x={name:q.name||'Product '+q.ean,brand:q.brand||'',code:q.ean||''};
@@ -2144,7 +2181,7 @@ function tourPlace(){if(!tour.els)return;const st=TOUR[tour.i];const{h,c}=tour.e
       if(i%3===1)h.style.color='var(--bad)';document.body.appendChild(h);h.addEventListener('animationend',()=>h.remove())}})})();
 window.ShelfLoveDebug={parseList,dietCheck,DIETS,veganState,analyze,catalog,knownIng,norm,termAlts,GROUPS,ENUMS,E2CI};
 /* stay on the same page after a refresh or pull-down (per tab, so a fresh visit still opens the dashboard) */
-const VIEWKEY='safeshelf-view',VIEWS=['dash','product','diet','avoid','care','safe','quick','settings','backup','help'];
+const VIEWKEY='safeshelf-view',VIEWS=['dash','product','diet','avoid','care','safe','quick','settings','backup','help','missing'];
 function saveView(){try{sessionStorage.setItem(VIEWKEY,JSON.stringify({view:ui.view,filter:ui.filter,cat:ui.cat,sel:S.sel,setTab:ui.setTab,afilt:ui.afilt,sfilt:ui.sfilt,y:Math.round(scrollY)}))}catch(e){}}
 function restoreView(){let v=null;try{v=JSON.parse(sessionStorage.getItem(VIEWKEY)||'null')}catch(e){}
   if(!v||!VIEWS.includes(v.view))return 0;

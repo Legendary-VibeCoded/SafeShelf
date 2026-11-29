@@ -659,12 +659,16 @@ function allergenLabel(a){return a.type==='rule'?(RULE_MODES[a.mode]||'Contains'
 // brands and products on the avoid list
 const ingAvoid=()=>S.allergens.filter(x=>x.type==='group'||x.type==='term'||x.type==='rule');
 // custom text rules: an ingredient name that contains / begins with / ends with a piece of text
-const RULE_MODES={contains:'Contains',starts:'Begins with',ends:'Ends with'};
+const RULE_MODES={contains:'Contains',starts:'Begins with',ends:'Ends with',wild:'Matches pattern'};
+// * stands for any words: "geranium * oil" matches geranium maculatum oil, geranium oil, …
+function wildRx(text){const parts=String(text||'').split('*').map(x=>norm(x)).filter(Boolean);return parts.length?rx(parts.map(esc_re).join('.*')):/$^/}
+const hasWild=t=>/\*/.test(String(t||''))&&String(t).replace(/[\s*]/g,'').length>=2;
 // safe list: products and ingredients she knows are fine; they win over the avoid list
 const safeProduct=x=>x?S.safe.find(a=>a.type==='product'&&sameProduct(a,x)):null;
 const safeOfC=c=>c&&c.kind!=='group'?S.safe.find(a=>a.type==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(a.term))):null;
 function safeIng(it){if(!S.safe.length)return null;const names=[it.name,...(it.parts||[])].filter(Boolean);return S.safe.find(a=>(a.type==='term'&&termAlts(a).some(x=>names.includes(norm(x))))||(a.type==='rule'&&ruleHit(it,a)))}
 function ruleHit(it,a){const t=norm(a.text||'');if(t.length<2)return false;const names=[it.name,...(it.parts||[])].filter(Boolean);
+  if(a.mode==='wild'){const r=wildRx(a.text);return r.test(it.full)||names.some(n=>r.test(n))}
   if(a.mode==='starts')return names.some(n=>n.startsWith(t));if(a.mode==='ends')return names.some(n=>n.endsWith(t));return it.full.includes(t)||names.some(n=>n.includes(t))}
 const sameProduct=(a,p)=>!!((a.code&&(p.ean===a.code||p.code===a.code))||(a.name&&norm(a.name)===norm(p.name||'')&&norm(a.brand||'')===norm(p.brand||'')));
 const avoidedBrand=b=>b?S.allergens.find(a=>a.type==='brand'&&norm(a.brand)===norm(b)):null;
@@ -801,7 +805,7 @@ function renderAllergens(){const el=$('#al');if(!el)return;
     const nm=(a,f)=>a.length>2?a.slice(0,2).map(lk).join(', ')+` and <button type="button" class="implink" data-act="f:${f}">${a.length-2} more</button>`:a.map(lk).join(' and ');
     return[o.bad.length?`<span class="r">Not safe: ${nm(o.bad,'bad')}</span>`:'',o.chk.length?`<span class="a">Needs a look: ${nm(o.chk,'attn')}</span>`:''].filter(Boolean).join(' · ')};
   el.innerHTML=S.allergens.length?(list.length?'':`<p class="note" style="margin:0">${{product:'No products on your avoid list. Search for a product in the bar at the top and tap Add to avoid list.',brand:'No brands on your avoid list. Search for a brand in the bar at the top and tap Add to avoid list.',ing:'No ingredients on your avoid list yet. Search for one in the bar at the top.'}[ui.afilt]||'Nothing of this kind on your list.'}</p>`)+list.map(x=>{const g=x.type==='group'&&GROUPS[x.key];
-    const o=imp.get(x.id);return`<div class="arow${x===S.allergens[S.allergens.length-1]&&ui.view==='avoid'&&ui.justAdded===x.id?' new':''}${o?' im-'+o.lv:''}"><div><b>${esc(allergenLabel(x))}</b>${o?`<small class="imp">${impLine(o)}</small>`:''}<small>${esc(x.type==='rule'?'Custom rule · flags any ingredient whose name '+({contains:'contains',starts:'begins with',ends:'ends with'}[x.mode]||'contains')+' “'+x.text+'”':x.type==='brand'?'Brand · every product from '+x.brand+' is marked Not safe':x.type==='product'?(x.brand?x.brand+' · ':'')+'Product · always marked Not safe':g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):((a=>a.length>1?'Flags ingredients mentioning '+a.join(', '):'Flags any ingredient containing “'+x.term+'”')(termAlts(x).filter(a=>!isPat(a)))))}</small></div><span class="rowbtns">${x.type!=='brand'?`<button class="btn quiet" data-act="mvcare:${esc(x.id)}" title="Fine in small amounts after all">Move to use with care</button>`:''}<button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></span></div>`}).join('')
+    const o=imp.get(x.id);return`<div class="arow${x===S.allergens[S.allergens.length-1]&&ui.view==='avoid'&&ui.justAdded===x.id?' new':''}${o?' im-'+o.lv:''}"><div><b>${esc(allergenLabel(x))}</b>${o?`<small class="imp">${impLine(o)}</small>`:''}<small>${esc(x.type==='rule'?'Custom rule · flags any ingredient whose name '+({contains:'contains',starts:'begins with',ends:'ends with',wild:'matches'}[x.mode]||'contains')+' “'+x.text+'”':x.type==='brand'?'Brand · every product from '+x.brand+' is marked Not safe':x.type==='product'?(x.brand?x.brand+' · ':'')+'Product · always marked Not safe':g?g.desc+(g.maybe.length?' · also warns about ingredients '+g.why:''):((a=>a.length>1?'Flags ingredients mentioning '+a.join(', '):'Flags any ingredient containing “'+x.term+'”')(termAlts(x).filter(a=>!isPat(a)))))}</small></div><span class="rowbtns">${x.type!=='brand'?`<button class="btn quiet" data-act="mvcare:${esc(x.id)}" title="Fine in small amounts after all">Move to use with care</button>`:''}<button class="btn quiet" data-act="rma:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></span></div>`}).join('')
     :'<p class="note" style="margin:0">Nothing on your list yet. Search above for what you react to.</p>'}
 const sug={items:[],i:0};
 function suggest(){const inp=$('#at');const q=norm(inp.value);CAT=CAT||catalog();
@@ -914,7 +918,7 @@ const RULE_LIST={'':{title:'Custom text rule',blurb:'Flag every ingredient whose
   '-c':{title:'Use-with-care text rule',blurb:'Mark every ingredient whose name contains, begins or ends with a piece of text as use with care, for example everything containing <i>alcohol denat</i>.',ex:'alcohol denat',verb:'Would mark as use with care'}};
 function ruleCard(x){const L=RULE_LIST[x];return`<div class="card rulecard"><b>${L.title}</b><p class="note" style="margin:4px 0 10px">${L.blurb}</p>
       <form id="frule${x}" class="rulef"><select id="rmode${x}" aria-label="Rule type">${Object.entries(RULE_MODES).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><input id="rtext${x}" autocomplete="off" placeholder="e.g. ${L.ex}" aria-label="Text" maxlength="60"><button class="btn" type="submit">Add rule</button></form>
-      <p class="note" id="rprev${x}" style="margin:8px 0 0"></p></div>`}
+      <p class="note" style="margin:6px 0 0">Tip: with <b>Matches pattern</b>, * stands for any words, so <i>geranium * oil</i> catches geranium maculatum oil.</p><p class="note" id="rprev${x}" style="margin:8px 0 0"></p></div>`}
 function rulePreview(x=''){const L=RULE_LIST[x]||RULE_LIST[''],el=$('#rprev'+x);if(!el)return;const text=$('#rtext'+x).value.trim(),mode=$('#rmode'+x).value;if(norm(text).length<2){el.textContent='';return}
   const r={mode,text},hits=new Map();S.products.forEach(p=>(p.sources||[]).forEach(s=>parseList(s.raw).forEach(it=>{if(ruleHit(it,r)){if(!hits.has(it.name))hits.set(it.name,new Set());hits.get(it.name).add(p.name)}})));
   if(!hits.size){el.textContent=S.products.length?'Nothing on your watchlist matches this yet. It will also apply to future products.':'It will apply to any product whose ingredients match.';return}
@@ -984,7 +988,7 @@ function renderDetailInner(target){
      <ul class="carehow"><li><b>Near the top or in the middle:</b> a fair amount, so the product turns <span class="ctag">orange</span>.</li><li><b>Low in the list:</b> a small amount, so it stays fine, with a note.</li><li><b>Two or more</b> of these in one product: orange too, because together they add up.</li></ul>
      ${S.care.length?'':`<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, search for it in the bar at the top and tap <b>Use with care</b> next to it, or paste a whole list below.</span><button class="btn" data-act="search">Search to add</button></div>`}
      <h3>On your list${S.care.length?' ('+S.care.length+')':''}</h3>${S.care.length?kindChips(S.care,f,'cf',['all','ing','product']):''}
-     <div class="alist">${S.care.length?(list.length?'':`<p class="note" style="margin:0">${listEmpty(f)}</p>`)+list.map(e=>{const o=imp.get(e.id);return`<div class="arow care${ui.justCare===e.id?' new':''}${o&&o.big.length?' im-care':''}"><div><b>${esc(careLabel(e))}</b>${o&&(o.big.length||o.low.length)?`<small class="imp">${[o.big.length?`<span class="c">${e.type==='product'?'On your watchlist':'A fair amount in: '+prodLinks(o.big)}</span>`:'',o.low.length?`<span class="m">A little in: ${prodLinks(o.low)}</span>`:''].filter(Boolean).join(' · ')}</small>`:''}<small>${e.type==='product'?esc((e.brand?e.brand+' · ':'')+'Product · fine now and then'):esc((e.type==='group'?((GROUPS[e.key]||{}).desc||'Ingredient group'):e.type==='rule'?'Text rule · ingredients whose name '+({contains:'contains',starts:'begins with',ends:'ends with'}[e.mode]||'contains')+' “'+e.text+'”':'Ingredient'+((a=>a.length?' (also as '+a.slice(0,4).join(', ')+')':'')(termAlts(e).filter(a=>!isPat(a)).slice(1))))+' · fine in small amounts')}</small></div><span class="rowbtns"><button class="btn quiet" data-act="mvavoid:${esc(e.id)}" title="Not even in small amounts">Move to avoid list</button><button class="btn quiet" data-act="rmcare:${esc(e.id)}">Remove</button></span></div>`}).join(''):'<p class="note" style="margin:0 0 8px">Nothing here yet.</p>'}</div>
+     <div class="alist">${S.care.length?(list.length?'':`<p class="note" style="margin:0">${listEmpty(f)}</p>`)+list.map(e=>{const o=imp.get(e.id);return`<div class="arow care${ui.justCare===e.id?' new':''}${o&&o.big.length?' im-care':''}"><div><b>${esc(careLabel(e))}</b>${o&&(o.big.length||o.low.length)?`<small class="imp">${[o.big.length?`<span class="c">${e.type==='product'?'On your watchlist':'A fair amount in: '+prodLinks(o.big)}</span>`:'',o.low.length?`<span class="m">A little in: ${prodLinks(o.low)}</span>`:''].filter(Boolean).join(' · ')}</small>`:''}<small>${e.type==='product'?esc((e.brand?e.brand+' · ':'')+'Product · fine now and then'):esc((e.type==='group'?((GROUPS[e.key]||{}).desc||'Ingredient group'):e.type==='rule'?'Text rule · ingredients whose name '+({contains:'contains',starts:'begins with',ends:'ends with',wild:'matches'}[e.mode]||'contains')+' “'+e.text+'”':'Ingredient'+((a=>a.length?' (also as '+a.slice(0,4).join(', ')+')':'')(termAlts(e).filter(a=>!isPat(a)).slice(1))))+' · fine in small amounts')}</small></div><span class="rowbtns"><button class="btn quiet" data-act="mvavoid:${esc(e.id)}" title="Not even in small amounts">Move to avoid list</button><button class="btn quiet" data-act="rmcare:${esc(e.id)}">Remove</button></span></div>`}).join(''):'<p class="note" style="margin:0 0 8px">Nothing here yet.</p>'}</div>
      <hr class="listdiv"><div style="max-width:720px">${ruleCard('-c')}${bulkCard('care')}</div>
      <hr class="listdiv">
      <h3>Products on your watchlist</h3>${S.care.length?`<p class="note" style="margin:0 0 10px">${careSentence(A.length)}.</p>`:'<p class="note">Add an ingredient above to see which products contain it.</p>'}${A.length?`<div class="alist">${A.map(prow).join('')}</div>`:''}
@@ -1588,7 +1592,8 @@ let BIDX=null;
 function bulkIndex(){if(BIDX)return BIDX;const m=new Map(),m2=new Map(),m3=new Map(),put=(M,x,c)=>{const k=x&&norm(x);if(k&&!M.has(k))M.set(k,c)};CAT=CAT||catalog();
   CAT.forEach(c=>{if(c.kind==='group'){const g=GROUPS[c.key];[c.label,c.key,...g.exact].forEach(x=>put(m,x,c));g.hit.filter(h=>!isPat(h)).forEach(h=>put(m3,h,c))}
     else{[c.term,c.label,c.name,...(c.ids||[])].forEach(x=>put(m,x,c));plainAlts(c.alts).forEach(x=>put(m2,x,c))}});return BIDX={m,m2,m3}}
-function bulkFind(line){const I=bulkIndex(),s0=line.replace(/\[[^\]]*\]?/g,' ').trim(),first=s0.split(/\s{2,}/)[0].trim(),tries=[];
+function bulkFind(line){const w=line.replace(/\[[^\]]*\]?/g,' ').split(/\s{2,}/)[0].trim();if(hasWild(w))return{c:null,t:w,wild:true};return bulkFindPlain(line)}
+function bulkFindPlain(line){const I=bulkIndex(),s0=line.replace(/\[[^\]]*\]?/g,' ').trim(),first=s0.split(/\s{2,}/)[0].trim(),tries=[];
   [s0,first,first.replace(/\([^)]*\)/g,' ').replace(/\s+/g,' '),first.replace(/^\(-\)\s*/,''),first.replace(/^[-–()\s]+|[-–\s]+$/g,'')].forEach(x=>{x=x.trim();if(x&&!tries.includes(x))tries.push(x)});
   for(const t of tries){const k=norm(t);for(const M of[I.m,I.m2,I.m3]){const c=M.get(k);if(c)return{c,t:first}}}
   const mt=bulkContains(first.replace(/\*/g,' '));if(mt)return{c:mt,t:first};
@@ -1603,12 +1608,13 @@ function bulkSplit(text){const out=[];let cur='',d=0;const t=String(text||'');
     const cut=ch==='\n'||ch==='\r'||(d===0&&(ch===';'||(ch===','&&!(/\d/.test(t[i-1]||'')&&/\d/.test(t[i+1]||'')))));
     if(cut){out.push(cur);cur=''}else cur+=ch}out.push(cur);
   return out.map(l=>l.replace(/\[[^\]]*\]?/g,' ').trim()).filter(l=>l&&/[a-z0-9]/i.test(l)).slice(0,500)}
-function bulkRows(text){return bulkSplit(text).map(line=>{const{c,t}=bulkFind(line);return t?{line,t,c,removed:false}:null}).filter(Boolean)}
+function bulkRows(text){return bulkSplit(text).map(line=>{const{c,t,wild}=bulkFind(line);return t?{line,t,c,wild:!!wild,removed:false}:null}).filter(Boolean)}
 // paste-a-list works on three lists; each keeps its own box, result and Removed list
 const BL={avoid:{x:'',name:'your avoid list',short:'avoid list'},safe:{x:'-s',name:'your safe list',short:'safe list'},care:{x:'-c',name:'use with care',short:'use-with-care list'}};
 const bst=L=>ui.bulks[L]||(ui.bulks[L]={text:'',rows:null,msg:''});
 const onListOf=(L,c,t)=>{if(!c)return(L==='avoid'?S.allergens:L==='safe'?S.safe:S.care).find(a=>a.type==='term'&&norm(a.term)===norm(t));return L==='avoid'?avoidOf(c):L==='safe'?(c.kind==='group'?null:safeOfC(c)):careOfC(c)};
-function bulkStatus(L){const seen=new Set(),B=bst(L);return(B.rows||[]).map(r=>{if(r.removed)return'removed';const c=r.c,key=c?(c.kind==='group'?'g:'+c.key:'t:'+norm(c.term)):'o:'+norm(r.t);
+function bulkStatus(L){const seen=new Set(),B=bst(L);return(B.rows||[]).map(r=>{if(r.removed)return'removed';const c=r.c,key=r.wild?'w:'+r.t.toLowerCase():c?(c.kind==='group'?'g:'+c.key:'t:'+norm(c.term)):'o:'+norm(r.t);
+  const listOf=K=>K==='avoid'?S.allergens:K==='safe'?S.safe:S.care;if(r.wild){const on=K=>listOf(K).some(a=>a.type==='rule'&&a.mode==='wild'&&norm(a.text)===norm(r.t));const st=seen.has(key)?'dup':on(L)?'have':(Object.keys(BL).find(K=>K!==L&&on(K))?'in-'+Object.keys(BL).find(K=>K!==L&&on(K)):'add');seen.add(key);return st}
   let st=c?'add':'own';const other=Object.keys(BL).find(K=>K!==L&&onListOf(K,c,r.t));
   if(seen.has(key))st='dup';else if(onListOf(L,c,r.t))st='have';else if(L==='safe'&&c&&c.kind==='group')st='nogrp';else if(other)st='in-'+other;seen.add(key);return st})}
 const bulkNew=L=>bulkStatus(L).filter(x=>x==='add'||x==='own').length;
@@ -1618,7 +1624,7 @@ function bulkCard(L){const B=bst(L),x=BL[L].x;return`<div class="card rulecard" 
       <div id="bulkres${x}">${bulkView(L)}</div></div>`}
 function bulkView(L){const b=bst(L);if(!b.rows)return b.msg?`<p class="note" style="margin:10px 0 0">${esc(b.msg)}</p>`:'';const R=b.rows,ST=bulkStatus(L),idx=k=>R.map((r,i)=>i).filter(i=>k(ST[i]));
   const note={have:'already on '+BL[L].name,dup:'same entry as a line above',nogrp:'groups can’t go on the safe list, skipped','in-avoid':'on your avoid list, skipped','in-safe':'on your safe list, skipped','in-care':'on use with care, skipped'};
-  const li=(i,btn)=>{const r=R[i],st=ST[i];return`<li class="b-${st.startsWith('in-')||st==='nogrp'?'safe':st}"><div><span>${esc(r.line)}</span>${r.c&&st!=='removed'?` → <b>${esc(bulkLabel(r.c))}</b>`:''}${note[st]?` <small>${note[st]}</small>`:''}</div>${btn}</li>`};
+  const li=(i,btn)=>{const r=R[i],st=ST[i];return`<li class="b-${st.startsWith('in-')||st==='nogrp'?'safe':st}"><div><span>${esc(r.line)}</span>${r.c&&st!=='removed'?` → <b>${esc(bulkLabel(r.c))}</b>`:r.wild&&st!=='removed'?` → <b>pattern rule</b> <small>(* = any words)</small>`:''}${note[st]?` <small>${note[st]}</small>`:''}</div>${btn}</li>`};
   const found=idx(s=>s!=='own'&&s!=='removed'),miss=idx(s=>s==='own'),gone=idx(s=>s==='removed'),n=bulkNew(L);
   const rm=i=>`<button class="btn quiet sm" data-act="bulkrm:${L}|${i}">Remove</button>`;
   return`<h4 class="bulkh">Found <b>${found.length}</b></h4>${found.length?`<ul class="bulkl">${found.map(i=>li(i,ST[i]==='add'?rm(i):'')).join('')}</ul>`:'<p class="note">Nothing matched yet.</p>'}
@@ -1626,7 +1632,7 @@ function bulkView(L){const b=bst(L);if(!b.rows)return b.msg?`<p class="note" sty
   ${gone.length?`<h4 class="bulkh">Removed <b>${gone.length}</b></h4><p class="note" style="margin:0 0 6px">Not added anywhere and not sent to Missing info.</p><ul class="bulkl">${gone.map(i=>li(i,`<button class="btn quiet sm" data-act="bulkback:${L}|${i}">Put back</button>`)).join('')}</ul>`:''}
   ${n?`<div class="row" style="margin:14px 0 2px"><button class="btn" data-act="bulkadd:${L}">Add ${n} to ${BL[L].name}</button></div>`:`<p class="note" style="margin:14px 0 0">Nothing new to add.</p>`}`}
 function bulkAdd(L){const B=bst(L),R=B.rows||[],ST=bulkStatus(L),add=R.filter((r,i)=>ST[i]==='add'||ST[i]==='own');if(!add.length)return;let unk=0;const dest=L==='avoid'?S.allergens:L==='safe'?S.safe:S.care;
-  add.forEach(r=>{const c=r.c;if(!c){unk++;missIngNote(r.t)}dest.push(c?(c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]}):{id:uid(),type:'term',term:r.t,alts:[]})});
+  add.forEach(r=>{const c=r.c;if(r.wild){dest.push({id:uid(),type:'rule',mode:'wild',text:r.t});return}if(!c){unk++;missIngNote(r.t)}dest.push(c?(c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]}):{id:uid(),type:'term',term:r.t,alts:[]})});
   touch('settings');ui.bulks[L]={text:'',rows:null,msg:'Added '+add.length+' entr'+(add.length===1?'y':'ies')+' to '+BL[L].name+'.'+(unk?' '+unk+' unknown name'+(unk===1?' is':'s are')+' in Missing info now.':'')};render()}
 const avoidOf=c=>S.allergens.find(x=>c.kind==='group'?x.type==='group'&&x.key===c.key:x.type==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term)));
 /* ---------- conflicts between the watchlist and the avoid list ---------- */
@@ -1679,6 +1685,7 @@ function inciCheck(raw){const items=parseList(raw);if(items.length<3)return null
 function openPasted(raw){stopScan();quickReset();ui.quick=pastedProduct(raw);render();toDetail()}
 function gsBtns(it){
   if(it.kind==='incilist')return it.btns||[];
+  if(it.kind==='wild'){const on=L=>L.some(a=>a.type==='rule'&&a.mode==='wild'&&norm(a.text)===norm(it.v));return[on(S.allergens)?{act:'wavdel',icon:'minus',title:'Remove from your avoid list',text:'Remove from avoid list',cls:'del'}:{act:'wav',icon:'ban',title:'Add this pattern to your avoid list',text:'Add to avoid list',cls:'avd'},on(S.care)?{act:'wcrdel',icon:'minus',title:'Remove from use with care',text:'Remove from use with care',cls:'del'}:{act:'wcr',icon:'careic',title:'Use with care',text:'Use with care',cls:'cr'},on(S.safe)?{act:'wsfdel',icon:'minus',title:'Remove from your safe list',text:'Remove from safe list',cls:'del'}:{act:'wsf',icon:'check',title:'Count matching ingredients as safe',text:'Add to safe list',cls:'sf'}]}
   if(it.kind==='diet'){const on=S.diet.includes(it.k);return[on?{act:'dietoff',icon:'minus',title:'Turn off in your broad filter',text:'Turn off',cls:'del'}:{act:'dieton',icon:'plus',title:'Turn on in your broad filter',text:'Turn on',cls:'add'}]}
   const SF=on=>on?{act:'sfdel',icon:'minus',title:'Remove from your safe list',text:'Remove from safe list',cls:'del'}:{act:'sfadd',icon:'check',title:'Mark as safe for you',text:'Add to safe list',cls:'sf'};
   if(it.kind==='ing'&&it.c&&it.c.kind!=='group'){it.safe=!!safeOfC(it.c)}
@@ -1695,6 +1702,9 @@ function gsBtns(it){
   if(it.kind==='ean')return[L];return[]}
 function gsAction(it,act){
   if(it.kind==='incilist'){openPasted(it.raw);return false}
+  if(it.kind==='wild'){const L={wav:S.allergens,wavdel:S.allergens,wcr:S.care,wcrdel:S.care,wsf:S.safe,wsfdel:S.safe}[act];if(!L)return true;const ex=L.find(a=>a.type==='rule'&&a.mode==='wild'&&norm(a.text)===norm(it.v));
+    if(/del$/.test(act)){if(ex){L.splice(L.indexOf(ex),1);touch('settings');render();toast('“'+it.v+'” removed')}return true}
+    if(!ex){L.push({id:uid(),type:'rule',mode:'wild',text:it.v});touch('settings');render();toast('Matches “'+it.v+'” added to '+(L===S.allergens?'your avoid list':L===S.care?'use with care':'your safe list'))}return true}
   if(it.kind==='diet'){if((act==='dieton')!==S.diet.includes(it.k))toggleDiet(it.k);return true}
   if(act==='forget'){S.history=S.history.filter(h=>norm(h.t)!==norm(it.t));touch('settings');return true}
   if(act==='look'){remember($('#gs').value);$('#gs').value='';gsPick(it,$('#gs'));return false}
@@ -1746,7 +1756,18 @@ function markUnsafe(list){if(!S.allergens.length&&!S.diet.length)return list;
 // how many result rows fit under the search bar on this screen
 let GSFULL=0,GSRAW=null;const lim=n=>GSFULL?Math.max(n,GSFULL):n;
 const fitRows=()=>GSFULL||Math.max(8,Math.floor((innerHeight-130)/64));
-function gsItems(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope||'all';
+// search with *: the normal search runs on the words, then every result must match the pattern in order
+function gsItems(q){const raw=String(GSRAW??$('#gs').value).trim();if(!hasWild(raw)||/^\d[\d\s*]*$/.test(raw))return gsItemsRaw(q);
+  q=norm(raw.replace(/\*/g,' '));const r=wildRx(raw),keepF=GSFULL;if(!GSFULL)GSFULL=40;let res;try{res=gsItemsRaw(q)}finally{GSFULL=keepF}
+  const names=it=>it.kind==='ing'?[it.label,...(it.c?[it.c.term,it.c.name,it.c.label,...plainAlts(it.c.alts)]:[])]:it.kind==='brand'?[it.b.label]:[it.label,(it.brand||'')+' '+it.label];
+  let out=res.filter(it=>it.header||it.kind==='manual'||(!it.custom&&it.kind!=='diet'&&names(it).some(n=>n&&r.test(norm(n)))));
+  if(ui.scope!=='prod'&&ui.scope!=='brand'){const seen=new Set(out.filter(o=>o.kind==='ing').map(o=>norm(o.label)));
+    // ingredient names seen on catalogue products, e.g. "geranium maculatum oil"
+    const extra=iidxSearch(q,40).filter(x=>r.test(x.h)&&!seen.has(x.h)).slice(0,keepF?40:6).map(x=>{const n=cap(x.n);return{label:n,desc:'Ingredient · on '+x.c+' product'+(x.c>1?'s':'')+' in the catalogue',kind:'ing',c:{kind:'term',term:n,label:n,alts:[]}}});
+    const wild={label:'Every ingredient like “'+raw+'”',desc:'Pattern rule: * stands for any words'+(extra.length?', e.g. '+extra.slice(0,2).map(x=>x.label).join(', '):''),kind:'wild',v:raw};
+    const ingIdx=out.findIndex(o=>o.kind==='ing'),ins=[wild,...extra];if(ingIdx>=0)out.splice(ingIdx,0,...ins);else{const m=out.findIndex(o=>o.kind==='manual');out.splice(m>=0?m:out.length,0,{header:true,label:'Ingredients'},...ins)}}
+  out=out.filter((o,i)=>!o.header||(out[i+1]&&!out[i+1].header));out.forEach(o=>{if(!o.btns)o.btns=gsBtns(o)});return out}
+function gsItemsRaw(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.scope||'all';
   if(sc==='inci'||sc==='all'){const raw=(GSRAW??$('#gs').value);if((raw.match(/[,;]/g)||[]).length>=2){const r=inciCheck(raw);if(r)return r}}
   if(sc==='brand'){const bs=rank(brandList(),q,x=>x.label).sort((a,b)=>(norm(b.label).startsWith(q)-norm(a.label).startsWith(q))||(b.n-a.n)).slice(0,fitRows()).map(b=>({label:b.label,desc:'Brand'+(b.n?' · '+b.n+(b.cata?' products':' known products'):''),kind:'brand',b}));
     bs.forEach(o=>o.btns=gsBtns(o));return bs.length?[{header:true,label:'Brands'},...bs]:[]}
@@ -1814,6 +1835,7 @@ function histItems(){const now=Date.now();const score=h=>(h.n||1)+6/(1+(now-(h.a
   return[...(mine.length?[{header:true,label:'Recent searches'},...mine]:[]),...(pop.length?[{header:true,label:mine.length?'Popular':'Popular searches'},...pop]:[])]}
 function gsPick(it,gs){
   if(it.kind==='incilist'){openPasted(it.raw);return}
+  if(it.kind==='wild'){gs.value='';gs.blur();choose('Add “'+it.v+'” to your avoid list?','Every ingredient that matches this pattern will be flagged on your products (* stands for any words).',[{id:'add',label:'Add to avoid list'}]).then(r=>{if(r==='add'&&!S.allergens.some(a=>a.type==='rule'&&a.mode==='wild'&&norm(a.text)===norm(it.v)))pushAvoid({id:uid(),type:'rule',mode:'wild',text:it.v},'Matches “'+it.v+'”')});return}
   if(it.kind==='diet'){ui.view='diet';render();toDetail();return}
   if(it.kind==='hist'){gs.value=it.t;gs.focus();gs.dispatchEvent(new Event('input'));return}
   if(it.kind!=='brand'&&it.kind!=='mine')remember(gs.value);
@@ -1850,7 +1872,7 @@ function gsRedraw(){gsCombo&&gsCombo.redraw();if(ui.view==='results'&&!ui.rBusy)
 function openResults(raw){ui.rq=raw;ui.view='results';gsLive(norm(raw));render();toDetail();requestAnimationFrame(()=>scrollTo({top:0,behavior:'instant'}))}
 function resultItems(raw){const q=norm(raw),keep=ui.scope;let out={ing:[],brand:[],prod:[],manual:null};ui.rBusy=true;GSFULL=80;GSRAW=raw;
   try{const pick=sc=>{ui.scope=sc;return gsItems(q).filter(x=>!x.header)};
-    if(keep!=='prod'&&keep!=='brand')out.ing=pick('ing').filter(x=>x.kind==='ing'||x.kind==='diet');
+    if(keep!=='prod'&&keep!=='brand')out.ing=pick('ing').filter(x=>x.kind==='ing'||x.kind==='diet'||x.kind==='wild');
     if(keep!=='ing'&&keep!=='inci'){out.brand=pick('brand');const pr=pick('prod');out.prod=pr.filter(x=>x.kind!=='manual');out.manual=pr.find(x=>x.kind==='manual')||null}}
   finally{ui.scope=keep;GSFULL=0;GSRAW=null;ui.rBusy=false}
   [...out.ing,...out.brand,...out.prod].forEach(o=>o.btns=gsBtns(o));return out}

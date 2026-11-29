@@ -253,6 +253,11 @@ Search and flagging use **different code paths**, so a term can easily be findab
       new in `gsItems` that caps results should use `lim()`. Async results call `gsRedraw()`, which also refreshes this page.
       The page survives Back and refresh (`rq` in `snapView`/`saveView`, `pageKey`).
 
+- [ ] Wildcards: `*` = any words (`wildRx`, `hasWild`). Search with * runs the normal search on the words, then keeps only
+      results whose name matches in order, adds catalogue ingredient names that match, and offers an “Every ingredient like …”
+      pattern row (avoid / care / safe). Works in the dropdown and on the Enter results page.
+- [ ] Rule mode `wild` (“Matches pattern”) works in `ruleHit` on all three lists; paste-a-list lines with * become pattern rules.
+
 ## 7. Catalogue and name index
 
 - [ ] `data/ingredient-sources.json` (hand-checked links per barcode) is copied to the site by the workflow and shown by `srcCard()`. Keep entries to pages you've checked show the same product.

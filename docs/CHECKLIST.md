@@ -78,9 +78,13 @@ Search and flagging use **different code paths**, so a term can easily be findab
       the matching, and the preview on the avoid list page uses the same `ruleHit`.
 - [ ] `analyze()` still marks avoided brands and products Not safe, and alternatives skip them (pass `name`, `brand`, `ean`).
 
-- [ ] Paste a list (`bulkRows`/`bulkFind`/`bulkAdd`): exact names first, then alts, then group hits; notes in [ ] and text
-      after two spaces are ignored. Nothing is added before she presses Add; lines already on the list, on the safe list or
-      covered by another line are shown but skipped. Her own list is pasted on her device and never goes into the repo.
+- [ ] Paste a list (`bulkSplit`/`bulkFind`/`bulkStatus`/`bulkAdd`): splits on new lines, `;` and commas, but not on a comma
+      between digits (1,4-dioxane) or inside brackets. Matching: exact names, then alts, then group hits; notes in [ ],
+      bracket text and text after two spaces are tried away. Three lists: Found, Not found, Removed. Remove / Put back only
+      redraw `#bulkres` (no scroll jump) and statuses are recomputed, so a duplicate takes over when the first line is removed.
+      Nothing is added before she presses Add; Removed lines go nowhere. Her own list stays on her device, never in the repo.
+- [ ] Not found lines are added as her own text **and** to `safeshelf-missing-ing` (`missIngNote`). Missing info shows them
+      in their own section, counts them in the menu, Copy list / Send to GitHub include them as bare names only.
 
 ## 4b. Safe list
 

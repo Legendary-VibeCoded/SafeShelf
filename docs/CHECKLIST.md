@@ -88,6 +88,10 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [ ] Not found lines are added as her own text **and** to `safeshelf-missing-ing` (`missIngNote`). Missing info shows them
       in their own section, counts them in the menu, Copy list / Send to GitHub include them as bare names only.
 
+- [ ] Text rules exist on all three lists (`ruleCard('')`, `'-s'`, `'-c'`; form ids `frule`, `frule-s`, `frule-c`).
+      A rule on the safe list goes through `safeIng`, on the care list through `careOf`; labels via `allergenLabel`/`careLabel`.
+      A new rule mode must work in `ruleHit` for all three. Lists that show alts filter out `re:`/`k:` names (`isPat`).
+
 ## 4b. Safe list
 
 - [ ] Safe ingredients (`safeIng`) are skipped in **both** `matchItem` and `avoidEntryFor`; they match by name or any
@@ -218,6 +222,12 @@ Search and flagging use **different code paths**, so a term can easily be findab
 
 - [ ] An exact other name or abbreviation (TEA, PET, DEA, BP, mel, lye) counts as an exact match in `ingScore` and in the
       Best match `strength`, and the result says “also written TEA”. Two-letter searches work when they are a known name (BP).
+
+- [ ] The last row of the search dropdown always offers “Search for … on” Google, Open Food/Beauty Facts, INCI Beauty,
+      INCIDecoder, EWG, SkinSAFE, CodeCheck, USDA (plus EAN-Search for barcodes), opening in a new tab (`extSites`).
+      A new outside source goes in `extSites`, which also feeds the brand window.
+- [ ] Tapping a brand in search opens the brand window (`openBrandPop`): products from the catalogue file, the open
+      databases and known names, watchlist items first; tapping one opens it like a search result.
 
 ## 7. Catalogue and name index
 

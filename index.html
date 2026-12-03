@@ -20,8 +20,8 @@
 --line:light-dark(#eadfe2,#302a2d);--band:light-dark(#f6ddd5,#171416);--card:light-dark(#fbf7f8,#1b181a);
 --brand:light-dark(#8c1d40,#e98fae);--btn:light-dark(#8c1d40,#b3315c);--onbtn:#fff;--onst:light-dark(#fff,#121012);
 --bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde8e6,#341615);
---side:light-dark(#f8f6f4,#171416);--hov:light-dark(#efebe8,#252023);--chk:light-dark(#8c6a00,#f2cc52);--chkbg:light-dark(#fff6d2,#2f2a12);--ok:light-dark(#22663f,#7fd6a0);--okbg:light-dark(#e3f4e9,#11281b);
---care:light-dark(#b45309,#ffab5c);--carebg:light-dark(#fff0e0,#35230f);--toast:light-dark(#22181c,#2b2528);--ontoast:light-dark(#fff,#f1eaec)}
+--side:light-dark(#f8f6f4,#171416);--hov:light-dark(#efebe8,#252023);--chk:light-dark(#a97800,#ffd75e);--chkbg:light-dark(#fff6d2,#2f2a12);--ok:light-dark(#22663f,#7fd6a0);--okbg:light-dark(#e3f4e9,#11281b);
+--care:light-dark(#cc6200,#ffb066);--carebg:light-dark(#fff0e0,#35230f);--toast:light-dark(#22181c,#2b2528);--ontoast:light-dark(#fff,#f1eaec)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-theme=dark] .topbar{border-bottom:1px solid var(--line)}
 html{scrollbar-gutter:stable}*{box-sizing:border-box;min-width:0}
@@ -60,7 +60,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .brand{color:var(--ink);text-decoration:none}.brand svg{color:var(--brand);width:24px;height:24px;flex:none}.brand svg.logo{width:30px;height:30px;margin:-3px 0}
 .nav{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
 .nav:hover{background:var(--hov)}.nav[aria-current=true]{background:var(--hov);font-weight:600}
-.nav svg{flex:none;width:18px;height:18px}.nav.lc-ok svg{color:var(--ok)}.nav.lc-care svg{color:var(--chk)}.nav.lc-bad svg{color:var(--bad)}.nav.has span{font-weight:700}.nav.lc-ok.has span{color:var(--ok)}.nav.lc-care.has span{color:var(--chk)}.nav.lc-bad.has span{color:var(--bad)}.nav span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav svg{flex:none;width:18px;height:18px}.nav.lc-ok svg{color:var(--ok)}.nav.lc-care svg{color:var(--care)}.nav.lc-bad svg{color:var(--bad)}.nav.has span{font-weight:700}.nav.lc-ok.has span{color:var(--ok)}.nav.lc-care.has span{color:var(--care)}.nav.lc-bad.has span{color:var(--bad)}.nav span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav.st svg{width:22px;height:22px;padding:2px;border-radius:50%;margin:-2px}.nav.st-ok svg{color:var(--ok)}.nav.st-chk svg{color:var(--chk)}.nav.st-bad svg{color:var(--bad)}
 .nav.st.on svg{color:var(--onst)}.nav.st-ok.on svg{background:var(--ok)}.nav.st-chk.on svg{background:var(--chk)}.nav.st-bad.on svg{background:var(--bad)}.nav.st-care.on svg{background:var(--care)}.side .n.o{color:var(--care)}
 .nav .n.g{color:var(--ok);font-weight:700}
@@ -906,7 +906,8 @@ function settingsHTML(){const tab=SETTABS.some(t=>t[0]===ui.setTab)?ui.setTab:'s
    search:`<h3>Search</h3><div class="setrow" style="border-top:0;padding-top:4px"><div><b>Products that aren't safe for you</b><small>Based on your avoid list. Applies to products in the search bar.</small>
      <div class="radios"><label><input type="radio" name="unsafe" data-act="unsafe:show" ${prefs.unsafe!=='hide'?'checked':''}><span><b>Show them, highlighted in light red</b><small>You can still look them up and see why.</small></span></label>
      <label><input type="radio" name="unsafe" data-act="unsafe:hide" ${prefs.unsafe==='hide'?'checked':''}><span><b>Hide them from search</b><small>Products on your own watchlist always stay visible.</small></span></label></div></div></div>
-   <div class="setrow"><div><b>Hide duplicate search results</b><small>Shows the same product only once when it comes in other sizes or packs (for example a bottle and a 4×250 ml multipack). The entry with an ingredient list is kept.</small></div><label class="swrow"><input type="checkbox" id="dedupe" ${prefs.dedupe?'checked':''}> On</label></div>`,
+   <div class="setrow"><div><b>Hide duplicate search results</b><small>Shows the same product only once when it comes in other sizes or packs (for example a bottle and a 4×250 ml multipack). The entry with an ingredient list is kept.</small></div><label class="swrow"><input type="checkbox" id="dedupe" ${prefs.dedupe?'checked':''}> On</label></div>
+   <div class="setrow"><div><b>Remember last search</b><small>When you click the search bar while it is empty, your last search is filled in again (selected, so typing replaces it).</small></div><label class="swrow"><input type="checkbox" id="remsearch" ${prefs.rememberSearch!==false?'checked':''}> On</label></div>`,
    dash:`<h3>Dashboard</h3><div class="setrow" style="border-top:0"><div><b>Refresh the dashboard by itself</b><small>Checks your products for database updates and refreshes flags and the “Needs attention” list. It only runs while the dashboard is open and you're not using the app: moving the mouse, scrolling or typing pauses the countdown, and it starts again from the beginning once you stop.</small></div>
      <div><label class="swrow">Refresh every <input type="number" id="autoevery" min="0" max="1440" step="1" inputmode="numeric" value="${prefs.every}" style="width:5.5em"> minutes</label><small style="display:block;color:var(--mut);font-size:13px;margin-top:4px">0 turns auto-refresh off. Default: 5.</small></div></div>
    <div class="setrow"><div><b>Check now</b><small>Last checked: ${esc(fmtTime(prefs.lastCheck))}.</small></div><button class="btn quiet" data-act="refreshall" ${ui.allBusy||!S.products.length?'disabled':''}>${ui.allBusy?'Checking…':'Check for database updates'}</button></div>`,
@@ -1042,9 +1043,9 @@ function renderDetailInner(target){
     ${bulkCard('avoid')}
     <h3>Good to know</h3><ul class="help" style="padding-left:20px;max-width:66ch"><li>Ingredients are also recognised under their other names and chemical notations, for example Panthenol = Dexpanthenol = Provitamin B5 = 2,4-dihydroxy-N-(3-hydroxypropyl)-3,3-dimethylbutanamide, whether the label writes it with commas, dots or without brackets.</li><li>Custom text rules catch whole families of ingredients at once: “Contains oxynol” flags nonoxynol-9 and octoxynol-10, “Ends with sulfate” flags every … sulfate.</li><li>Some entries cover a family by a piece of a name, such as “Ingredients ending in …eth” (laureth, ceteareth-20) or Triethanolamine, which also catches TEA-lauryl sulfate but not tea or green tea. Abbreviations such as PET, DEA or PCA only count as a whole word, so petrolatum is not PET.</li><li>Brands and products on this list are always marked Not safe, whatever their ingredients, and never suggested as alternatives.</li><li>Groups such as Coconut, Dairy or Gluten also catch the Latin, Dutch and English names and ingredients made from them (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum…).</li>
     <li>Not in the suggestions? Choose “Avoid …” at the bottom of the ingredient suggestions: any ingredient containing that text will be flagged.</li><li>“Possibly related” (amber) means an ingredient is often, but not always, made from something on your list.</li></ul>`;return}
-  if(ui.view==='backup'){el.innerHTML=`<h2>Backup and restore</h2><p class="note">Everything saves automatically. A backup is handy before big changes or for moving to another account.</p>
-    <div class="row"><button class="btn quiet" data-act="copy">Copy my data</button><button class="btn quiet" data-act="restore">Restore from the box below</button><span class="note" style="margin:0">${esc(ui.bkmsg)}</span></div>
-    <textarea id="bk" style="margin-top:12px" aria-label="Paste backup data here" placeholder="Paste backup data here to restore">${esc(ui.bk)}</textarea>`;return}
+  if(ui.view==='backup'){el.innerHTML=`<h2>Backup and restore</h2><p class="note">Everything saves automatically on this device. Save a backup file before big changes, or to move to another device or account. Backup files end in <b>.shelf</b> and contain your lists and watchlist, so keep them somewhere private.</p>
+    <div class="row"><button class="btn" data-act="bksave">Save backup</button><label class="btn quiet" style="display:inline-flex;align-items:center;cursor:pointer">Load backup<input type="file" id="bkfile" accept=".shelf,.json,application/json" hidden></label><span class="note" style="margin:0">${esc(ui.bkmsg)}</span></div>
+    <p class="note">Loading a backup replaces what is on this device now. You get an Undo button right after.</p>`;return}
   if(ui.view==='product'&&ui.lempty){el.innerHTML='';lastAnimKey='';return}
   const p=cur();
   const akey=ui.view+':'+(p?p.id:'')+':'+(p&&p.quick?p.sources.length+':'+((p.sources[0]||{}).id||''):'');const anim=ui.inSheet?akey!==ui.sheetAnim:akey!==lastAnimKey;if(ui.inSheet)ui.sheetAnim=akey;else lastAnimKey=akey;
@@ -1109,6 +1110,7 @@ let syncText='Saved on this device.';
 const sync=t=>{syncText=t;const e=$('#sync');if(e)e.textContent=t};
 const dirty=new Set();let flushing=false;
 function touch(...keys){try{localStorage.setItem(KEY,JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet,care:S.care}))}catch(e){}
+  try{gsRedraw()}catch(e){}
   if(!col)return;keys.forEach(k=>dirty.add(k));flush()}
 async function flush(){if(flushing)return;flushing=true;let fails=0;
   while(dirty.size&&col){const k=dirty.values().next().value;dirty.delete(k);
@@ -1444,7 +1446,7 @@ function combo(input,cfg){
   input.addEventListener('blur',()=>{if(ghost)ghost.textContent=''});
   const mark=()=>ul.querySelectorAll('li').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.j===i)));
   const choose=j=>{const x=items[j];if(!x||x.header)return;close();cfg.pick(x)};
-  input.addEventListener('focus',draw);input.addEventListener('input',()=>{cfg.typed&&cfg.typed();draw()});
+  input.addEventListener('focus',()=>{cfg.onfocus&&cfg.onfocus();draw()});input.addEventListener('click',()=>{if(cfg.onfocus&&!input.value){cfg.onfocus();draw()}});input.addEventListener('input',()=>{cfg.typed&&cfg.typed();draw()});
   input.addEventListener('keydown',e=>{if(ul.hidden){if(e.key==='Enter'&&cfg.enter){e.preventDefault();cfg.enter()}return}
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const d=e.key==='ArrowDown'?1:-1;let k=0;do{i=(i+d+items.length)%items.length;k++}while(items[i]&&items[i].header&&k<=items.length);mark();const li=document.getElementById(ul.id+i);li&&li.scrollIntoView({block:'nearest'})}
     else if(e.key==='Enter'){e.preventDefault();if(i>=0)choose(i);else{close();cfg.enter&&cfg.enter()}}else if(e.key==='Escape')close()});
@@ -1746,28 +1748,33 @@ function gsAction(it,act){
   if(it.kind==='diet'){if((act==='dieton')!==S.diet.includes(it.k))toggleDiet(it.k);return true}
   if(act==='forget'){S.history=S.history.filter(h=>norm(h.t)!==norm(it.t));touch('settings');return true}
   if(act==='look'){remember($('#gs').value);$('#gs').value='';gsPick(it,$('#gs'));return false}
-  const close=()=>{remember($('#gs').value);const g=$('#gs');g.value='';g.blur()};
+  const close=()=>{remember($('#gs').value)};
   if(it.kind==='ing'){const c=it.c;
     if(act==='cadd'){addCare(c);return true}
     if(act==='cdel'){dropCare(careOfC(c));return true}
-    if(act==='sfadd'){close();addSafeIng(c);return false}
+    if(act==='sfadd'){close();addSafeIng(c);return true}
     if(act==='sfdel'){pullSafe(safeOfC(c));return true}
-    if(act==='avadd'&&!avoidOf(c)){close();if(careOfC(c)){okToAvoidCare(careOfC(c),c.label).then(ok=>ok?gsAction(it,'avadd'):render());return false}const sf=safeOfC(c);if(sf){okToAvoidSafe(sf,c.label).then(ok=>ok?pushAvoid(c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]},c.label):render());return false}pushAvoid(c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]},c.label);return false}
+    if(act==='avadd'&&!avoidOf(c)){close();if(careOfC(c)){okToAvoidCare(careOfC(c),c.label).then(ok=>ok?gsAction(it,'avadd'):render());return false}const sf=safeOfC(c);if(sf){okToAvoidSafe(sf,c.label).then(ok=>ok?pushAvoid(c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]},c.label):render());return false}pushAvoid(c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]},c.label);return true}
     if(act==='avdel'){pullAvoid(avoidOf(c));return true}
     return true}
-  if(act==='bavadd'){const b=it.b.label;close();okToAvoidBrand(b).then(ok=>ok?pushAvoid({id:uid(),type:'brand',brand:b},b):render());return false}
+  if(act==='bavadd'){const b=it.b.label;close();okToAvoidBrand(b).then(ok=>ok?pushAvoid({id:uid(),type:'brand',brand:b},b):render());return true}
   if(act==='bavdel'){pullAvoid(avoidedBrand(it.b.label));return true}
-  if(act==='sfadd'){close();addSafeProd(prodOf(it));return false}
+  if(act==='sfadd'){close();addSafeProd(prodOf(it));return true}
   if(act==='sfdel'){pullSafe(safeProduct(prodOf(it)));return true}
-  if(act==='pavadd'){const x=prodOf(it);close();if(careProduct(x)){okToAvoidCare(careProduct(x),x.name).then(ok=>ok?gsAction(it,'pavadd'):render());return false}okToAvoidSafe(safeProduct(x),x.name).then(ok=>ok?okToAvoidProduct(x):false).then(ok=>ok?pushAvoid({id:uid(),type:'product',name:x.name,brand:x.brand,code:x.code||''},x.name):render());return false}
+  if(act==='pavadd'){const x=prodOf(it);close();if(careProduct(x)){okToAvoidCare(careProduct(x),x.name).then(ok=>ok?gsAction(it,'pavadd'):render());return false}okToAvoidSafe(safeProduct(x),x.name).then(ok=>ok?okToAvoidProduct(x):false).then(ok=>ok?pushAvoid({id:uid(),type:'product',name:x.name,brand:x.brand,code:x.code||''},x.name):render());return true}
   if(act==='pavdel'){pullAvoid(avoidedProduct(prodOf(it)));return true}
-  if(act==='pcadd'){const x=prodOf(it);close();addCareProd(x);return false}
+  if(act==='pcadd'){const x=prodOf(it);close();addCareProd(x);return true}
   if(act==='pcdel'){dropCare(careProduct(prodOf(it)));return true}
   if(act==='add'){const x=prodOf(it);close();
     guardWatch(x,async()=>{const db=it.kind==='db'?await fullDb(it.x.db):null;const np=db?addFromData(db):addByName(it.label,it.brand);
-      S.sel=np.id;ui.view='product';ui.filter='all';clearDraft();render();toDetail();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));autoRefresh(np)});return false}
+      S.sel=np.id;ui.view='product';ui.filter='all';clearDraft();render();toDetail();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));autoRefresh(np)});return true}
   if(act==='del'){const p=it.kind==='mine'?it.p:onList(it.kind==='db'?it.x.db:{name:it.label,brand:it.brand});if(p)removeProduct(p);return true}
   return false}
+function loadBackup(v){if(!v||!Array.isArray(v.products)||!Array.isArray(v.allergens)){ui.bkmsg='That doesn\'t look like a ShelfLove backup.';renderDetail();return}
+  const before={allergens:S.allergens,products:S.products,safe:S.safe,diet:S.diet,care:S.care,sel:S.sel},old=S.products.map(x=>x.id);
+  S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);if(Array.isArray(v.safe))S.safe=v.safe.filter(a=>a&&a.id);if(Array.isArray(v.diet))S.diet=normDiet(v.diet);if(Array.isArray(v.care))S.care=v.care.filter(x=>x&&x.id);S.sel=null;
+  touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Backup loaded: '+S.products.length+' product'+(S.products.length===1?'':'s')+', '+S.allergens.length+' on your avoid list.';render();
+  toast('Backup loaded',()=>{Object.assign(S,before);touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Backup undone.';render()})}
 function removeProductSilent(p){const i=S.products.indexOf(p);if(i<0)return;S.products.splice(i,1);touch(p.id);if(S.sel===p.id)S.sel=null;render()}
 // products in search that aren't safe for her: light red, or hidden (watchlist items always stay)
 const FULL={};let fullBusy=0;
@@ -1930,7 +1937,8 @@ document.addEventListener('click',e=>{if(ui.view!=='results')return;const b=e.ta
 function setupGlobal(){const gs=$('#gs');if(!gs||gs.dataset.ok)return;gs.dataset.ok='1';
   gsCombo=combo(gs,{predict:true,max:200,head:()=>'',
     items:q=>{if(!q)return popularItems();const r=gsItems(q),raw=gs.value.trim();return raw.length>=2&&ui.scope!=='inci'?[...r,{header:true,ext:true,label:(r.length?'Not what you were looking for? ':'Nothing here. ')+'Search for “'+raw+'” on:',term:raw}]:r},action:gsAction,
-    typed:()=>gsLive(norm(gs.value)),pick:it=>gsPick(it,gs),enter:()=>gsEnter(gs)});
+    onfocus:()=>{if(prefs.rememberSearch!==false&&!gs.value&&prefs.lastSearch&&!ui.noRestore){gs.value=prefs.lastSearch;gs.select();gsLive(norm(gs.value))}},
+    typed:()=>{gsLive(norm(gs.value));const v=gs.value.trim();if(v.length>=2&&prefs.rememberSearch!==false&&v!==prefs.lastSearch){prefs.lastSearch=v.slice(0,120);clearTimeout(ui.lsT);ui.lsT=setTimeout(savePrefs,500)}},pick:it=>gsPick(it,gs),enter:()=>gsEnter(gs)});
   const sc=$('#gscope');if(sc){sc.value=ui.scope;scopeHint();sc.addEventListener('change',()=>{ui.scope=sc.value;try{localStorage.setItem('safeshelf-scope',ui.scope)}catch(e){}scopeHint();gs.focus();gsCombo.redraw()})}}
 const SCOPE_HINT={all:'Search products or ingredients: brand, name, barcode, E-number (e.g. Andrélon, zonnebrand, coconut, E471)',ing:'Search ingredients: name, E-number or CI number (e.g. coconut, panthenol, E471)',prod:'Search products: brand, name or barcode',brand:'Search brands (e.g. Andrélon, Neutral)',inci:'Paste a whole ingredient list from a label, shop or INCI Beauty to check it at once'};
 function scopeHint(){const gs=$('#gs');if(gs)gs.placeholder=SCOPE_HINT[ui.scope]||SCOPE_HINT.all}
@@ -2048,6 +2056,9 @@ const closeMenu=()=>$('#app').classList.remove('open');
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset)return;if(d.dataset.sec)SECT[d.dataset.sec]=d.open;if(d.dataset.open)ui.open[d.dataset.open]=d.open},true);
 document.addEventListener('change',async e=>{
   if(/^rmode/.test(e.target.id)){rulePreview(e.target.id.slice(5));return}
+  if(e.target.id==='bkfile'){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>60e6){ui.bkmsg='That file is too big to be a backup.';renderDetail();return}
+    f.text().then(t=>{try{loadBackup(JSON.parse(t))}catch(err){ui.bkmsg='That doesn\'t look like a ShelfLove backup.';renderDetail()}}).catch(()=>{ui.bkmsg='Couldn\'t read that file.';renderDetail()});return}
+  if(e.target.id==='remsearch'){prefs.rememberSearch=e.target.checked;if(!e.target.checked)prefs.lastSearch='';savePrefs();flashSaved();return}
   if(e.target.id==='dedupe'){prefs.dedupe=e.target.checked;savePrefs();flashSaved();return}
   if(e.target.id==='fdckey'){const v=e.target.value.trim();if(!v)return;if(!/^[A-Za-z0-9]{20,60}$/.test(v)){toast('That doesn\'t look like a key. It should be one long code of letters and numbers.');return}prefs.fdcKey=v;ui.fdcErr='';savePrefs();e.target.value='';flashSaved();toast('Key saved on this device');render();return}
   if(e.target.id==='scanrecent'){let v=Math.round(+e.target.value);if(!isFinite(v))v=5;v=Math.max(1,Math.min(15,v));e.target.value=v;prefs.scanRecent=v;savePrefs();flashSaved();return}
@@ -2178,10 +2189,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
       ui.alts=(r&&Array.isArray(r.suggestions)?r.suggestions:[]).slice(0,5).map(x=>({name:String(x.name||''),brand:String(x.brand||''),why:String(x.why||'')})).filter(x=>x.name)})}
   else if(act==='watch'&&ui.alts){const x=ui.alts[+arg];if(!x)return;const np={id:uid(),name:x.name,brand:x.brand,ean:'',cat:p?typeOf(p):'skin',sources:[],added:new Date().toISOString()};
     guardWatch({name:np.name,brand:np.brand},()=>{S.products.push(np);S.sel=np.id;ui.view='product';ui.alts=null;touch(np.id);render()})}
-  else if(act==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet,care:S.care}));ui.bkmsg='Copied.'}catch(err){ui.bk=JSON.stringify({allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet,care:S.care});ui.bkmsg='Copy blocked here. The data is in the box below.'}renderDetail()}
-  else if(act==='restore'){try{const v=JSON.parse(ui.bk);if(!Array.isArray(v.products)||!Array.isArray(v.allergens))throw 0;
-      const old=S.products.map(x=>x.id);S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);if(Array.isArray(v.safe))S.safe=v.safe.filter(a=>a&&a.id);if(Array.isArray(v.diet))S.diet=normDiet(v.diet);if(Array.isArray(v.care))S.care=v.care.filter(x=>x&&x.id);S.sel=null;
-      touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Restored.';ui.bk='';render()}catch(err){ui.bkmsg='That doesn\'t look like ShelfLove data.';renderDetail()}}
+  else if(act==='bksave'){const data=JSON.stringify({shelflove:1,saved:new Date().toISOString(),allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet,care:S.care});
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='shelflove-backup-'+today()+'.shelf';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);ui.bkmsg='Backup saved as a .shelf file.'}catch(err){ui.bkmsg='Saving is blocked here.'}renderDetail()}
 });
 
 /* ---------- guided tour ---------- */

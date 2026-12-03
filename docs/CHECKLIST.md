@@ -317,3 +317,7 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [x] Dropdown shows more per category; grey inline auto-predict (Tab or → accepts); ingredient suggestions also hide names containing a brand word
 - [x] docs/DATA.md: data sources and what cannot be pulled reliably
 - [x] Tried extra API sources (INCI API, Data and APIs, Dermalytics): removed again. Not free long-term / blocked from a web page (CORS)
+- [x] Backup and restore: Save backup (.shelf file) and Load backup (with Undo) replace the old "Copy my data" text box
+- [x] Search: remembers the last search and refills it (selected) when the empty bar is clicked; Settings > Search > "Remember last search" (on by default)
+- [x] Search stays open when you tap Add to avoid/safe/care/watchlist in the dropdown (page changes behind it, list refreshes); closes when you click outside
+- [x] Use with care colours brighter (orange and yellow, light and dark theme); the "Use with care" menu item now uses the orange

@@ -66,7 +66,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .nav .n.g{color:var(--ok);font-weight:700}
 .nav .n{flex:none;font-size:13px;color:var(--mut);font-weight:400}.nav .n.r{color:var(--bad);font-weight:700}.nav .n.a{color:var(--chk);font-weight:700}
 .side details{margin-top:12px}.side summary{list-style:none;cursor:pointer;font-size:13px;color:var(--mut);padding:6px 10px;display:flex;align-items:center;gap:4px;min-height:32px}
-.side .rclr{display:none;margin-left:10px;color:var(--bad);font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px}.side .rclr:hover,.side .rclr:focus-visible{background:var(--hov);text-decoration:underline}.side details:hover .rclr,.side details:focus-within .rclr{display:inline}@media(hover:none){.side .rclr{display:inline}}
+.side summary::after{order:2}.side .rclr{display:none;order:3;margin-left:auto;position:relative;top:1px;color:var(--bad);font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px}.side .rclr:hover,.side .rclr:focus-visible{background:var(--hov);text-decoration:underline}.side details:hover .rclr,.side details:focus-within .rclr{display:inline}@media(hover:none){.side .rclr{display:inline}}
 .side summary::-webkit-details-marker{display:none}.side summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:4px}
 .side details:not([open]) summary::after{transform:rotate(-45deg)}
 .side .rdot{width:8px;height:8px;border-radius:50%;flex:none;margin:0 5px;background:var(--line)}

@@ -917,10 +917,6 @@ function settingsHTML(){const tab=SETTABS.some(t=>t[0]===ui.setTab)?ui.setTab:'s
    <div class="setrow" style="display:block"><div><b>USDA FoodData Central key</b><small>Used only when Open Food Facts has no ingredient list for a food barcode: then ShelfLove looks it up in the US government's open database of branded foods. The key is saved in this browser on this device only and is never uploaded. Without a key a shared demo key is used, which allows only a few lookups per hour. Get a free key at <a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener">fdc.nal.usda.gov/api-key-signup</a>.</small></div>
      <div class="row" style="margin:10px 0 0;max-width:520px"><input id="fdckey" type="password" autocomplete="off" spellcheck="false" placeholder="${prefs.fdcKey?'Key saved on this device':'Paste your key here'}" aria-label="USDA FoodData Central key" style="flex:1 1 220px">${prefs.fdcKey?'<button class="btn quiet" data-act="fdcclear">Remove key</button>':''}</div>
      ${ui.fdcErr==='key'?'<p class="note" style="color:var(--bad)">The last lookup said this key isn\'t valid. Paste it again, or get a new one.</p>':ui.fdcErr==='limit'?'<p class="note">The hourly lookup limit was reached. A personal key raises it a lot.</p>':''}</div>
-   <div class="setrow" style="display:block"><div><b>Extra ingredient sources (optional)</b><small>When no database has an ingredient list for a product, ShelfLove can ask these services, if you add your own free key. Keys are saved in this browser on this device only and are never uploaded or put in the app's code. Lookups that find nothing are remembered for 30 days so your free allowance isn't wasted, and the app stops asking when a service says it's used up. Results are only used when nothing else was found, and are marked as coming from an extra source: always check the label.</small></div>
-     ${Object.entries(APIS).map(([id,a])=>{const has=!!apiKey(id),left=apiLeft(id);return`<div style="margin:14px 0 0;max-width:560px"><b style="font-size:14px">${esc(a.label)}</b> <small style="color:var(--mut)">${id==='derm'?'looks up by product name':'looks up by barcode'} · free plan: ${esc(a.free)} · <a href="${a.site}" target="_blank" rel="noopener">get a key</a></small>
-       <div class="row" style="margin:6px 0 0"><input type="password" data-apikey="${id}" autocomplete="off" spellcheck="false" placeholder="${has?'Key saved on this device':'Paste your key here'}" aria-label="${esc(a.label)} key" style="flex:1 1 220px">${has?`<button class="btn quiet" data-act="apitest:${id}">Test key</button><button class="btn quiet" data-act="apiclear:${id}">Remove key</button>`:''}</div>
-       ${has?`<p class="note" style="margin:4px 0 0">Used from here this month: ${apiUsed(id)}${left!=null?' · the service says '+left+' left':''}</p>`:''}</div>`}).join('')}</div>
    <div class="setrow"><div><b>Show Barcode Scan on this computer</b><small>Scanning is made for phones: you point the camera at a product in the shop. On a computer there's usually no camera to point, so it can only check a typed barcode number or a photo you saved. That's why it's hidden from the menu on computers. Phones and tablets always show it.</small></div><label class="swrow"><input type="checkbox" id="scandesk" ${prefs.scanDesk?'checked':''}> Show</label></div>`,
    look:`<h3>Appearance</h3><div class="setrow" style="border-top:0;padding-top:4px"><div><b>Theme</b><small>Applies on this device only.</small>
      <div class="themes"><label class="tpick"><input type="radio" name="theme" data-act="theme:light" ${prefs.theme!=='dark'?'checked':''}><span class="tprev tl"><i></i><i></i><i></i></span><span>${ic('sun')}<b>Light</b></span></label>
@@ -1087,7 +1083,7 @@ function renderDetailInner(target){
     <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}${lookupLinks(p)}
       <label>${p.photo?'Change your photo':'Add your own photo'}<input type="file" id="pphoto" accept="image/*" hidden></label>${p.photo?'<button data-act="rmphoto">Remove your photo</button>':''}
 </div>
-    <p class="note" style="margin:4px 0 0">${esc(updLine(p))} ${ui.upd[p.id]==='busy'||(ui.match[p.id]&&ui.match[p.id].busy)?'<span>Checking…</span>':p.ean?'<button class="linkbtn" data-act="info">Check now</button>':'<button class="linkbtn" data-act="info">Find it in the databases</button>'} ${apiAny()&&!(p.sources||[]).length?'<button class="linkbtn" data-act="apilook">Try extra sources</button>':''}</p>
+    <p class="note" style="margin:4px 0 0">${esc(updLine(p))} ${ui.upd[p.id]==='busy'||(ui.match[p.id]&&ui.match[p.id].busy)?'<span>Checking…</span>':p.ean?'<button class="linkbtn" data-act="info">Check now</button>':'<button class="linkbtn" data-act="info">Find it in the databases</button>'}</p>
     ${p.ean?'':`<form id="fean" class="row" style="margin:6px 0 0"><input id="pean" inputmode="numeric" placeholder="Barcode number from the pack" aria-label="Barcode" style="flex:1 1 180px"><button class="btn quiet" type="submit">Add barcode</button></form>`}
     </div></div>${actionBar(p)}${(p.sources||[]).length?'':sameBox(p)}${srcCard(p.ean)}${badgeRow(p,a)}${p.notFound&&p.ean?addCard(p):''}${matchCard(p)}`+rest();
   function rest(){return`
@@ -1190,52 +1186,6 @@ async function fdcSearch(q,n){const ctl=new AbortController(),t=setTimeout(()=>c
   finally{clearTimeout(t)}}
 async function fdcByBarcode(code){const d=String(code).replace(/^0+/,'');if(d.length<8)return null;ui.fdcTried=true;ui.fdcErr='';
   try{const l=await fdcSearch(code,10);return l.find(x=>x.code.replace(/^0+/,'')===d&&x.ing)||null}catch(e){return null}}
-
-/* extra ingredient sources (bring your own free key; keys stay in this browser and are never uploaded):
-   INCI API and Data and APIs look a product up by barcode, Dermalytics by name. Only used when no ingredient list was found anywhere else. */
-const APIS={inci:{label:'INCI API',pref:'inciKey',free:'2,000 lookups a month',site:'https://inciapi.com'},data:{label:'Barcode Lookup (Data and APIs)',pref:'dataKey',free:'500 lookups a month',site:'https://dataandapis.com/apis/barcode-lookup'},derm:{label:'Dermalytics',pref:'dermKey',free:'100 welcome credits',site:'https://www.dermalytics.dev'}};
-const apiKey=id=>String(prefs[APIS[id].pref]||'').trim();const apiAny=()=>Object.keys(APIS).some(apiKey);
-const monthKey=()=>new Date().toISOString().slice(0,7);
-function apiUsed(id){const u=(prefs.apiUse||{})[id];return u&&u.m===monthKey()?u.n:0}
-function apiCount(id){prefs.apiUse=prefs.apiUse||{};const u=prefs.apiUse[id];prefs.apiUse[id]=u&&u.m===monthKey()?{m:u.m,n:u.n+1}:{m:monthKey(),n:1};savePrefs()}
-function apiLeftSet(id,v){if(v==null||v==='')return;v=+v;if(!isFinite(v))return;prefs.apiLeft=prefs.apiLeft||{};prefs.apiLeft[id]={v,m:monthKey()};savePrefs()}
-const apiLeft=id=>{const l=(prefs.apiLeft||{})[id];return l&&l.m===monthKey()?l.v:null};
-const AMISS='safeshelf-apimiss';
-function apiMissGet(){try{return JSON.parse(localStorage.getItem(AMISS)||'{}')||{}}catch(e){return{}}}
-const apiSkip=(id,k)=>{if(apiLeft(id)===0)return true;const t=apiMissGet()[id+'|'+norm(k)];return!!t&&Date.now()-t<30*864e5}
-function apiMiss(id,k){const m=apiMissGet();m[id+'|'+norm(k)]=Date.now();try{localStorage.setItem(AMISS,JSON.stringify(m))}catch(e){}}
-async function apiGet(id,url){const k=apiKey(id);if(!k)throw new Error('nokey');ui.apiErr=ui.apiErr||{};
-  const headers=id==='derm'?{Authorization:'Bearer '+k,Accept:'application/json'}:{[id==='inci'?'X-API-Key':'X-Api-Key']:k,Accept:'application/json'};
-  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);let r;
-  try{r=await fetch(url,{headers,signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'})}
-  catch(e){ui.apiErr[id]=e&&e.name==='AbortError'?'slow':'blocked';throw new Error('api net')}finally{clearTimeout(t)}
-  if(r.status===401||r.status===403){ui.apiErr[id]='key';throw new Error('api key')}
-  if(r.status===402||r.status===429){ui.apiErr[id]='limit';apiLeftSet(id,0);throw new Error('api limit')}
-  if(r.status===404)return null;if(!r.ok){ui.apiErr[id]='net';throw new Error('api http')}
-  ui.apiErr[id]='';apiCount(id);apiLeftSet(id,r.headers.get('X-RateLimit-Remaining')??r.headers.get('X-Credits-Remaining'));
-  let j=null;try{j=await r.json()}catch(e){}if(j&&j.credits_remaining!=null)apiLeftSet(id,j.credits_remaining);return j||{}}
-const unwrap=j=>j&&typeof j==='object'&&j.data&&typeof j.data==='object'&&!Array.isArray(j.data)?j.data:j;
-const ingStr=v=>Array.isArray(v)?v.map(x=>typeof x==='string'?x:(x&&(x.name||x.inci))||'').filter(Boolean).join(', '):String(v||'').trim();
-async function apiBarcode(id,ean){const base=id==='inci'?'https://inciapi.com/v1/products/':'https://api-barcode-lookup.dataandapis.com/v1/products/';
-  const j0=await apiGet(id,base+encodeURIComponent(ean));if(!j0)return null;const j=unwrap(j0),d=j.details||{};
-  const ing=ingStr(j.ingredients||d.inci||j.rawInci||j.inci||j.ingredients_text);if(!ing)return null;
-  const im=j.image_url||j.image||(Array.isArray(j.images)&&j.images[0])||'';
-  return{cat:id==='inci'?'cosmetic':'food',src:APIS[id].label,code:String(ean),name:String(j.name||j.productName||j.product_name||d.name||''),brand:String(j.brand||d.brand||''),img:typeof im==='string'&&/^https:\/\//.test(im)?im:'',ing,cats:'',tags:[],date:today(),nl:false,us:false,api:true}}
-async function apiDerm(name,brand){const nb=norm(brand||''),nn=norm(name||'');let q=String(name||'').trim();if(nb&&nn.startsWith(nb+' '))q=q.slice(brand.length).trim();q=q.slice(0,100);if(q.length<2)return null;
-  const s=await apiGet('derm','https://api.dermalytics.dev/v1/products?limit=5&q='+encodeURIComponent(q));const list=(s&&s.data)||[];
-  const nq=norm(q);const hit=list.find(r=>{const rn=norm(r.name);return rn===nn||rn===nq||(nb&&norm(r.brand||'')===nb&&(rn.includes(nq)||nq.includes(rn)))});if(!hit)return null;
-  const d=await apiGet('derm','https://api.dermalytics.dev/v1/products/'+encodeURIComponent(hit.id));if(!d)return null;
-  const ing=(d.ingredients||[]).slice().sort((a,b)=>(a.position==null?9999:a.position)-(b.position==null?9999:b.position)).map(i=>i.name).filter(Boolean).join(', ');if(!ing)return null;
-  return{cat:'cosmetic',src:APIS.derm.label+' (matched by name)',code:'',name:String(d.name||name),brand:String(d.brand||brand||''),img:'',ing,cats:'',tags:[],date:today(),nl:false,us:false,api:true}}
-/* last resort: only when nothing else had an ingredient list. Misses are remembered for 30 days so the free quota isn't wasted. */
-async function apiLookup({ean,name,brand,cat}){ui.apiErr={};ui.apiTried=false;
-  if(/^\d{8,14}$/.test(ean||'')){for(const id of(cat==='food'?['data','inci']:['inci','data'])){if(!apiKey(id)||apiSkip(id,ean))continue;ui.apiTried=true;
-    try{const x=await apiBarcode(id,ean);if(x)return x;apiMiss(id,ean)}catch(e){}}}
-  if(name&&cat!=='food'&&apiKey('derm')&&!apiSkip('derm',name+'|'+(brand||''))){ui.apiTried=true;try{const x=await apiDerm(name,brand);if(x)return x;apiMiss('derm',name+'|'+(brand||''))}catch(e){}}
-  return null}
-function apiNote(){const e=ui.apiErr||{},out=[];for(const id of Object.keys(e)){if(e[id]==='key')out.push(APIS[id].label+' didn\'t accept your key.');else if(e[id]==='limit')out.push(APIS[id].label+' says this month\'s free lookups are used up.');else if(e[id]==='blocked')out.push('The browser couldn\'t reach '+APIS[id].label+' (offline, or the service doesn\'t allow calls from a web page).');else if(e[id]==='slow')out.push(APIS[id].label+' took too long to answer.')}return out.length?' '+out.join(' '):''}
-async function apiTest(id){ui.apiErr={};const k={inci:'https://inciapi.com/v1/ingredients/search?q=aqua&limit=1',data:'https://api-barcode-lookup.dataandapis.com/v1/sources',derm:'https://api.dermalytics.dev/v1/ingredients?q=aqua'}[id];
-  try{await apiGet(id,k);toast(APIS[id].label+': key works')}catch(e){toast((apiNote()||' Something went wrong.').trim())}render()}
 async function lookupEan(ean,cat){
   const hosts=[['https://world.openbeautyfacts.org','cosmetic','Open Beauty Facts'],['https://world.openfoodfacts.org','food','Open Food Facts']].sort((a,b)=>(b[1]===cat)-(a[1]===cat));
   /* the same product can be stored as UPC-A (12 digits) or EAN-13 (with a leading 0) */
@@ -1256,7 +1206,6 @@ async function refresh(p,quiet){
   try{let found=[],err=null;try{found=await lookupEan(p.ean,p.cat==='food'?'food':'cosmetic')}catch(e){err=e}let x=found.find(f=>f.ing)||found[0];
     ui.fdcTried=false;if((!x||!x.ing)&&(typeOf(p)==='food'||(x&&x.cat==='food'))){const u=await fdcByBarcode(p.ean);if(u)x=x?{...x,ing:u.ing,src:u.src,fdc:u.fdc,date:u.date,us:true}:u}
     if(!x||!x.ing){const h=await handFor(p.ean);if(h)x=x?{...x,ing:h.ing,src:h.src,page:h.page,date:h.date,hand:true}:h}
-    if((!x||!x.ing)&&!(p.sources||[]).length&&apiAny()){const u=await apiLookup({ean:p.ean,name:p.name,brand:p.brand,cat:typeOf(p)==='food'?'food':'cosmetic'});if(u)x=x?{...x,ing:u.ing,src:u.src,date:u.date,api:true,us:false}:u}
     if(!x&&err)throw err;
     p.checked=today();
     if(!x){p.notFound=true;msg='Not found in the open databases. You can add it there, see below.'}
@@ -1266,7 +1215,7 @@ async function refresh(p,quiet){
         const same=prev&&(()=>{const A=parseList(prev.raw).map(i=>i.name).join('|'),B=parseList(x.ing).map(i=>i.name).join('|');return A===B})();
         if(same)msg='Checked today: '+x.src+' shows the same ingredients as before.';
         else{p.sources=p.sources||[];p.sources.push({id:uid(),kind:'database',where:x.src,date:x.date||today(),url:pageUrl(x),raw:x.ing,fetched:today(),...(x.hand?{hand:String(x.code||'')}:{})});changed=true;
-          msg=prev?'New ingredient list found in '+x.src+' (updated '+fmtD(x.date)+'). Compare the sources below.':'Ingredient list added from '+x.src+(x.us?' (US label data: check the label, the version sold here can differ)':x.api?' (an extra source: check the label to be sure)':'')+'.'}}}
+          msg=prev?'New ingredient list found in '+x.src+' (updated '+fmtD(x.date)+'). Compare the sources below.':'Ingredient list added from '+x.src+(x.us?' (US label data: check the label, the version sold here can differ)':'')+'.'}}}
     if(!p.img&&!p.photo){const im=await variantPhoto(p);if(im){p.img=im;p.imgVar=true}}
     touch(p.id)}
   catch(e){msg=online===false?'Can\'t reach the open databases from here. This works in the self-hosted version.':'The update check failed. Try again later.'}
@@ -1996,7 +1945,6 @@ async function quickLookup(){const L=ui.qlook,ean=(L.ean||'').replace(/\s/g,'');
     if(/^\d{8,14}$/.test(ean)){let f=[],err=null;try{f=await lookupEan(ean,'cosmetic')}catch(e){err=e}let x=f.find(y=>y.ing)||f[0];
       ui.fdcTried=false;if((!x||!x.ing)&&(!x||x.cat==='food')){const u=await fdcByBarcode(ean);if(u)x=x?{...x,ing:u.ing,src:u.src,fdc:u.fdc,date:u.date,us:true,brand:x.brand||u.brand,name:x.name&&!/^Product \d/.test(x.name)?x.name:u.name}:u}
       if(!x||!x.ing){const h=await handFor(ean);if(h)x=x?{...x,ing:h.ing,src:h.src,page:h.page,date:h.date,hand:true,us:false}:h}
-      if((!x||!x.ing)&&apiAny()){const u=await apiLookup({ean,name:x&&x.name,brand:x&&x.brand,cat:x&&x.cat==='food'?'food':'cosmetic'});if(u)x=x?{...x,ing:u.ing,src:u.src,date:u.date,api:true,us:false,brand:x.brand||u.brand,name:x.name&&!/^Product \d/.test(x.name)?x.name:u.name}:u}
       if(!x&&err)throw err;if(x){ui.qbusy=false;return runQuick(x)}
       ui.qnf=ean;ui.qmsg='Barcode '+ean+' isn\'t in Open Food Facts or Open Beauty Facts yet.'+(ui.fdcTried?fdcNote():'')+' Search for the product by name in the bar at the top, or scan another one.';ui.qpaste=true}
     else if(L.brand.trim()||L.name.trim()){let items=[];const cb=await cataBrand(L.brand.trim());
@@ -2101,7 +2049,6 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset)return;if(
 document.addEventListener('change',async e=>{
   if(/^rmode/.test(e.target.id)){rulePreview(e.target.id.slice(5));return}
   if(e.target.id==='dedupe'){prefs.dedupe=e.target.checked;savePrefs();flashSaved();return}
-  if(e.target.dataset&&e.target.dataset.apikey){const id=e.target.dataset.apikey,v=e.target.value.trim();if(!v||!APIS[id])return;if(!/^[A-Za-z0-9_\-.]{12,200}$/.test(v)){toast('That doesn\'t look like a key. It should be one long code without spaces.');return}prefs[APIS[id].pref]=v;ui.apiErr={};savePrefs();e.target.value='';flashSaved();toast('Key saved on this device');render();return}
   if(e.target.id==='fdckey'){const v=e.target.value.trim();if(!v)return;if(!/^[A-Za-z0-9]{20,60}$/.test(v)){toast('That doesn\'t look like a key. It should be one long code of letters and numbers.');return}prefs.fdcKey=v;ui.fdcErr='';savePrefs();e.target.value='';flashSaved();toast('Key saved on this device');render();return}
   if(e.target.id==='scanrecent'){let v=Math.round(+e.target.value);if(!isFinite(v))v=5;v=Math.max(1,Math.min(15,v));e.target.value=v;prefs.scanRecent=v;savePrefs();flashSaved();return}
   if(e.target.id==='scandesk'){prefs.scanDesk=e.target.checked;savePrefs();flashSaved();render();return}
@@ -2143,11 +2090,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='scan'){closeMenu&&closeMenu();startCapture('live');return}
   if(act==='capture'){closeMenu&&closeMenu();startCapture();return}
   if(act==='sq'){sheetAct(arg);return}
-  if(act==='apilook'){const q=cur();if(!q)return;ui.upd[q.id]='busy';renderDetail();apiLookup({ean:q.ean,name:q.name,brand:q.brand,cat:typeOf(q)==='food'?'food':'cosmetic'}).then(u=>{
-      if(u){q.sources=q.sources||[];q.sources.push({id:uid(),kind:'database',where:u.src,date:u.date,url:'',raw:u.ing,fetched:today()});touch(q.id);ui.upd[q.id]='Ingredient list added from '+u.src+' (an extra source: check the label to be sure).'}
-      else ui.upd[q.id]=(ui.apiTried?'Not found in your extra sources.':'No extra source could be asked (it needs a barcode or a product name).')+apiNote();render()});return}
-  if(act==='apitest'){apiTest(arg);return}
-  if(act==='apiclear'){const id=arg;if(APIS[id]){prefs[APIS[id].pref]='';savePrefs();flashSaved();render()}return}
   if(act==='fdcclear'){prefs.fdcKey='';savePrefs();flashSaved();render();return}
   if(act==='goprod'){if(!S.products.some(x=>x.id===arg))return;S.sel=arg;ui.view='product';ui.filter='all';ui.cat='all';ui.flash=arg;render();
     requestAnimationFrame(()=>{const t=$('#list [data-act="sel:'+arg+'"]');if(t){t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2400)}});return}

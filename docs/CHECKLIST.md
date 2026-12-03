@@ -323,3 +323,5 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [x] Use with care colours brighter (orange and yellow, light and dark theme); the "Use with care" menu item now uses the orange
 - [x] Missing info: every product page shown without an ingredient list, or with a very short one (under 3 ingredients), is added automatically (not only products found via search)
 - [x] .shelf backup now holds lists, watchlist, broad filter, missing info (products, dismissed, unrecognised ingredients), preferences incl. USDA key and last search, recent scans, search scope; older backups still load
+- [x] "Scan ingredients text from label (OCR)" link on every product page: photo is read on the device (Tesseract.js, English + Dutch, loaded once from a CDN), text is cleaned and shown for correction, compared with the saved list (new / missing ingredients), then added as a new "Label photo (OCR)" source with today's date (Undo available)
+- [ ] Test the OCR on real photos of her products (could only be tested with a stand-in reader here); consider hosting Tesseract files in the repo

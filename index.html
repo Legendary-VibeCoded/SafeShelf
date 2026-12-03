@@ -353,6 +353,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .arow.safe b svg{width:16px;height:16px;color:var(--ok);vertical-align:-2px;margin-right:6px}
 .ilist li{display:flex;align-items:center;justify-content:flex-start;text-align:left}.ilist li>span{flex:1;min-width:0}
 .ilist{gap:0}.ilist li{border-bottom:1px solid var(--line);border-radius:0;padding:7px 8px}.ilist li:last-child{border-bottom:0}
+.ocrlink{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-top:10px;color:var(--brand);font-weight:600}.ocrlink svg{width:18px;height:18px}.ocrcard{max-width:640px}.ocrdiff{margin-top:4px}
 .twocol{display:block;margin-top:12px}.twocol>*{margin-top:14px!important}.twocol>:first-child{margin-top:0!important}.twocol>.altwrap>.card{margin-top:0!important}
 #qsheet{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:12px}
 #qsheet .qsbg{position:absolute;inset:0;background:rgba(18,10,14,.6);opacity:0;transition:opacity 1s ease}
@@ -1072,7 +1073,7 @@ function renderDetailInner(target){
         <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>${p.imgVar&&!p.photo?'<p class="note" style="margin:2px 0 0;font-size:12.5px">Photo: same product, other size</p>':''}
         <div class="plinks">${safeImg(p.page)?`<a href="${esc(p.page)}" target="_blank" rel="noopener">View product and photo online</a>`:''}${inciLink(p)}${lookupLinks(p)}</div></div></div>`
       :p.id==='quick'&&p.sources[0]&&p.sources[0].id==='pasted'?'<h2>Pasted ingredient list</h2><p class="note">Checked against your avoid list and broad filter. Nothing is saved.</p>':'')
-    +(ui.inSheet?(p.matched?shopLinks(p):''):(hasRes||p.matched?actionBar(p):''))+srcCard(p.ean)+(ui.inSheet?'':`<div class="row" style="margin:10px 0 0"><button class="btn quiet" data-act="capture">${ic('scan')} Scan another product</button><button class="linkbtn" data-act="quick">Type a barcode</button></div>`)
+    +(ui.inSheet?(p.matched?shopLinks(p):''):(hasRes||p.matched?actionBar(p):''))+(hasRes||p.matched?ocrBlock(p):'')+srcCard(p.ean)+(ui.inSheet?'':`<div class="row" style="margin:10px 0 0"><button class="btn quiet" data-act="capture">${ic('scan')} Scan another product</button><button class="linkbtn" data-act="quick">Type a barcode</button></div>`)
     +(ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:'')+(p.matched&&!hasRes?sameBox(p):'')+(p.matched&&!hasRes&&p.ean&&!(SRCS&&SRCS.get(p.ean))?qnfHelp(p.ean,p):'')
     +(ui.qfound.length?`<h3>Which one is it?</h3><div class="srcs">${ui.qfound.map((x,i)=>`<div class="card src">${thumb({img:x.img,cat:x.cat,cats:x.cats,code:x.code},56)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${x.ing?'has ingredient list':'no ingredient list yet'}</p></div><button class="btn quiet" data-act="qpick:${i}">This one</button></div>`).join('')}</div>`:'')
     +(hasRes?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?(a.dietOnly?'Doesn\'t fit your broad filter':'Not safe for you'):a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh| is listed by /.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>${badgeRow(p,a)}`
@@ -1086,7 +1087,7 @@ function renderDetailInner(target){
 </div>
     <p class="note" style="margin:4px 0 0">${esc(updLine(p))} ${ui.upd[p.id]==='busy'||(ui.match[p.id]&&ui.match[p.id].busy)?'<span>Checking…</span>':p.ean?'<button class="linkbtn" data-act="info">Check now</button>':'<button class="linkbtn" data-act="info">Find it in the databases</button>'}</p>
     ${p.ean?'':`<form id="fean" class="row" style="margin:6px 0 0"><input id="pean" inputmode="numeric" placeholder="Barcode number from the pack" aria-label="Barcode" style="flex:1 1 180px"><button class="btn quiet" type="submit">Add barcode</button></form>`}
-    </div></div>${actionBar(p)}${(p.sources||[]).length?'':sameBox(p)}${srcCard(p.ean)}${badgeRow(p,a)}${p.notFound&&p.ean?addCard(p):''}${matchCard(p)}`+rest();
+    </div></div>${actionBar(p)}${ocrBlock(p)}${(p.sources||[]).length?'':sameBox(p)}${srcCard(p.ean)}${badgeRow(p,a)}${p.notFound&&p.ean?addCard(p):''}${matchCard(p)}`+rest();
   function rest(){return`
     <div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>
     <div class="twocol">${mx}${altBottom(p)}</div>
@@ -1188,6 +1189,39 @@ async function fdcSearch(q,n){const ctl=new AbortController(),t=setTimeout(()=>c
   finally{clearTimeout(t)}}
 async function fdcByBarcode(code){const d=String(code).replace(/^0+/,'');if(d.length<8)return null;ui.fdcTried=true;ui.fdcErr='';
   try{const l=await fdcSearch(code,10);return l.find(x=>x.code.replace(/^0+/,'')===d&&x.ing)||null}catch(e){return null}}
+
+/* OCR: reads a photo of the label on this device with Tesseract.js (the reader itself is fetched once from a CDN; the photo is never uploaded) */
+let TESS=null;
+function loadTess(){return TESS||(TESS=new Promise((res,rej)=>{if(window.Tesseract)return res(window.Tesseract);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.crossOrigin='anonymous';sc.onload=()=>window.Tesseract?res(window.Tesseract):rej(new Error('ocr'));sc.onerror=()=>{TESS=null;rej(new Error('ocr'))};document.head.appendChild(sc)}))}
+// the text after the word "Ingredients", without line breaks, hyphenation or the usage text that follows
+function ocrClean(t){t=String(t||'').replace(/\r/g,'').replace(/(\w)-\n(?=[a-z])/g,'$1');
+  const m=t.match(/(ingredi[eë]nt(?:en|s)?|ingr[ée]dients|zutaten|inci)\s*[:：.]?\s*/i);if(m)t=t.slice(m.index+m[0].length);
+  t=t.split(/\n\s*(?:gebruik|directions|how to use|warning|waarschuwing|bewaren|storage|made in|distributed|www\.|©|batch|lot\b|pao\b|best before|ten minste)/i)[0];
+  return t.replace(/[•·●]/g,',').replace(/\s*\n\s*/g,' ').replace(/\s{2,}/g,' ').replace(/\s+,/g,',').trim()}
+async function ocrPrepare(file){try{const bmp=await createImageBitmap(file),k=Math.min(1,2200/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.35)';g.drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/png'))||file}catch(e){return file}}
+async function runOcr(file,quick){const p=quick?ui.quick:cur();if(!p)return;const set=m=>{ui.ocr.busy=m;const el=document.getElementById('ocrmsg');if(el)el.textContent=m};
+  ui.ocr={pid:p.id,quick:!!quick,busy:'Getting the reader ready (the first time this takes a moment)…',raw:'',err:''};renderDetail();
+  let w=null;try{const T=await loadTess();set('Reading the label…');const img=await ocrPrepare(file);
+    w=await T.createWorker('eng+nld',1,{logger:m=>{if(m&&m.status==='recognizing text')set('Reading the label… '+Math.round((m.progress||0)*100)+'%')}});
+    const r=await w.recognize(img);ui.ocr.raw=ocrClean(r&&r.data&&r.data.text);ui.ocr.busy='';
+    if(parseList(ui.ocr.raw).length<2)ui.ocr.err='Couldn\'t find an ingredient list in that photo. Try again closer to the text, in good light, with the label flat. You can also type the text in the box.'}
+  catch(e){ui.ocr.busy='';ui.ocr.err='The reader couldn\'t start. It needs an internet connection the first time, and a recent browser.'}
+  finally{try{w&&await w.terminate()}catch(e){}}renderDetail()}
+function ocrCompare(p,raw){const names=parseList(raw).map(i=>i.name);if(!names.length)return'';
+  const a=(p.sources||[]).length?analyze(p):null;if(!a||!a.best||!a.best.items.length)return`<p class="note" style="margin:6px 0 0">${names.length} ingredient${names.length===1?'':'s'} recognised.</p>`;
+  const old=a.best.items.map(i=>i.name),os=new Set(old),ns=new Set(names),nw=names.filter(x=>!os.has(x)),gone=old.filter(x=>!ns.has(x)),src=(a.src.find(x=>x.best)||a.src[0]||{}).where||'the existing list';
+  if(!nw.length&&!gone.length)return`<p class="note" style="margin:6px 0 0;color:var(--ok)">Same ingredients as ${esc(src)}.</p>`;
+  const L=(t,l)=>l.length?`<p style="margin:6px 0 0"><b>${t}</b> ${esc(l.map(cap).join(', '))}</p>`:'';
+  return`<div class="ocrdiff"><p class="note" style="margin:6px 0 0">Compared with ${esc(src)}: ${nw.length+gone.length} difference${nw.length+gone.length===1?'':'s'}. A difference can be a new formula or a misread word, so check the label.</p>${L('On the scan, not on the saved list:',nw)}${L('On the saved list, not on the scan:',gone)}</div>`}
+function ocrBlock(p){if(!p||p.example)return'';const o=ui.ocr&&ui.ocr.pid===p.id?ui.ocr:null,has=(p.sources||[]).length>0;
+  const link=`<div><label class="linkbtn ocrlink">${ic('scan')} Scan ingredients text from label (OCR)<input type="file" id="ocrfile" data-q="${p.quick?1:''}" accept="image/*" hidden></label></div>`;
+  if(!o)return link;
+  const body=o.busy?`<p class="note" id="ocrmsg" style="margin:0">${esc(o.busy)}</p>`:`${o.err?`<p class="note" style="margin:0 0 8px;color:var(--bad)">${esc(o.err)}</p>`:''}
+    <label style="display:block;font-size:13px;color:var(--mut)">Text read from the photo (fix any mistakes)<textarea id="ocrraw" rows="5" style="width:100%;margin-top:4px">${esc(o.raw)}</textarea></label>
+    <div id="ocrcmp">${ocrCompare(p,o.raw)}</div>
+    <div class="row" style="margin:10px 0 0"><button class="btn" data-act="ocradd">${has?'Add as a new list':'Add as ingredient list'} (${esc(fmtD(today()))})</button><button class="btn quiet" data-act="ocrno">Discard</button></div>
+    <p class="note" style="margin:8px 0 0">Reading photos is not perfect: compare the text with the label before adding. The photo stays on this device.</p>`;
+  return link+`<div class="card ocrcard" style="margin-top:8px"><b>Label scan</b><div style="margin-top:6px">${body}</div></div>`}
 async function lookupEan(ean,cat){
   const hosts=[['https://world.openbeautyfacts.org','cosmetic','Open Beauty Facts'],['https://world.openfoodfacts.org','food','Open Food Facts']].sort((a,b)=>(b[1]===cat)-(a[1]===cat));
   /* the same product can be stored as UPC-A (12 digits) or EAN-13 (with a leading 0) */
@@ -2050,7 +2084,7 @@ async function findProducts(q,filt){
   return dedupe(out.sort((a,b)=>((filt&&typeOf(b)===filt)-(filt&&typeOf(a)===filt))||((b.nl?1:0)-(a.nl?1:0)))).slice(0,12)}
 
 /* ---------- events ---------- */
-document.addEventListener('input',e=>{if(/^rtext/.test(e.target.id)){rulePreview(e.target.id.slice(5));return}if(e.target.id==='at'){suggest();return}if(e.target.id==='sq'){ui.q=e.target.value;renderList();return}if(e.target.id==='bk'){ui.bk=e.target.value;return}if(e.target.closest('#detail'))readDraft()});
+document.addEventListener('input',e=>{if(e.target.id==='ocrraw'&&ui.ocr){ui.ocr.raw=e.target.value;const q=ui.ocr.quick?ui.quick:cur(),c=document.getElementById('ocrcmp');if(q&&c)c.innerHTML=ocrCompare(q,ui.ocr.raw);return}if(/^rtext/.test(e.target.id)){rulePreview(e.target.id.slice(5));return}if(e.target.id==='at'){suggest();return}if(e.target.id==='sq'){ui.q=e.target.value;renderList();return}if(e.target.id==='bk'){ui.bk=e.target.value;return}if(e.target.closest('#detail'))readDraft()});
 function setupAvoid(){const at=$('#at');if(!at||at.dataset.ok)return;at.dataset.ok='1';
 at.addEventListener('focus',suggest);
 at.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if($('#sug').hidden)suggest();else moveSug(1)}else if(e.key==='ArrowUp'){e.preventDefault();moveSug(-1)}else if(e.key==='Escape')closeSug()});
@@ -2067,6 +2101,7 @@ document.addEventListener('change',async e=>{
   if(/^rmode/.test(e.target.id)){rulePreview(e.target.id.slice(5));return}
   if(e.target.id==='bkfile'){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>60e6){ui.bkmsg='That file is too big to be a backup.';renderDetail();return}
     f.text().then(t=>{try{loadBackup(JSON.parse(t))}catch(err){ui.bkmsg='That doesn\'t look like a ShelfLove backup.';renderDetail()}}).catch(()=>{ui.bkmsg='Couldn\'t read that file.';renderDetail()});return}
+  if(e.target.id==='ocrfile'){const f=e.target.files&&e.target.files[0],q=!!(e.target.closest('#qsheet')||e.target.dataset.q);e.target.value='';if(f)runOcr(f,q);return}
   if(e.target.id==='remsearch'){prefs.rememberSearch=e.target.checked;if(!e.target.checked)prefs.lastSearch='';savePrefs();flashSaved();return}
   if(e.target.id==='dedupe'){prefs.dedupe=e.target.checked;savePrefs();flashSaved();return}
   if(e.target.id==='fdckey'){const v=e.target.value.trim();if(!v)return;if(!/^[A-Za-z0-9]{20,60}$/.test(v)){toast('That doesn\'t look like a key. It should be one long code of letters and numbers.');return}prefs.fdcKey=v;ui.fdcErr='';savePrefs();e.target.value='';flashSaved();toast('Key saved on this device');render();return}
@@ -2188,6 +2223,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     if(p.quick&&p.matched&&d.raw.trim()!==((p.sources[0]||{}).raw||'').trim()){p.matched=false;p.ean='';p.img='';p.page='';p.tags=[]}
     const ns={id:uid(),kind:d.kind,where:d.where.trim(),date:d.date,url:d.url.trim(),raw:d.raw.trim()};if(p.quick)p.sources=[ns];else{p.sources=p.sources||[];p.sources.push(ns)}
     ui.draft={kind:d.kind,where:p.quick?d.where:'',date:today(),url:'',raw:p.quick?d.raw:''};ui.msg='';if(!p.quick)touch(p.id);render()}
+  else if(act==='ocrno'){ui.ocr=null;renderDetail()}
+  else if(act==='ocradd'){const q=ui.ocr&&ui.ocr.quick?ui.quick:cur();if(!q||!ui.ocr)return;const raw=ui.ocr.raw.trim();if(parseList(raw).length<1){ui.ocr.err='Add the ingredient text first.';renderDetail();return}
+    const ns={id:uid(),kind:'label',where:'Label photo (OCR)',date:today(),url:'',raw};q.sources=q.sources||[];q.sources.push(ns);if(!q.quick)touch(q.id);ui.ocr=null;render();
+    toast('Ingredient list added from the label photo',()=>{q.sources=q.sources.filter(x=>x.id!==ns.id);if(!q.quick)touch(q.id);render()})}
   else if(act==='rms'&&p){p.sources=p.sources.filter(s=>s.id!==arg);if(!p.quick)touch(p.id);render()}
   else if(act==='rmp'&&p&&!p.quick){removeProduct(p)}
   else if(act==='tidy'&&sample){readDraft();if(!ui.draft.raw.trim()){ui.msg='Paste the page text first.';renderDetail();return}

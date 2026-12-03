@@ -309,7 +309,7 @@ Search and flagging use **different code paths**, so a term can easily be findab
 ## Tidy up, layout and category fixes (Dec 2026)
 - [x] Parser splits "Titanium dioxide . zinc oxide" (stray " . " separators) into separate ingredients
 - [x] Tidy up card on avoid/safe/use-with-care lists: split stuck-together entries, merge spelling variants, remove doubles (with Undo)
-- [x] Product page: ingredients and Alternatives open by default and side by side (stacked on narrow screens); ✓ safe button now sits left next to +
+- [x] Product page: ingredients full width with Alternatives below, both closed by default, thin lines between ingredient rows; ✓ safe button sits left next to +
 - [x] Bug: "peel oil" matched the fish term "eel " and showed Fish / not vegan. Removed the term (the exact word "eel" still matches)
 - [x] Ingredient suggestions no longer show importer/address lines or brand names (client filter + catalogue builder drops them; names seen on only one label are skipped)
 - [ ] Still to check on the live catalogue: other wrong categories (needs the weekly build to run again)

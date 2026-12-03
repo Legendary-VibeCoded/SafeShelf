@@ -1043,7 +1043,7 @@ function renderDetailInner(target){
     ${bulkCard('avoid')}
     <h3>Good to know</h3><ul class="help" style="padding-left:20px;max-width:66ch"><li>Ingredients are also recognised under their other names and chemical notations, for example Panthenol = Dexpanthenol = Provitamin B5 = 2,4-dihydroxy-N-(3-hydroxypropyl)-3,3-dimethylbutanamide, whether the label writes it with commas, dots or without brackets.</li><li>Custom text rules catch whole families of ingredients at once: “Contains oxynol” flags nonoxynol-9 and octoxynol-10, “Ends with sulfate” flags every … sulfate.</li><li>Some entries cover a family by a piece of a name, such as “Ingredients ending in …eth” (laureth, ceteareth-20) or Triethanolamine, which also catches TEA-lauryl sulfate but not tea or green tea. Abbreviations such as PET, DEA or PCA only count as a whole word, so petrolatum is not PET.</li><li>Brands and products on this list are always marked Not safe, whatever their ingredients, and never suggested as alternatives.</li><li>Groups such as Coconut, Dairy or Gluten also catch the Latin, Dutch and English names and ingredients made from them (cocos nucifera, coco-glucoside, kokos, melk, wei, triticum…).</li>
     <li>Not in the suggestions? Choose “Avoid …” at the bottom of the ingredient suggestions: any ingredient containing that text will be flagged.</li><li>“Possibly related” (amber) means an ingredient is often, but not always, made from something on your list.</li></ul>`;return}
-  if(ui.view==='backup'){el.innerHTML=`<h2>Backup and restore</h2><p class="note">Everything saves automatically on this device. Save a backup file before big changes, or to move to another device or account. Backup files end in <b>.shelf</b> and contain your lists and watchlist, so keep them somewhere private.</p>
+  if(ui.view==='backup'){el.innerHTML=`<h2>Backup and restore</h2><p class="note">Everything saves automatically on this device. Save a backup file before big changes, or to move to another device or account. Backup files end in <b>.shelf</b> and contain your avoid, safe and use-with-care lists, watchlist, broad filter, missing info, recent scans and settings <b>including any API key</b>, so keep them somewhere private.</p>
     <div class="row"><button class="btn" data-act="bksave">Save backup</button><label class="btn quiet" style="display:inline-flex;align-items:center;cursor:pointer">Load backup<input type="file" id="bkfile" accept=".shelf,.json,application/json" hidden></label><span class="note" style="margin:0">${esc(ui.bkmsg)}</span></div>
     <p class="note">Loading a backup replaces what is on this device now. You get an Undo button right after.</p>`;return}
   if(ui.view==='product'&&ui.lempty){el.innerHTML='';lastAnimKey='';return}
@@ -1052,7 +1052,7 @@ function renderDetailInner(target){
   if(!p){el.innerHTML=`<div class="vd s-empty"><div class="tag">Watchlist</div><h2>${S.products.length?'Pick a product from the list':'Your watchlist is empty'}</h2><ul>
     <li>Search for the products you use and tap <b>Add to watchlist</b>. ShelfLove checks each one against your avoid list and keeps an eye on changes.</li></ul>
     <div class="row"><button class="btn" data-act="wlstart">Add a product</button><button class="btn quiet" data-act="dash">Back to dashboard</button></div></div>`;return}
-  const a=analyze(p);const d=ui.draft;
+  const a=analyze(p);const d=ui.draft;if(p.matched||!p.quick)noteMissingOnView(p);
   let mx='';
   if(a.src.length){const order=[];a.best.items.forEach(i=>order.push(i.name));a.src.forEach(s=>s.items.forEach(i=>{if(!order.includes(i.name))order.push(i.name)}));
     const rowsData=order.map(n=>{const hs=a.src.map(s=>s.hits.get(n)).filter(Boolean);return{n,lv:hs.some(m=>m.level==='hit')?'hr':hs.length?'mr':(a.care||[]).some(h=>h.name===n)?'cr':'okr',diff:a.src.some(s=>!s.set.has(n))}});
@@ -1770,11 +1770,20 @@ function gsAction(it,act){
       S.sel=np.id;ui.view='product';ui.filter='all';clearDraft();render();toDetail();toast('Added “'+np.name+'” to your watchlist',()=>removeProductSilent(np));autoRefresh(np)});return true}
   if(act==='del'){const p=it.kind==='mine'?it.p:onList(it.kind==='db'?it.x.db:{name:it.label,brand:it.brand});if(p)removeProduct(p);return true}
   return false}
+/* everything that belongs to the person: lists, watchlist, broad filter, missing info, preferences (including the USDA key), recent scans */
+const LSG=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+function backupData(){return{shelflove:2,saved:new Date().toISOString(),allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet,care:S.care,
+  missing:{products:missGet(),hidden:LSG(MISS_HIDE)||[],ingredients:missIng()},prefs:{...prefs},scans:scansGet(),scope:ui.scope}}
+function applyExtras(v){const put=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x))}catch(e){}};
+  if(v.missing&&typeof v.missing==='object'){if(Array.isArray(v.missing.products))put(MISS_KEY,v.missing.products.filter(m=>m&&m.key).slice(0,300));if(Array.isArray(v.missing.hidden))put(MISS_HIDE,v.missing.hidden.filter(x=>typeof x==='string'));if(Array.isArray(v.missing.ingredients))put(MISSI_KEY,v.missing.ingredients.filter(m=>m&&m.name).slice(0,300));ui.missHide=null}
+  if(v.prefs&&typeof v.prefs==='object'&&!Array.isArray(v.prefs)){for(const k of Object.keys(prefs))delete prefs[k];Object.assign(prefs,v.prefs);savePrefs();try{applyTheme()}catch(e){}}
+  if(Array.isArray(v.scans))put(SCANS_KEY,v.scans.filter(x=>x&&/^\d{8,14}$/.test(x.ean)).slice(0,15));
+  if(['all','ing','prod','brand'].includes(v.scope)){ui.scope=v.scope;try{localStorage.setItem('safeshelf-scope',v.scope)}catch(e){}}}
 function loadBackup(v){if(!v||!Array.isArray(v.products)||!Array.isArray(v.allergens)){ui.bkmsg='That doesn\'t look like a ShelfLove backup.';renderDetail();return}
-  const before={allergens:S.allergens,products:S.products,safe:S.safe,diet:S.diet,care:S.care,sel:S.sel},old=S.products.map(x=>x.id);
-  S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);if(Array.isArray(v.safe))S.safe=v.safe.filter(a=>a&&a.id);if(Array.isArray(v.diet))S.diet=normDiet(v.diet);if(Array.isArray(v.care))S.care=v.care.filter(x=>x&&x.id);S.sel=null;
-  touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Backup loaded: '+S.products.length+' product'+(S.products.length===1?'':'s')+', '+S.allergens.length+' on your avoid list.';render();
-  toast('Backup loaded',()=>{Object.assign(S,before);touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Backup undone.';render()})}
+  const before=backupData(),old=S.products.map(x=>x.id);
+  S.products=v.products.filter(x=>x&&x.id&&x.name);S.allergens=v.allergens.filter(a=>a&&a.id);if(Array.isArray(v.safe))S.safe=v.safe.filter(a=>a&&a.id);if(Array.isArray(v.diet))S.diet=normDiet(v.diet);if(Array.isArray(v.care))S.care=v.care.filter(x=>x&&x.id);if(Array.isArray(v.history))S.history=v.history.filter(h=>h&&h.t);S.sel=null;
+  applyExtras(v);touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Backup loaded: '+S.products.length+' product'+(S.products.length===1?'':'s')+', '+S.allergens.length+' on your avoid list.';render();
+  toast('Backup loaded',()=>{S.products=before.products;S.allergens=before.allergens;S.safe=before.safe;S.diet=before.diet;S.care=before.care;S.history=before.history;S.sel=null;applyExtras(before);touch('settings',...old,...S.products.map(x=>x.id));ui.bkmsg='Backup undone.';render()})}
 function removeProductSilent(p){const i=S.products.indexOf(p);if(i<0)return;S.products.splice(i,1);touch(p.id);if(S.sel===p.id)S.sel=null;render()}
 // products in search that aren't safe for her: light red, or hidden (watchlist items always stay)
 const FULL={};let fullBusy=0;
@@ -2189,7 +2198,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
       ui.alts=(r&&Array.isArray(r.suggestions)?r.suggestions:[]).slice(0,5).map(x=>({name:String(x.name||''),brand:String(x.brand||''),why:String(x.why||'')})).filter(x=>x.name)})}
   else if(act==='watch'&&ui.alts){const x=ui.alts[+arg];if(!x)return;const np={id:uid(),name:x.name,brand:x.brand,ean:'',cat:p?typeOf(p):'skin',sources:[],added:new Date().toISOString()};
     guardWatch({name:np.name,brand:np.brand},()=>{S.products.push(np);S.sel=np.id;ui.view='product';ui.alts=null;touch(np.id);render()})}
-  else if(act==='bksave'){const data=JSON.stringify({shelflove:1,saved:new Date().toISOString(),allergens:S.allergens,products:S.products,history:S.history,safe:S.safe,diet:S.diet,care:S.care});
+  else if(act==='bksave'){const data=JSON.stringify(backupData());
     try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='shelflove-backup-'+today()+'.shelf';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);ui.bkmsg='Backup saved as a .shelf file.'}catch(err){ui.bkmsg='Saving is blocked here.'}renderDetail()}
 });
 
@@ -2251,17 +2260,23 @@ function missIng(){try{const v=JSON.parse(localStorage.getItem(MISSI_KEY)||'[]')
 function missIngNote(name){const k=norm(name);if(!k)return;const l=missIng().filter(m=>norm(m.name)!==k);l.unshift({name:String(name).slice(0,120),t:Date.now()});try{localStorage.setItem(MISSI_KEY,JSON.stringify(l.slice(0,300)))}catch(e){}}
 function missIngDrop(name){const k=norm(name);try{localStorage.setItem(MISSI_KEY,JSON.stringify(missIng().filter(m=>norm(m.name)!==k)))}catch(e){}}
 function missDrop(k){missSet(missGet().filter(m=>m.key!==k));const h=new Set(ui.missHide||[]);h.add(k);ui.missHide=[...h];try{localStorage.setItem(MISS_HIDE,JSON.stringify(ui.missHide))}catch(e){}}
+/* every product page shown without an ingredient list, or with a strangely short one (under 3 ingredients), goes on the Missing info list */
+const missSeen=new Set();
+function noteMissingOnView(p){if(!p||(!p.name&&!p.ean))return;const srcs=p.sources||[],best=srcs.reduce((m,s)=>Math.max(m,parseList(s.raw||'').length),0);if(best>=3)return;
+  const k=missKey(p)+'|'+srcs.length+'|'+best;if(missSeen.has(k))return;missSeen.add(k);
+  const key=missKey(p);if((LSG(MISS_HIDE)||[]).includes(key))return;
+  let l=missGet().filter(m=>m.key!==key);l.unshift({key,ean:String(p.ean||''),name:p.name&&!/^Product \d/.test(p.name)?p.name:'',brand:p.brand||'',cat:p.cat||'',ing:false,short:srcs.length>0,img:!!(p.img||p.photo),from:'viewed',t:Date.now()});missSet(l)}
 /* everything currently missing: stored scans/searches + watchlist products, minus what has been sorted out since */
 function missingList(){if(!ui.missHide){try{ui.missHide=JSON.parse(localStorage.getItem(MISS_HIDE)||'[]')}catch(e){ui.missHide=[]}}const hide=new Set(ui.missHide),out=new Map();
   const hand=k=>{const e=SRCS&&k.startsWith('e:')&&SRCS.get(k.slice(2));return!!(e&&String(e.ingredients||'').trim())};
-  S.products.forEach(p=>{const ing=(p.sources||[]).length>0,img=!!(p.img||p.photo);if(ing&&img)return;const k=missKey(p);if(hide.has(k)&&!ing)return;
+  S.products.forEach(p=>{const ing=(p.sources||[]).some(s=>parseList(s.raw||'').length>=3),img=!!(p.img||p.photo);if(ing&&img)return;const k=missKey(p);if(hide.has(k)&&!ing)return;
     out.set(k,{key:k,ean:p.ean||'',name:p.name,brand:p.brand||'',cat:p.cat||'',ing,img,from:'watchlist',pid:p.id,t:Date.parse(p.added||'')||0})});
   missGet().forEach(m=>{if(out.has(m.key)||hide.has(m.key))return;const w=S.products.find(p=>missKey(p)===m.key);if(w&&(w.sources||[]).length&&(w.img||w.photo))return;out.set(m.key,m)});
   return[...out.values()].filter(m=>!(m.ing===false&&hand(m.key))).filter(m=>!m.ing||!m.img).sort((a,b)=>(a.ing?1:0)-(b.ing?1:0)||(b.t||0)-(a.t||0))}
 function missingText(md){const t=missingProdText(md),I=missIng();if(!I.length)return t;
   if(!md)return t+'\n\nIngredient names ShelfLove did not recognise ('+I.length+')\n\n'+I.map(m=>'- '+m.name).join('\n');
   let body='\n\n**Ingredient names ShelfLove did not recognise** (check for typos, then add to the vocabulary)\n\n';for(const m of I){const r='- '+m.name.replace(/[<>|]/g,' ')+'\n';if((t+body+r).length>7000){body+='- … (more: use Copy list in the app)\n';break}body+=r}return t+body}
-function missingProdText(md){const l=missingList();const miss=m=>[m.ing?'':'ingredient list',m.img?'':'photo'].filter(Boolean).join(' + ');
+function missingProdText(md){const l=missingList();const miss=m=>[m.ing?'':(m.short?'ingredient list (very short)':'ingredient list'),m.img?'':'photo'].filter(Boolean).join(' + ');
   if(!md)return'ShelfLove: products without an ingredient list or photo ('+l.length+')\n\n'+l.map(m=>'- '+[m.brand,m.name||'(no name)'].filter(Boolean).join(' · ')+(m.ean?' · barcode '+m.ean:'')+' · missing: '+miss(m)).join('\n');
   let rows=l.map(m=>'| '+(m.ean||'–')+' | '+(m.brand||'').replace(/\|/g,'/')+' | '+(m.name||'(no name)').replace(/\|/g,'/')+' | '+miss(m)+' | '+(m.cat||'')+' |'),body='';
   const head='Products ShelfLove found without an ingredient list or photo. Only barcodes and product names, nothing personal.\n\n| Barcode | Brand | Name | Missing | Type |\n|---|---|---|---|---|\n';

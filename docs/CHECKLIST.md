@@ -321,3 +321,5 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [x] Search: remembers the last search and refills it (selected) when the empty bar is clicked; Settings > Search > "Remember last search" (on by default)
 - [x] Search stays open when you tap Add to avoid/safe/care/watchlist in the dropdown (page changes behind it, list refreshes); closes when you click outside
 - [x] Use with care colours brighter (orange and yellow, light and dark theme); the "Use with care" menu item now uses the orange
+- [x] Missing info: every product page shown without an ingredient list, or with a very short one (under 3 ingredients), is added automatically (not only products found via search)
+- [x] .shelf backup now holds lists, watchlist, broad filter, missing info (products, dismissed, unrecognised ingredients), preferences incl. USDA key and last search, recent scans, search scope; older backups still load

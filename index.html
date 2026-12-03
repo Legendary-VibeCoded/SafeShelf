@@ -66,6 +66,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .nav .n.g{color:var(--ok);font-weight:700}
 .nav .n{flex:none;font-size:13px;color:var(--mut);font-weight:400}.nav .n.r{color:var(--bad);font-weight:700}.nav .n.a{color:var(--chk);font-weight:700}
 .side details{margin-top:12px}.side summary{list-style:none;cursor:pointer;font-size:13px;color:var(--mut);padding:6px 10px;display:flex;align-items:center;gap:4px;min-height:32px}
+.side .rclr{display:none;margin-left:10px;color:var(--bad);font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px}.side .rclr:hover,.side .rclr:focus-visible{background:var(--hov);text-decoration:underline}.side details:hover .rclr,.side details:focus-within .rclr{display:inline}@media(hover:none){.side .rclr{display:inline}}
 .side summary::-webkit-details-marker{display:none}.side summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:4px}
 .side details:not([open]) summary::after{transform:rotate(-45deg)}
 .side .rdot{width:8px;height:8px;border-radius:50%;flex:none;margin:0 5px;background:var(--line)}
@@ -763,16 +764,16 @@ function renderSide(){
   const ps=products();const A=ps.map(p=>({p,a:analyze(p)}));const cnt=f=>A.filter(r=>passes(f,r.p,r.a)).length;
   const isF=f=>ui.view==='product'&&ui.filter===f;
   const nav=(act,icon,label,n,cls,current,bcls)=>`<button class="nav ${bcls||''}" data-act="${act}" ${current?'aria-current="true"':''}>${ic(icon)}<span>${esc(label)}</span>${n!=null?`<b class="n ${cls||''}">${n}</b>`:''}</button>`;
-  const sec=(k,title,body)=>`<details data-sec="${k}" ${SECT[k]===false?'':'open'}><summary>${esc(title)}</summary>${body}</details>`;
+  const sec=(k,title,body)=>`<details data-sec="${k}" ${SECT[k]===false?'':'open'}><summary>${k==='r'?title.replace('Recent','Recent'):esc(title)}</summary>${body}</details>`;
   const nb=cnt('bad'),na=cnt('attn');
-  const recent=[...ps].map(p=>({p,d:(p.sources||[]).reduce((m,s)=>s.date>m?s.date:m,'')})).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5);
+  const recent=[...ps].map(p=>({p,d:(p.sources||[]).reduce((m,s)=>s.date>m?s.date:m,'')})).filter(x=>!(prefs.recentHide||[]).includes(x.p.id)).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5);
   $('#side').innerHTML=`<a class="brand" href="./" data-act="home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(16 24.3) scale(1.22) translate(-16 -21.2)"><path d="M16 21.2c-.4 0-7.6-4.4-7.6-9.6a4.1 4.1 0 0 1 7.6-2.2 4.1 4.1 0 0 1 7.6 2.2c0 5.2-7.2 9.6-7.6 9.6z" fill="currentColor"/><path d="M12.6 10.6a2 2 0 0 0-1.9 1.6" fill="none" stroke="var(--bg)" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></g><path d="M4 25.5h24" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/><path d="M8 25.5v3M24 25.5v3" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>ShelfLove</a>
    ${nav('dash','grid','Dashboard',nb+na||null,nb?'r':na?'a':'',ui.view==='dash')}
    ${scanInMenu()?nav('quick','scan','Barcode Scan (EAN)',null,'',ui.view==='quick'):''}
    ${nav('diet','leaf','Broad filter',S.diet.length||null,'',ui.view==='diet')}
    ${sec('l','My lists',nav('f:all','list','Watchlist',cnt('all')||null,'',ui.view==='product','lc-chk'+(cnt('all')?' has':''))+nav('safe','check','Safe list',S.safe.length||null,'',ui.view==='safe','lc-ok'+(S.safe.length?' has':''))+nav('care','careic','Use with care',S.care.length||null,'',ui.view==='care','lc-care'+(S.care.length?' has':''))+nav('avoid','shield','Avoid list',S.allergens.length||null,'',ui.view==='avoid','lc-bad'+(S.allergens.length?' has':'')))}
    ${sec('s','Settings and data',nav('refreshall','refresh',ui.allBusy?ui.allMsg:'Check all for updates')+(ui.allMsg&&!ui.allBusy?`<p class="note" style="margin:0 10px 6px">${esc(ui.allMsg)}</p>`:'')+nav('missing','alert','Missing info',(missingList().length+missIng().length)||null,'',ui.view==='missing')+nav('settings','gear','Settings',null,'',ui.view==='settings')+nav('backup','archive','Backup and restore',null,'',ui.view==='backup')+nav('help','help','How it works',null,'',ui.view==='help'))}
-   ${sec('r','Recent',recent.map(({p})=>{const a=A.find(r=>r.p===p).a;return`<button class="nav" data-act="sel:${esc(p.id)}" ${ui.view==='product'&&S.sel===p.id?'aria-current="true"':''}><i class="rdot s-${a.status}"></i><span>${esc(p.name)}</span></button>`}).join(''))}
+   ${sec('r','Recent'+(recent.length?'<span class="rclr" role="button" tabindex="0">Clear</span>':''),recent.map(({p})=>{const a=A.find(r=>r.p===p).a;return`<button class="nav" data-act="sel:${esc(p.id)}" ${ui.view==='product'&&S.sel===p.id?'aria-current="true"':''}><i class="rdot s-${a.status}"></i><span>${esc(p.name)}</span></button>`}).join(''))}
    <div class="foot"><i></i><span id="sync">${esc(syncText)}</span></div>`}
 function renderBell(){const btn=$('#bell'),dot=$('#bdot');if(!btn)return;
   const A=S.products.map(p=>({p,a:analyze(p)}));const bad=A.filter(r=>r.a.status==='bad'),chk=A.filter(r=>r.a.status==='check'||r.a.status==='empty');
@@ -2438,6 +2439,9 @@ function syncHistory(){if(ui.popping){ui.popping=false;ui.histKey=pageKey();retu
     else{const js=JSON.stringify(st);if(js!==ui.histJs)history.replaceState(st,'');ui.histJs=js}}catch(e){}
   if(k!==ui.histKey)ui.histJs=JSON.stringify(st);ui.histKey=k;ui.histPrev=st}
 addEventListener('scroll',()=>{histY=Math.round(scrollY)},{passive:true});
+function clearRecent(){const ids=[...document.querySelectorAll('#side [data-sec="r"] [data-act^="sel:"]')].map(b=>b.dataset.act.slice(4));if(!ids.length)return;const before=(prefs.recentHide||[]).slice();prefs.recentHide=[...new Set([...before,...ids])];savePrefs();renderSide();toast('Recent list cleared',()=>{prefs.recentHide=before;savePrefs();renderSide()})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.rclr');if(!b)return;e.preventDefault();e.stopPropagation();clearRecent()},true);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('rclr')){e.preventDefault();clearRecent()}},true);
 document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('recent'))ui.recentOpen=e.target.open},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet&&!(typeof tour!=='undefined'&&tour.els)){e.preventDefault();closeSheet()}});
 addEventListener('popstate',e=>{if(ui.ignorePop){ui.ignorePop=false;const f=ui.afterPop;ui.afterPop=null;if(f)f();else render();return}

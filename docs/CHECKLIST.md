@@ -313,3 +313,4 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [x] Bug: "peel oil" matched the fish term "eel " and showed Fish / not vegan. Removed the term (the exact word "eel" still matches)
 - [x] Ingredient suggestions no longer show importer/address lines or brand names (client filter + catalogue builder drops them; names seen on only one label are skipped)
 - [ ] Still to check on the live catalogue: other wrong categories (needs the weekly build to run again)
+- [x] Recent list in the menu: small red "Clear" link next to the label, only visible on hover (always visible on touch screens), with Undo

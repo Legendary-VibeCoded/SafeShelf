@@ -1196,10 +1196,33 @@ function loadTess(){return TESS||(TESS=new Promise((res,rej)=>{if(window.Tessera
 // the text after the word "Ingredients", without line breaks, hyphenation or the usage text that follows
 // stray marks the reader invents at line ends and edges: symbol-only tokens, and a lone letter or 1-2 digits right after a comma
 function ocrLine(l){return l.replace(/(^|\s)[=|~_<>^\\\/«»“”‘’`´]+(?=\s|$)/g,' ').replace(/([,;])\s+[A-Za-z0-9]{1,2}\s*$/,'$1').replace(/\s+[=|\\\/~_]+\s*$/,'').replace(/^\s*[=|\\\/~_]+\s+/,'').replace(/\s{2,}/g,' ').trim()}
-function ocrClean(t){t=String(t||'').replace(/\r/g,'').split('\n').map(ocrLine).join('\n').replace(/(\w)-\n(?=[a-z])/g,'$1');
+// noise from neighbouring text (other languages printed beside the list) shows up at the start of a line: a bare number, a word ending in ":",
+// a lone lowercase or ALL-CAPS word that doesn't fit the capitalised words around it
+function ocrLineStart(lines){let prev='';return lines.map((l,i)=>{let line=l.trim();const ws=line.split(/\s+/);
+  if(i>0&&ws.length>=3){const f=ws[0],rest=ws.slice(1),al=rest.filter(w=>/^[A-Za-z(]/.test(w)),cap=al.filter(w=>/^\(?[A-Z]/.test(w)).length,capShare=al.length?cap/al.length:0,caps=al.filter(w=>/^[A-Z]{3,}\b/.test(w)).length;
+    const drop=(/^\d{1,4}$/.test(f)&&/[,.;]\s*$/.test(prev))||/^[A-Za-z]{1,6}:$/.test(f)||(/^[a-z]{1,4}$/.test(f)&&capShare>=.6)||(/^[A-Z]{4,}$/.test(f)&&!/^(PEG|PPG|BHT|BHA|EDTA|DEA|MEA|TEA|SLES|SLS)$/.test(f)&&caps/Math.max(1,al.length)<.4&&capShare>=.6);
+    if(drop)line=rest.join(' ')}
+  prev=l.trim();return line})}
+// a line that ends with a complete known ingredient name but lost its comma ("Citric Acid" / "Sodium Benzoate"): put the comma back,
+// unless the name continues on the next line ("Citrus" / "Aurantium Peel Oil")
+function ocrCommas(L){let ok=false;try{ok=typeof exactFind==='function'}catch(e){}if(!ok)return L;
+  return L.map((l,i)=>{if(i>=L.length-1||!/[A-Za-z)]$/.test(l)||(l.match(/,/g)||[]).length<1)return l;const w=l.split(/\s+/),nx=(L[i+1]||'').split(/\s+/);
+    const tail=n=>w.slice(-n).join(' '),known=x=>{try{return!!exactFind(x)}catch(e){return false}};
+    let end=0;for(let n=3;n>=1;n--)if(w.length>=n&&known(tail(n))){end=n;break}if(!end)return l;
+    for(let n=1;n<=3;n++){if(nx.length>=n&&known(tail(1)+' '+nx.slice(0,n).join(' ')))return l;if(end>1&&nx.length>=n&&known(tail(end)+' '+nx.slice(0,n).join(' ')))return l}
+    return l+','})}
+// words that are one letter away from a known ingredient word are probably misreads: offered as one-tap fixes (never changed silently)
+let KWD=null;function kwords(){if(!KWD){KWD=new Set();knownIng().forEach(k=>k.split(/[^a-z]+/).forEach(w=>{if(w.length>=6)KWD.add(w)}))}return KWD}
+function lev1(a,b){if(a===b)return false;if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;if(a.length===b.length)return a.slice(i+1)===b.slice(i+1);const[l,sh]=a.length>b.length?[a,b]:[b,a];return l.slice(i+1)===sh.slice(i)}
+function ocrSuspects(raw){const K=kwords(),seen=new Set(),out=[];String(raw||'').split(/[^A-Za-zÀ-ÿ]+/).forEach(w=>{const lw=w.toLowerCase();if(lw.length<6||K.has(lw)||seen.has(lw))return;seen.add(lw);
+    for(const k of K){if(lev1(lw,k)){out.push({from:w,to:w[0]===w[0].toUpperCase()?k[0].toUpperCase()+k.slice(1):k});break}}});return out.slice(0,8)}
+// the list ends at the first full stop after a few commas; what follows (footnotes, recycling text) is not part of it
+function ocrCut(t){const re=/(?<=[A-Za-z0-9)\]]{2})\.\s+(?=\S)/g;let m;while((m=re.exec(t))){const head=t.slice(0,m.index);if((head.match(/,/g)||[]).length>=4&&!/\b(vit|ext|sp|var|spp|ssp|approx|e\.g)$/i.test(head))return head+'.'}return t}
+function ocrClean(t){t=String(t||'').replace(/\r/g,'');
   const m=t.match(/(ingredi[eë]nt(?:en|s)?|ingr[ée]dients|zutaten|inci)\s*[:：.]?\s*/i);if(m)t=t.slice(m.index+m[0].length);
+  let L=t.split('\n').map(ocrLine);L=ocrCommas(ocrLineStart(L));t=L.join('\n').replace(/(\w)-\n(?=[a-z])/g,'$1');
   t=t.split(/\n\s*(?:gebruik|directions|how to use|warning|waarschuwing|bewaren|storage|made in|distributed|www\.|©|batch|lot\b|pao\b|best before|ten minste)/i)[0];
-  return t.replace(/[•·●]/g,',').replace(/\s*\n\s*/g,' ').replace(/\s{2,}/g,' ').replace(/\s+,/g,',').trim()}
+  t=t.replace(/[•·●]/g,',').replace(/\s*\n\s*/g,' ').replace(/\s{2,}/g,' ').replace(/\s+,/g,',').trim();return ocrCut(t)}
 // rebuild the text line by line and drop very short words the reader itself is unsure about (usually edge and box marks)
 function ocrText(d){if(!d)return'';const ls=Array.isArray(d.lines)?d.lines:[];if(!ls.length||!ls.every(l=>Array.isArray(l.words)))return d.text||'';
   return ls.map(l=>l.words.filter(w=>!(w.text.length<=2&&!/[a-z]{2}/i.test(w.text)&&(+w.confidence||0)<60)&&!((+w.confidence||0)<35&&w.text.length<=3)).map(w=>w.text).join(' ')).join('\n')}
@@ -1213,7 +1236,9 @@ async function runOcr(file,quick){const p=quick?ui.quick:cur();if(!p)return;cons
     if(parseList(ui.ocr.raw).length<2)ui.ocr.err='Couldn\'t find an ingredient list in that photo. Try again closer to the text, in good light, with the label flat. You can also type the text in the box.'}
   catch(e){ui.ocr.busy='';ui.ocr.err='The reader couldn\'t start. It needs an internet connection the first time, and a recent browser.'}
   finally{try{w&&await w.terminate()}catch(e){}}renderDetail()}
-function ocrCompare(p,raw){const names=parseList(raw).map(i=>i.name);if(!names.length)return'';
+function ocrSus(raw){const l=ocrSuspects(raw);return l.length?`<p class="note" style="margin:8px 0 0">Possible misreads, tap to fix: ${l.map((x,i)=>`<button type="button" class="chip" data-act="ocrfix:${i}">${esc(x.from)} → ${esc(x.to)}</button>`).join(' ')}</p>`:''}
+function ocrCompare(p,raw){const names=parseList(raw).map(i=>i.name);if(!names.length)return'';return ocrSus(raw)+ocrCompare2(p,raw,names)}
+function ocrCompare2(p,raw,names){
   const a=(p.sources||[]).length?analyze(p):null;if(!a||!a.best||!a.best.items.length)return`<p class="note" style="margin:6px 0 0">${names.length} ingredient${names.length===1?'':'s'} recognised.</p>`;
   const old=a.best.items.map(i=>i.name),os=new Set(old),ns=new Set(names),nw=names.filter(x=>!os.has(x)),gone=old.filter(x=>!ns.has(x)),src=(a.src.find(x=>x.best)||a.src[0]||{}).where||'the existing list';
   if(!nw.length&&!gone.length)return`<p class="note" style="margin:6px 0 0;color:var(--ok)">Same ingredients as ${esc(src)}.</p>`;
@@ -2229,6 +2254,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     if(p.quick&&p.matched&&d.raw.trim()!==((p.sources[0]||{}).raw||'').trim()){p.matched=false;p.ean='';p.img='';p.page='';p.tags=[]}
     const ns={id:uid(),kind:d.kind,where:d.where.trim(),date:d.date,url:d.url.trim(),raw:d.raw.trim()};if(p.quick)p.sources=[ns];else{p.sources=p.sources||[];p.sources.push(ns)}
     ui.draft={kind:d.kind,where:p.quick?d.where:'',date:today(),url:'',raw:p.quick?d.raw:''};ui.msg='';if(!p.quick)touch(p.id);render()}
+  else if(act==='ocrfix'){const x=ocrSuspects(ui.ocr&&ui.ocr.raw)[+arg];if(x){ui.ocr.raw=ui.ocr.raw.replace(new RegExp('\\b'+esc_re(x.from)+'\\b','g'),x.to);renderDetail()}}
   else if(act==='ocrno'){ui.ocr=null;renderDetail()}
   else if(act==='ocradd'){const q=ui.ocr&&ui.ocr.quick?ui.quick:cur();if(!q||!ui.ocr)return;const raw=ui.ocr.raw.trim();if(parseList(raw).length<1){ui.ocr.err='Add the ingredient text first.';renderDetail();return}
     const ns={id:uid(),kind:'label',where:'Label photo (OCR)',date:today(),url:'',raw};q.sources=q.sources||[];q.sources.push(ns);if(!q.quick)touch(q.id);ui.ocr=null;render();

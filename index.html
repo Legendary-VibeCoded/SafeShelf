@@ -353,7 +353,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .arow.safe b svg{width:16px;height:16px;color:var(--ok);vertical-align:-2px;margin-right:6px}
 .ilist li{display:flex;align-items:center;justify-content:flex-start;text-align:left}.ilist li>span{flex:1;min-width:0}
 .ilist{gap:0}.ilist li{border-bottom:1px solid var(--line);border-radius:0;padding:7px 8px}.ilist li:last-child{border-bottom:0}
-.ocrlink{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-top:10px;color:var(--brand);font-weight:600}.ocrlink svg{width:18px;height:18px}.ocrcard{max-width:640px}.ocrrow{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}.ocrgal{font-weight:500;color:var(--mut);text-decoration:underline}.ocrdiff{margin-top:4px}
+.ocrlink{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-top:10px;color:var(--brand);font-weight:600}.ocrlink svg{width:18px;height:18px}.ocrcard{max-width:640px}.ocrnf{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.nfrow{padding:7px 0;border-top:1px solid var(--line)}.nfrow:first-of-type{border-top:0}.nfmain{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.nfname{word-break:break-word}.nfst{font-size:12.5px;color:var(--mut)}.nfst.ok{color:var(--ok)}.nfrow.drop .nfname{text-decoration:line-through;color:var(--mut)}.nfbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.nfbtn .chip{cursor:pointer}.nfsug{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.nfsug .chip{cursor:pointer}.ocrrow{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}.ocrgal{font-weight:500;color:var(--mut);text-decoration:underline}.ocrdiff{margin-top:4px}
 .twocol{display:block;margin-top:12px}.twocol>*{margin-top:14px!important}.twocol>:first-child{margin-top:0!important}.twocol>.altwrap>.card{margin-top:0!important}
 #qsheet{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:12px}
 #qsheet .qsbg{position:absolute;inset:0;background:rgba(18,10,14,.6);opacity:0;transition:opacity 1s ease}
@@ -1236,8 +1236,35 @@ async function runOcr(file,quick){const p=quick?ui.quick:cur();if(!p)return;cons
     if(parseList(ui.ocr.raw).length<2)ui.ocr.err='Couldn\'t find an ingredient list in that photo. Try again closer to the text, in good light, with the label flat. You can also type the text in the box.'}
   catch(e){ui.ocr.busy='';ui.ocr.err='The reader couldn\'t start. It needs an internet connection the first time, and a recent browser.'}
   finally{try{w&&await w.terminate()}catch(e){}}renderDetail()}
-function ocrSus(raw){const l=ocrSuspects(raw);return l.length?`<p class="note" style="margin:8px 0 0">Possible misreads, tap to fix: ${l.map((x,i)=>`<button type="button" class="chip" data-act="ocrfix:${i}">${esc(x.from)} → ${esc(x.to)}</button>`).join(' ')}</p>`:''}
-function ocrCompare(p,raw){const names=parseList(raw).map(i=>i.name);if(!names.length)return'';return ocrSus(raw)+ocrCompare2(p,raw,names)}
+/* "Not found": names in the scanned list that are not in the ingredient database. Each can be kept (Add anyway), corrected (Did you mean?) or dropped (Ignore). */
+function ocrItems(raw){const out=[];let cur='',d=0;const t=String(raw||'');
+  for(let i=0;i<t.length;i++){const ch=t[i];if(ch==='('||ch==='[')d++;else if((ch===')'||ch===']')&&d>0)d--;
+    if(d===0&&(ch===';'||(ch===','&&!(/\d/.test(t[i-1]||'')&&/\d/.test(t[i+1]||''))))){out.push(cur);cur=''}else cur+=ch}out.push(cur);
+  return out.map(x=>x.replace(/\s+/g,' ').trim().replace(/[.\s]+$/,'')).filter(x=>/[a-z0-9]/i.test(x))}
+function iidxHas(h){let pending=false;for(const k of idxKeys(h)){const l=IIDX[k];if(l===undefined){iidxLoad(k);pending=true}else if(l===null)pending=true;else if(l.some(x=>x.h===h))return{yes:true}}return{yes:false,pending}}
+function ocrKnown(item){let r;try{r=bulkFind(item)}catch(e){r=null}if(r&&r.c)return{yes:true};const h=norm(item.replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim());if(!h)return{yes:true};return iidxHas(h)}
+function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const cur=[i];let mn=i;for(let j=1;j<=b.length;j++){let v=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,prev[j-2]+1);cur[j]=v;if(v<mn)mn=v}if(mn>max)return max+1;prev=cur}return prev[b.length]}
+// candidates: whole-name matches in the built-in catalogue and the loaded catalogue index, plus single-word corrections
+function ocrSuggest(item){const h=norm(item.replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim()),pool=new Map(),I=bulkIndex();
+  [I.m,I.m2].forEach(M=>M.forEach((c,k)=>{if(k.length>=4)pool.set(k,(M===I.m&&c.label&&norm(c.label)===k)?c.label:k)}));
+  idxKeys(h).concat(h.split(' ').filter(w=>w.length>=3).map(w=>w.slice(0,3))).forEach(k=>{const l=IIDX[k];if(Array.isArray(l))l.forEach(x=>{if(!pool.has(x.h))pool.set(x.h,x.n)})});
+  const max=Math.max(2,Math.round(h.length*.25)),res=new Map();
+  pool.forEach((disp,k)=>{if(k===h)return;const d=lev(h,k,max);if(d<=max)res.set(k,{t:cap(String(disp)),d})});
+  const words=new Map();pool.forEach((disp,k)=>k.split(' ').forEach(w=>{if(w.length>=4&&!words.has(w))words.set(w,1)}));
+  const tk=h.split(' ');if(tk.length>1||tk[0].length>=4)tk.forEach((w,i)=>{if(w.length<4||words.has(w))return;let best=null,bd=3;words.forEach((_,k)=>{const d=lev(w,k,2);if(d<bd){bd=d;best=k}});
+    if(best){const n=tk.slice();n[i]=best;const key=n.join(' ');if(!res.has(key))res.set(key,{t:cap(key),d:bd+.5})}});
+  return[...res.values()].sort((a,b)=>a.d-b.d||a.t.length-b.t.length).slice(0,5).map(x=>x.t)}
+function ocrNF(raw){const o=ui.ocr;if(!o)return'';o.dec=o.dec||{};const items=ocrItems(raw),seen=new Set(),nf=[];let pending=false;
+  items.forEach(it=>{const k=norm(it);if(!k||seen.has(k))return;seen.add(k);const r=ocrKnown(it);if(r.pending)pending=true;if(!r.yes&&!r.pending)nf.push({item:it,k})});
+  o.nf=nf;if(pending&&(o.tries||0)<4){o.tries=(o.tries||0)+1;clearTimeout(o.nfT);o.nfT=setTimeout(()=>{const c=document.getElementById('ocrcmp');const q=o.quick?ui.quick:cur();if(c&&q&&ui.ocr===o)c.innerHTML=ocrCompare(q,o.raw)},1100)}
+  if(!nf.length)return pending?'<p class="note" style="margin:8px 0 0">Checking the names against the ingredient database…</p>':'';
+  const row=(x,i)=>{const d=o.dec[x.k];const st=d==='keep'?'<span class="nfst ok">Added anyway</span>':d==='drop'?'<span class="nfst">Ignored: will not be added</span>':'';
+    const sug=o.open===x.k?`<div class="nfsug">${(o.sug&&o.sug[x.k]||[]).length?(o.sug[x.k].map((t,j)=>`<button type="button" class="chip" data-act="ocrnf:pick:${i}:${j}">${esc(t)}</button>`).join(' ')):'<span class="note">No close match found.</span>'}</div>`:'';
+    return`<div class="nfrow ${d||''}"><div class="nfmain"><b class="nfname">${esc(x.item)}</b>${st}</div><div class="nfbtn">${d?`<button type="button" class="linkbtn" data-act="ocrnf:undo:${i}">Undo</button>`:`<button type="button" class="chip" data-act="ocrnf:keep:${i}">Add anyway</button><button type="button" class="chip" data-act="ocrnf:dym:${i}">Did you mean?</button><button type="button" class="chip" data-act="ocrnf:drop:${i}">Ignore</button>`}</div>${sug}</div>`};
+  const left=nf.filter(x=>!o.dec[x.k]).length;
+  return`<div class="ocrnf"><b>Not found (${nf.length})</b><p class="note" style="margin:2px 0 6px">${left?'These names aren\'t in the ingredient database, so they may be misreads. Choose what to do with each one:':'All sorted.'}</p>${nf.map(row).join('')}</div>`}
+function ocrCompare(p,raw){const names=parseList(raw).map(i=>i.name);if(!names.length)return'';return ocrNF(raw)+ocrCompare2(p,raw,names)}
 function ocrCompare2(p,raw,names){
   const a=(p.sources||[]).length?analyze(p):null;if(!a||!a.best||!a.best.items.length)return`<p class="note" style="margin:6px 0 0">${names.length} ingredient${names.length===1?'':'s'} recognised.</p>`;
   const old=a.best.items.map(i=>i.name),os=new Set(old),ns=new Set(names),nw=names.filter(x=>!os.has(x)),gone=old.filter(x=>!ns.has(x)),src=(a.src.find(x=>x.best)||a.src[0]||{}).where||'the existing list';
@@ -2254,9 +2281,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     if(p.quick&&p.matched&&d.raw.trim()!==((p.sources[0]||{}).raw||'').trim()){p.matched=false;p.ean='';p.img='';p.page='';p.tags=[]}
     const ns={id:uid(),kind:d.kind,where:d.where.trim(),date:d.date,url:d.url.trim(),raw:d.raw.trim()};if(p.quick)p.sources=[ns];else{p.sources=p.sources||[];p.sources.push(ns)}
     ui.draft={kind:d.kind,where:p.quick?d.where:'',date:today(),url:'',raw:p.quick?d.raw:''};ui.msg='';if(!p.quick)touch(p.id);render()}
-  else if(act==='ocrfix'){const x=ocrSuspects(ui.ocr&&ui.ocr.raw)[+arg];if(x){ui.ocr.raw=ui.ocr.raw.replace(new RegExp('\\b'+esc_re(x.from)+'\\b','g'),x.to);renderDetail()}}
+  else if(act==='ocrnf'&&ui.ocr){const[op,a,b]=arg.split(':'),x=(ui.ocr.nf||[])[+a];if(x){const o=ui.ocr;o.dec=o.dec||{};
+      if(op==='keep')o.dec[x.k]='keep';else if(op==='drop')o.dec[x.k]='drop';else if(op==='undo'){delete o.dec[x.k]}
+      else if(op==='dym'){o.sug=o.sug||{};if(!o.sug[x.k])o.sug[x.k]=ocrSuggest(x.item);o.open=o.open===x.k?null:x.k}
+      else if(op==='pick'){const t=(o.sug&&o.sug[x.k]||[])[+b];if(t){const its=ocrItems(o.raw),at=its.findIndex(y=>norm(y)===x.k);if(at>=0){its[at]=t;o.raw=its.join(', ')+'.'}o.open=null}}
+      const q=o.quick?ui.quick:cur(),ta=document.getElementById('ocrraw');if(ta)ta.value=o.raw;const c=document.getElementById('ocrcmp');if(c&&q)c.innerHTML=ocrCompare(q,o.raw)}}
   else if(act==='ocrno'){ui.ocr=null;renderDetail()}
-  else if(act==='ocradd'){const q=ui.ocr&&ui.ocr.quick?ui.quick:cur();if(!q||!ui.ocr)return;const raw=ui.ocr.raw.trim();if(parseList(raw).length<1){ui.ocr.err='Add the ingredient text first.';renderDetail();return}
+  else if(act==='ocradd'){const q=ui.ocr&&ui.ocr.quick?ui.quick:cur();if(!q||!ui.ocr)return;const dec=ui.ocr.dec||{};let raw=ui.ocr.raw.trim();if(Object.values(dec).includes('drop')){raw=ocrItems(raw).filter(x=>dec[norm(x)]!=='drop').join(', ')+'.'}if(parseList(raw).length<1){ui.ocr.err='Add the ingredient text first.';renderDetail();return}
     const ns={id:uid(),kind:'label',where:'Label photo (OCR)',date:today(),url:'',raw};q.sources=q.sources||[];q.sources.push(ns);if(!q.quick)touch(q.id);ui.ocr=null;render();
     toast('Ingredient list added from the label photo',()=>{q.sources=q.sources.filter(x=>x.id!==ns.id);if(!q.quick)touch(q.id);render()})}
   else if(act==='rms'&&p){p.sources=p.sources.filter(s=>s.id!==arg);if(!p.quick)touch(p.id);render()}

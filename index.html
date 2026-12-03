@@ -353,7 +353,7 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .arow.safe b svg{width:16px;height:16px;color:var(--ok);vertical-align:-2px;margin-right:6px}
 .ilist li{display:flex;align-items:center;justify-content:flex-start;text-align:left}.ilist li>span{flex:1;min-width:0}
 .ilist{gap:0}.ilist li{border-bottom:1px solid var(--line);border-radius:0;padding:7px 8px}.ilist li:last-child{border-bottom:0}
-.ocrlink{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-top:10px;color:var(--brand);font-weight:600}.ocrlink svg{width:18px;height:18px}.ocrcard{max-width:640px}.ocrdiff{margin-top:4px}
+.ocrlink{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-top:10px;color:var(--brand);font-weight:600}.ocrlink svg{width:18px;height:18px}.ocrcard{max-width:640px}.ocrrow{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}.ocrgal{font-weight:500;color:var(--mut);text-decoration:underline}.ocrdiff{margin-top:4px}
 .twocol{display:block;margin-top:12px}.twocol>*{margin-top:14px!important}.twocol>:first-child{margin-top:0!important}.twocol>.altwrap>.card{margin-top:0!important}
 #qsheet{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:12px}
 #qsheet .qsbg{position:absolute;inset:0;background:rgba(18,10,14,.6);opacity:0;transition:opacity 1s ease}
@@ -1194,16 +1194,22 @@ async function fdcByBarcode(code){const d=String(code).replace(/^0+/,'');if(d.le
 let TESS=null;
 function loadTess(){return TESS||(TESS=new Promise((res,rej)=>{if(window.Tesseract)return res(window.Tesseract);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.crossOrigin='anonymous';sc.onload=()=>window.Tesseract?res(window.Tesseract):rej(new Error('ocr'));sc.onerror=()=>{TESS=null;rej(new Error('ocr'))};document.head.appendChild(sc)}))}
 // the text after the word "Ingredients", without line breaks, hyphenation or the usage text that follows
-function ocrClean(t){t=String(t||'').replace(/\r/g,'').replace(/(\w)-\n(?=[a-z])/g,'$1');
+// stray marks the reader invents at line ends and edges: symbol-only tokens, and a lone letter or 1-2 digits right after a comma
+function ocrLine(l){return l.replace(/(^|\s)[=|~_<>^\\\/«»“”‘’`´]+(?=\s|$)/g,' ').replace(/([,;])\s+[A-Za-z0-9]{1,2}\s*$/,'$1').replace(/\s+[=|\\\/~_]+\s*$/,'').replace(/^\s*[=|\\\/~_]+\s+/,'').replace(/\s{2,}/g,' ').trim()}
+function ocrClean(t){t=String(t||'').replace(/\r/g,'').split('\n').map(ocrLine).join('\n').replace(/(\w)-\n(?=[a-z])/g,'$1');
   const m=t.match(/(ingredi[eë]nt(?:en|s)?|ingr[ée]dients|zutaten|inci)\s*[:：.]?\s*/i);if(m)t=t.slice(m.index+m[0].length);
   t=t.split(/\n\s*(?:gebruik|directions|how to use|warning|waarschuwing|bewaren|storage|made in|distributed|www\.|©|batch|lot\b|pao\b|best before|ten minste)/i)[0];
   return t.replace(/[•·●]/g,',').replace(/\s*\n\s*/g,' ').replace(/\s{2,}/g,' ').replace(/\s+,/g,',').trim()}
+// rebuild the text line by line and drop very short words the reader itself is unsure about (usually edge and box marks)
+function ocrText(d){if(!d)return'';const ls=Array.isArray(d.lines)?d.lines:[];if(!ls.length||!ls.every(l=>Array.isArray(l.words)))return d.text||'';
+  return ls.map(l=>l.words.filter(w=>!(w.text.length<=2&&!/[a-z]{2}/i.test(w.text)&&(+w.confidence||0)<60)&&!((+w.confidence||0)<35&&w.text.length<=3)).map(w=>w.text).join(' ')).join('\n')}
 async function ocrPrepare(file){try{const bmp=await createImageBitmap(file),k=Math.min(1,2200/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.35)';g.drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/png'))||file}catch(e){return file}}
 async function runOcr(file,quick){const p=quick?ui.quick:cur();if(!p)return;const set=m=>{ui.ocr.busy=m;const el=document.getElementById('ocrmsg');if(el)el.textContent=m};
   ui.ocr={pid:p.id,quick:!!quick,busy:'Getting the reader ready (the first time this takes a moment)…',raw:'',err:''};renderDetail();
   let w=null;try{const T=await loadTess();set('Reading the label…');const img=await ocrPrepare(file);
     w=await T.createWorker('eng+nld',1,{logger:m=>{if(m&&m.status==='recognizing text')set('Reading the label… '+Math.round((m.progress||0)*100)+'%')}});
-    const r=await w.recognize(img);ui.ocr.raw=ocrClean(r&&r.data&&r.data.text);ui.ocr.busy='';
+    try{await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',tessedit_char_blacklist:'|=_~^<>{}\\@#$«»'})}catch(e){}
+    const r=await w.recognize(img);ui.ocr.raw=ocrClean(ocrText(r&&r.data));ui.ocr.busy='';
     if(parseList(ui.ocr.raw).length<2)ui.ocr.err='Couldn\'t find an ingredient list in that photo. Try again closer to the text, in good light, with the label flat. You can also type the text in the box.'}
   catch(e){ui.ocr.busy='';ui.ocr.err='The reader couldn\'t start. It needs an internet connection the first time, and a recent browser.'}
   finally{try{w&&await w.terminate()}catch(e){}}renderDetail()}
@@ -1214,7 +1220,7 @@ function ocrCompare(p,raw){const names=parseList(raw).map(i=>i.name);if(!names.l
   const L=(t,l)=>l.length?`<p style="margin:6px 0 0"><b>${t}</b> ${esc(l.map(cap).join(', '))}</p>`:'';
   return`<div class="ocrdiff"><p class="note" style="margin:6px 0 0">Compared with ${esc(src)}: ${nw.length+gone.length} difference${nw.length+gone.length===1?'':'s'}. A difference can be a new formula or a misread word, so check the label.</p>${L('On the scan, not on the saved list:',nw)}${L('On the saved list, not on the scan:',gone)}</div>`}
 function ocrBlock(p){if(!p||p.example)return'';const o=ui.ocr&&ui.ocr.pid===p.id?ui.ocr:null,has=(p.sources||[]).length>0;
-  const link=`<div><label class="linkbtn ocrlink">${ic('scan')} Scan ingredients text from label (OCR)<input type="file" id="ocrfile" data-q="${p.quick?1:''}" accept="image/*" hidden></label></div>`;
+  const link=`<div class="ocrrow"><label class="linkbtn ocrlink">${ic('scan')} Scan ingredients text from label (OCR)<input type="file" id="ocrfile" data-q="${p.quick?1:''}" accept="image/*" capture="environment" hidden></label><label class="linkbtn ocrlink ocrgal">or choose a photo<input type="file" id="ocrfile2" data-q="${p.quick?1:''}" accept="image/*" hidden></label></div>`;
   if(!o)return link;
   const body=o.busy?`<p class="note" id="ocrmsg" style="margin:0">${esc(o.busy)}</p>`:`${o.err?`<p class="note" style="margin:0 0 8px;color:var(--bad)">${esc(o.err)}</p>`:''}
     <label style="display:block;font-size:13px;color:var(--mut)">Text read from the photo (fix any mistakes)<textarea id="ocrraw" rows="5" style="width:100%;margin-top:4px">${esc(o.raw)}</textarea></label>
@@ -2101,7 +2107,7 @@ document.addEventListener('change',async e=>{
   if(/^rmode/.test(e.target.id)){rulePreview(e.target.id.slice(5));return}
   if(e.target.id==='bkfile'){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>60e6){ui.bkmsg='That file is too big to be a backup.';renderDetail();return}
     f.text().then(t=>{try{loadBackup(JSON.parse(t))}catch(err){ui.bkmsg='That doesn\'t look like a ShelfLove backup.';renderDetail()}}).catch(()=>{ui.bkmsg='Couldn\'t read that file.';renderDetail()});return}
-  if(e.target.id==='ocrfile'){const f=e.target.files&&e.target.files[0],q=!!(e.target.closest('#qsheet')||e.target.dataset.q);e.target.value='';if(f)runOcr(f,q);return}
+  if(e.target.id==='ocrfile'||e.target.id==='ocrfile2'){const f=e.target.files&&e.target.files[0],q=!!(e.target.closest('#qsheet')||e.target.dataset.q);e.target.value='';if(f)runOcr(f,q);return}
   if(e.target.id==='remsearch'){prefs.rememberSearch=e.target.checked;if(!e.target.checked)prefs.lastSearch='';savePrefs();flashSaved();return}
   if(e.target.id==='dedupe'){prefs.dedupe=e.target.checked;savePrefs();flashSaved();return}
   if(e.target.id==='fdckey'){const v=e.target.value.trim();if(!v)return;if(!/^[A-Za-z0-9]{20,60}$/.test(v)){toast('That doesn\'t look like a key. It should be one long code of letters and numbers.');return}prefs.fdcKey=v;ui.fdcErr='';savePrefs();e.target.value='';flashSaved();toast('Key saved on this device');render();return}

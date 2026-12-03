@@ -314,3 +314,5 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [x] Ingredient suggestions no longer show importer/address lines or brand names (client filter + catalogue builder drops them; names seen on only one label are skipped)
 - [ ] Still to check on the live catalogue: other wrong categories (needs the weekly build to run again)
 - [x] Recent list in the menu: small red "Clear" link next to the label, only visible on hover (always visible on touch screens), with Undo
+- [x] Dropdown shows more per category; grey inline auto-predict (Tab or → accepts); ingredient suggestions also hide names containing a brand word
+- [x] docs/DATA.md: data sources and what cannot be pulled reliably

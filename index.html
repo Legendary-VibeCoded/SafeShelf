@@ -99,7 +99,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .gwrap input:focus~.kbd,.gwrap input:not(:placeholder-shown)~.kbd{display:none}
 .gwrap input{padding-right:48px}
 @media(max-width:900px){.kbd{display:none}}
-.gwrap{position:relative}.gwrap .sugbox{top:calc(100% + 4px);max-height:calc(100vh - 110px)}
+.gghost{position:absolute;pointer-events:none;display:flex;align-items:center;white-space:pre;overflow:hidden;color:var(--mut);opacity:.75;z-index:2;max-width:calc(100% - 170px)}.gghost span{color:transparent}.gwrap{position:relative}.gwrap .sugbox{top:calc(100% + 4px);max-height:calc(100vh - 110px)}
 .gwrap input{width:100%;min-height:52px;font-size:17px;padding-left:46px;border-width:1.5px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23887' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px center}
 @media(max-width:900px){.gbar{top:60px}}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -1430,7 +1430,18 @@ function combo(input,cfg){
   const close=()=>{ul.hidden=true;input.setAttribute('aria-expanded','false')};
   const draw=()=>{items=cfg.items(norm(input.value)).slice(0,cfg.max||8);i=-1;
     const hd=cfg.head&&cfg.head();ul.innerHTML=(hd?`<span class="hd">${esc(hd)}</span>`:'')+items.map((x,j)=>x.ext?`<li class="extrow" role="presentation"><small>${esc(x.label)}</small><span class="extl">${extLinks(x.term)}</span></li>`:x.header?`<li class="hdr" role="presentation">${esc(x.label)}</li>`:`<li role="option" id="${ul.id}${j}" data-j="${j}" aria-selected="false"${x.cls||x.safe?` class="${(x.cls||'')+(x.safe?' safe':'')}"`:''}><b>${x.safe?`<span class="safeck" title="On your safe list">${ic('check')}</span>`:''}${esc(x.label)}${x.vg?leaf(x.vg):''}</b><small>${esc(x.desc||'')}</small>${x.tag?`<em>${esc(x.tag)}</em>`:''}${x.btns&&x.btns.length?`<span class="sbtns">${x.btns.map(b=>`<button type="button" class="sbtn ${b.cls||''}${b.text?' txt':''}" data-b="${esc(b.act)}" title="${esc(b.title)}" aria-label="${esc(b.title)}">${ic(b.icon)}${b.text?`<span>${esc(b.text)}</span>`:''}</button>`).join('')}</span>`:''}</li>`).join('');
-    ul.hidden=!items.length;input.setAttribute('aria-expanded',String(!ul.hidden))};
+    ul.hidden=!items.length;input.setAttribute('aria-expanded',String(!ul.hidden));predict()};
+  // inline auto-predict: grey completion of the typed text with the best matching suggestion (Tab or → accepts)
+  let ghost=null,gtext='';
+  const predict=()=>{if(!cfg.predict)return;if(!ghost){ghost=document.createElement('div');ghost.className='gghost';ghost.setAttribute('aria-hidden','true');input.parentNode.appendChild(ghost)}
+    const v=input.value,lv=v.toLowerCase();gtext='';ghost.textContent='';
+    if(v.length>=2&&!/[*,;]/.test(v)&&document.activeElement===input&&input.selectionStart===v.length){
+      const m=items.find(x=>!x.header&&!x.ext&&!x.custom&&x.kind!=='manual'&&x.kind!=='ean'&&x.label&&x.label.length>v.length&&x.label.toLowerCase().startsWith(lv));
+      if(m){gtext=m.label;const cs=getComputedStyle(input);ghost.style.cssText=`left:${input.offsetLeft}px;top:${input.offsetTop}px;height:${input.offsetHeight}px;padding-left:calc(${cs.paddingLeft} + ${cs.borderLeftWidth});font:${cs.font};letter-spacing:${cs.letterSpacing}`;
+        const a=document.createElement('span');a.textContent=v;ghost.append(a,document.createTextNode(m.label.slice(v.length)))}}};
+  const acceptPredict=e=>{if(!gtext||input.selectionStart!==input.value.length||input.selectionEnd!==input.value.length)return false;e.preventDefault();input.value=gtext;gtext='';input.dispatchEvent(new Event('input',{bubbles:true}));return true};
+  input.addEventListener('keydown',e=>{if((e.key==='Tab'&&!e.shiftKey)||e.key==='ArrowRight')acceptPredict(e)});
+  input.addEventListener('blur',()=>{if(ghost)ghost.textContent=''});
   const mark=()=>ul.querySelectorAll('li').forEach(li=>li.setAttribute('aria-selected',String(+li.dataset.j===i)));
   const choose=j=>{const x=items[j];if(!x||x.header)return;close();cfg.pick(x)};
   input.addEventListener('focus',draw);input.addEventListener('input',()=>{cfg.typed&&cfg.typed();draw()});
@@ -1598,10 +1609,13 @@ function ingScore(c,q){const l=norm(c.label);if(l===q||plainAlts(c.alts).some(a=
   return[c.term,...(c.alts||[])].some(a=>a&&norm(a).includes(q))?1:0}
 // label junk that is not an ingredient: importer lines, addresses, batch codes, broken characters
 const ING_NOT=/(\bs\.\s?a\b|\bs\.\s?r\.\s?l\b|\bltd\b|\bgmbh\b|\binc\b|\bllc\b|\bb\.\s?v\b|\bco\.|\bruc\b|\blegajo\b|\belaborado\b|\bimportad|\bfabricado|\bdistribu|\bmade in\b|\bmanufactur|\bproduced\b|\bpara\s|\bpor\s|\bespana\b|\bargentina\b|\bperu\b|\bcolombia\b|\blote\b|\bbatch\b|\bavenue\b|\bstreet\b|\bcalle\b|\bpvt\b|\s(sa|s a|ltda)$|\u00ef\u00bf\u00bd|\ufffd|n\.\u00b0|\bwww\b|@)/i;
-let BNS=null,BNS_SRC=null;
+let BNS=null,BNS_SRC=null,KW=null;
+// an 'ingredient' that contains a brand name as a word (importer lines like "L'oreal venezuela") is not an ingredient
+function hasBrandWord(h,bn){if(!KW){KW=new Set();knownIng().forEach(k=>k.split(' ').forEach(w=>KW.add(w)))}
+  const w=h.split(' ');for(let n=1;n<=Math.min(3,w.length);n++)for(let i=0;i+n<=w.length;i++){const g=w.slice(i,i+n).join(' ');if(g.length>=5&&bn.has(g)&&!(n===1&&KW.has(g)))return true}return false}
 function brandNames(){const l=brandList();if(l!==BNS_SRC){BNS_SRC=l;BNS=new Set(l.map(b=>norm(b.label)))}return BNS}
 function iidxSearch(q,max=4){const ks=idxKeys(q);if(!ks.length)return[];const pool=new Map();ks.forEach(k=>{const l=iidxLoad(k);if(l)l.forEach(x=>pool.set(x.h,x))});
-  const ws=q.split(' ').filter(Boolean),kn=knownIng(),cq=compact(q),bn=brandNames(),all=[...pool.values()].filter(x=>!kn.has(x.h)&&!ING_NOT.test(x.n)&&!bn.has(x.h));
+  const ws=q.split(' ').filter(Boolean),kn=knownIng(),cq=compact(q),bn=brandNames(),all=[...pool.values()].filter(x=>!kn.has(x.h)&&!ING_NOT.test(x.n)&&!bn.has(x.h)&&!hasBrandWord(x.h,bn));
   let r=all.filter(x=>ws.every(w=>x.h.includes(w))||(cq.length>=12&&compact(x.h).includes(cq)));if(!r.length)r=all.filter(x=>fuzzyCost(x.h,q)>=0);
   return r.sort((a,b)=>(b.h.startsWith(q)-a.h.startsWith(q))||(b.c-a.c)).slice(0,max)}
 function idxSearch(q){const ks=idxKeys(q);if(!ks.length)return[];const pool=new Map();
@@ -1800,15 +1814,15 @@ function gsItemsRaw(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.sc
     bs.forEach(o=>o.btns=gsBtns(o));return bs.length?[{header:true,label:'Brands'},...bs]:[]}
   if(sc!=='ing'){
   if(/^\d{8,14}$/.test(ean))out.push({label:'Look up barcode '+ean,desc:'Find this product in the open databases',tag:'Barcode',kind:'ean',v:ean});
-  S.products.filter(p=>smartMatch(p.name+' '+(p.brand||'')+' '+(p.ean||''),q)).slice(0,lim(4)).forEach(p=>out.push({label:p.name,desc:(p.brand?p.brand+' · ':'')+'on your watchlist',tag:'Yours',kind:'mine',p}));
+  S.products.filter(p=>smartMatch(p.name+' '+(p.brand||'')+' '+(p.ean||''),q)).slice(0,lim(6)).forEach(p=>out.push({label:p.name,desc:(p.brand?p.brand+' · ':'')+'on your watchlist',tag:'Yours',kind:'mine',p}));
   const bi=brandIn(q);
   if(bi){loadBrand(bi.b.label,()=>gsRedraw());if(!bi.rest)out.push({label:bi.b.label,desc:'Brand'+(bi.b.n?' · '+bi.b.n+(bi.b.cata?' products':' known products'):''),tag:'Brand',kind:'brand',b:bi.b});
     const nl=nameList(bi.b.label).filter(x=>!x.mine);const dbn=nl.filter(x=>x.db).map(x=>norm(x.name));
-    rank(nl.filter(x=>x.db||!dbn.some(n=>n.includes(norm(x.name)))),bi.rest,x=>x.name).slice(0,lim(8)).forEach(x=>out.push({label:x.name,desc:bi.b.label+(x.db&&x.db.ing?' · has ingredient list':''),tag:x.db?'Product':'Suggestion',kind:x.db?'db':'name',x,brand:bi.b.label}))}
-  else{rank(brandList(),q,x=>x.label).sort((a,b)=>(norm(b.label).startsWith(q)-norm(a.label).startsWith(q))||(b.n-a.n)).slice(0,lim(4)).forEach(b=>out.push({label:b.label,desc:'Brand'+(b.n?' · '+b.n+(b.cata?' products':' known products'):''),tag:'Brand',kind:'brand',b}));
-    rank(nameList('').filter(x=>!x.mine),q,x=>x.name+' '+x.brand).slice(0,lim(4)).forEach(x=>out.push({label:x.name,desc:x.brand,tag:'Suggestion',kind:'name',x,brand:x.brand}))}
+    rank(nl.filter(x=>x.db||!dbn.some(n=>n.includes(norm(x.name)))),bi.rest,x=>x.name).slice(0,lim(12)).forEach(x=>out.push({label:x.name,desc:bi.b.label+(x.db&&x.db.ing?' · has ingredient list':''),tag:x.db?'Product':'Suggestion',kind:x.db?'db':'name',x,brand:bi.b.label}))}
+  else{rank(brandList(),q,x=>x.label).sort((a,b)=>(norm(b.label).startsWith(q)-norm(a.label).startsWith(q))||(b.n-a.n)).slice(0,lim(8)).forEach(b=>out.push({label:b.label,desc:'Brand'+(b.n?' · '+b.n+(b.cata?' products':' known products'):''),tag:'Brand',kind:'brand',b}));
+    rank(nameList('').filter(x=>!x.mine),q,x=>x.name+' '+x.brand).slice(0,lim(8)).forEach(x=>out.push({label:x.name,desc:x.brand,tag:'Suggestion',kind:'name',x,brand:x.brand}))}
   if(!bi)idxSearch(q).forEach(x=>{if(!out.some(o=>(o.x&&o.x.db&&o.x.db.code===x.code)||(norm(o.label)===norm(x.name)&&norm(o.brand||o.x&&o.x.brand||'')===norm(x.brand))))out.push({label:x.name,desc:x.brand+(x.ing?' · has ingredient list':''),tag:'Product',kind:'db',x:{db:x},brand:x.brand})});
-  (GS.live[q]||[]).slice(0,lim(6)).forEach(x=>{if(!out.some(o=>o.x&&o.x.db&&o.x.db.code===x.code))out.push({label:x.name,desc:(x.brand?x.brand+' · ':'')+x.src,tag:'Database',kind:'db',x:{db:x}})});
+  (GS.live[q]||[]).slice(0,lim(10)).forEach(x=>{if(!out.some(o=>o.x&&o.x.db&&o.x.db.code===x.code))out.push({label:x.name,desc:(x.brand?x.brand+' · ':'')+x.src,tag:'Database',kind:'db',x:{db:x}})});
   const raw=(GSRAW??$('#gs').value).trim();if(raw.length>=2&&!/^\d{8,14}$/.test(raw.replace(/\s/g,''))&&!eTerm(raw)&&!ciTerm(raw))out.push({label:'Not listed? Add “'+raw+'” yourself',desc:'Fill in brand and name, and add ingredients later',tag:'',kind:'manual',v:raw});
   }
   // ingredients for the avoid list: only known ingredients and groups, never free text
@@ -1816,8 +1830,8 @@ function gsItemsRaw(q){const out=[];const ean=q.replace(/\s/g,'');const sc=ui.sc
     const cq=compact(q);CAT.filter(c=>ws.every(w=>c.hay.includes(w))||(cq.length>=12&&(c.chay||(c.chay=compact(c.hay))).includes(cq))).filter(c=>!(c.code&&!et&&c.dup)&&!(et&&!c.code&&c.ids&&c.ids.includes(et))&&!(sc==='inci'&&c.code&&/^E\d/i.test(c.code)&&!(c.ci&&c.ci.length))).map(c=>!c.code?c:!et?nameForm(c):c.code===et?c:codeForm(c,c.codes.find(x=>x===et)||c.code)).sort((x,y)=>(ingScore(y,q)-ingScore(x,q))||((y.kind==='group')-(x.kind==='group'))).slice(0,sc==='ing'||sc==='inci'?fitRows():3)
       .forEach(c=>{const ex=norm(c.label)!==q&&plainAlts(c.alts).some(a=>norm(a)===q);ings.push({label:c.label,desc:(c.kind==='group'?'Ingredient group · ':(c.pre||'Ingredient · '))+(ex?'also written '+(q.length<=5&&!/\s/.test(q)?q.toUpperCase():q)+' · ':'')+c.desc,kind:'ing',c})});
     if(!et&&q.length>=6&&!ings.some(o=>ingScore(o.c,q)>=3)){const mc=bulkContains(q);if(mc&&!ings.some(o=>o.c===mc))ings.push({label:mc.label,desc:'Ingredient · contains this name · '+mc.desc,kind:'ing',c:mc})}
-    if(!et)iidxSearch(q,sc==='ing'||sc==='inci'?fitRows():4).forEach(x=>{if(!ings.some(o=>norm(o.label)===x.h)){const n=cap(x.n);ings.push({label:n,desc:'Ingredient · on '+x.c+' product'+(x.c>1?'s':'')+' in the catalogue',kind:'ing',c:{kind:'term',term:n,label:n,alts:[]}})}});
-    ings.sort((x,y)=>(ingScore(y.c,q)-ingScore(x.c,q))||((y.c.kind==='group')-(x.c.kind==='group')));if(sc!=='ing'&&!GSFULL)ings.splice(7);
+    if(!et)iidxSearch(q,sc==='ing'||sc==='inci'?fitRows():10).forEach(x=>{if(!ings.some(o=>norm(o.label)===x.h)){const n=cap(x.n);ings.push({label:n,desc:'Ingredient · on '+x.c+' product'+(x.c>1?'s':'')+' in the catalogue',kind:'ing',c:{kind:'term',term:n,label:n,alts:[]}})}});
+    ings.sort((x,y)=>(ingScore(y.c,q)-ingScore(x.c,q))||((y.c.kind==='group')-(x.c.kind==='group')));if(sc!=='ing'&&!GSFULL)ings.splice(12);
     const rawT=(GSRAW??$('#gs').value).trim();
     S.allergens.filter(x=>x.type==='term'&&!ings.some(o=>(o.c.ids||[o.c.term||'']).some(t=>norm(t)===norm(x.term)))&&smartMatch(x.term,q)).slice(0,3).forEach(x=>ings.push({label:x.term,desc:'Your own ingredient · on your avoid list',kind:'ing',c:{kind:'term',term:x.term,label:x.term,alts:x.alts||[]}}));
     if(!et&&!ings.length&&q.length>=3&&!/^\d+$/.test(q))ings.push({custom:true,label:'Avoid “'+rawT+'”',desc:'Your own ingredient: flags any ingredient containing “'+rawT+'”',kind:'ing',c:{kind:'term',term:rawT,label:rawT,alts:[]}});
@@ -1914,7 +1928,7 @@ document.addEventListener('click',e=>{if(ui.view!=='results')return;const b=e.ta
   if(p){const it=(ui.rItems||[])[+p.dataset.rpick];if(it&&gs)gsPick(it,gs)}});
 
 function setupGlobal(){const gs=$('#gs');if(!gs||gs.dataset.ok)return;gs.dataset.ok='1';
-  gsCombo=combo(gs,{max:200,head:()=>'',
+  gsCombo=combo(gs,{predict:true,max:200,head:()=>'',
     items:q=>{if(!q)return popularItems();const r=gsItems(q),raw=gs.value.trim();return raw.length>=2&&ui.scope!=='inci'?[...r,{header:true,ext:true,label:(r.length?'Not what you were looking for? ':'Nothing here. ')+'Search for “'+raw+'” on:',term:raw}]:r},action:gsAction,
     typed:()=>gsLive(norm(gs.value)),pick:it=>gsPick(it,gs),enter:()=>gsEnter(gs)});
   const sc=$('#gscope');if(sc){sc.value=ui.scope;scopeHint();sc.addEventListener('change',()=>{ui.scope=sc.value;try{localStorage.setItem('safeshelf-scope',ui.scope)}catch(e){}scopeHint();gs.focus();gsCombo.redraw()})}}

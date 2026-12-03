@@ -316,3 +316,5 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [x] Recent list in the menu: small red "Clear" link next to the label, only visible on hover (always visible on touch screens), with Undo
 - [x] Dropdown shows more per category; grey inline auto-predict (Tab or → accepts); ingredient suggestions also hide names containing a brand word
 - [x] docs/DATA.md: data sources and what cannot be pulled reliably
+- [x] Extra ingredient sources with your own keys (Settings > Barcode scan): INCI API, Data and APIs barcode lookup, Dermalytics (by name). Keys browser-only, quota counter, 30-day miss cache, "Test key" button, "Try extra sources" button on a product without ingredients
+- [ ] Verify with real keys: the services don't document browser (CORS) support, and response field names were taken from their docs, not from live calls

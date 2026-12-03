@@ -6,6 +6,7 @@
 - **Hand-found lists** (`data/ingredient-sources.json`): ingredient lists copied from shop pages, re-checked weekly by `tools/verify_sources.py`.
 - **EAN-Search / UPCitemdb**: product names for barcodes only, no ingredients.
 - **Built-in ingredient catalogue** in `index.html`: ~700 ingredient entries, groups, E-numbers, CI colourants and their other names.
+- **Extra sources, your own free key (Settings > Barcode scan)**: INCI API (inciapi.com, by barcode, 2,000/month), Barcode Lookup by Data and APIs (by barcode, 500/month, food) and Dermalytics (by product name, cosmetics, 100 welcome credits). Keys stay in the browser. Only asked when nothing else had an ingredient list; misses are remembered 30 days; the app counts use and stops when a service says it's used up.
 - **Your own input**: pasted lists, label photos, your avoid/safe/care lists (stay on your device).
 - "Check database" asks Open Food Facts, Open Beauty Facts, USDA and the hand-found list in turn and keeps every source it finds.
 

@@ -117,6 +117,7 @@ main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;p
 .sbtn.avd{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:var(--card)}
 .rrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rrow .rmain{all:unset;box-sizing:border-box;flex:1 1 220px;min-width:0;cursor:pointer}.rrow .rmain small{display:block;color:var(--mut);font-size:14px}.rrow .rmain:focus-visible{outline:2px solid var(--acc,#8a1c3c);border-radius:6px}.rrow .sbtns{display:flex;gap:6px;flex-wrap:wrap}.rcount{color:var(--mut);font-weight:600;font-size:.85em;margin-left:4px}
 .arow small.imp .g{color:var(--ok)}.arow small.imp .c{color:var(--care)}.arow small.imp .m{color:var(--mut)}.arow.im-care{border-color:var(--care);box-shadow:0 0 0 1px var(--care)}
+.card.tidy{max-width:720px;margin:0 0 14px;border-color:var(--chk)}
 .rowbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
 #bpop{border:1px solid var(--line);border-radius:16px;padding:18px 20px;width:min(520px,calc(100vw - 24px));max-height:min(80vh,720px);overflow:auto;background:var(--card);color:var(--ink);box-shadow:0 20px 50px rgba(0,0,0,.25)}#bpop::backdrop,#ask::backdrop{background:rgba(0,0,0,.35)}
 .bphead{display:flex;align-items:center;justify-content:space-between;gap:10px}.bphead h3{margin:0}.bplist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.bplist li{border-bottom:1px solid var(--line)}.bplist button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 4px;cursor:pointer}.bplist button:hover,.bplist button:focus-visible{background:var(--hov)}.bplist small{display:block;color:var(--mut);font-size:13px}.avd{color:var(--bad,#b3261e)}
@@ -349,7 +350,8 @@ main.wide{grid-template-columns:minmax(0,1fr)}main.wide>section[aria-label="Watc
 .safeck{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ok);color:var(--onst);margin-right:6px;vertical-align:-3px}.safeck svg{width:12px;height:12px}
 .arow.im-bad{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}.arow.im-check{border-color:var(--chk);box-shadow:0 0 0 1px var(--chk)}.arow small.imp{font-weight:600;font-size:13px;margin:1px 0 2px}.arow small.imp .r{color:var(--bad)}.arow small.imp .a{color:var(--chk)}
 .arow.safe b svg{width:16px;height:16px;color:var(--ok);vertical-align:-2px;margin-right:6px}
-.ilist li{display:flex;align-items:center}
+.ilist li{display:flex;align-items:center;justify-content:flex-start;text-align:left}.ilist li>span{flex:1;min-width:0}
+.twocol{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin-top:12px}.twocol>*{flex:1 1 360px;min-width:0;margin-top:0!important}.twocol>.ingq{flex-basis:260px;max-width:520px}.twocol>.altwrap{flex:1 1 240px}.twocol>.altwrap>.card{margin-top:0!important}
 #qsheet{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:12px}
 #qsheet .qsbg{position:absolute;inset:0;background:rgba(18,10,14,.6);opacity:0;transition:opacity 1s ease}
 #qsheet .qspanel{position:relative;background:var(--bg);color:var(--ink);width:min(820px,100%);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.35);opacity:0;transform:translateY(18px) scale(.985);transition:opacity 1s ease,transform .6s ease}
@@ -449,7 +451,7 @@ const GROUPS={
   sulfates:G('Sulfates (cleansing)','SLS, SLES, ammonium lauryl/laureth sulfate, sodium coco sulfate and other sulfate cleansers',['sulfate','sulphate','sulfaat'],{exact:['sls','sles','als','ales'],
     not:['magnesium sulfate','magnesium sulphate','zinc sulfate','zinc sulphate','copper sulfate','sodium sulfate','sodium sulphate','calcium sulfate','ferrous sulfate','iron sulfate','potassium sulfate','aluminum sulfate','aluminium sulfate','ammonium sulfate','barium sulfate','manganese sulfate','chondroitin sulfate','glucosamine sulfate','dextran sulfate','hydroxylamine sulfate','methosulfate','ethosulfate','diamine sulfate','phenylenediamine sulfate','aminophenol sulfate','pyrazole sulfate','magnesiumsulfaat','zinksulfaat','natriumsulfaat','calciumsulfaat','ijzersulfaat','kopersulfaat'],
     maybe:['magnesium sulfate','zinc sulfate','sodium sulfate','calcium sulfate'],why:'a sulfate salt (mineral), not a cleansing sulfate',alias:'sls sles sulfaat sulphate sulfaatvrij'}),
-  fish:G('Fish','Fish, fish oil, fish sauce and fish gelatin',['fish','anchovy','ansjovis','tuna','tonijn','salmon','zalm','kabeljauw','herring','haring','mackerel','makreel','sardine','sardien','surimi','pollock','koolvis','tilapia','pangasius','visolie','visbouillon','vissaus','visgelatine','vispoeder','heek','plaice','forel','trout','paling','eel '],{exact:['vis','cod','eel'],maybe:['worcestershire','worcester sauce','worcestersaus'],why:'usually made with anchovy',alias:'vis'}),
+  fish:G('Fish','Fish, fish oil, fish sauce and fish gelatin',['fish','anchovy','ansjovis','tuna','tonijn','salmon','zalm','kabeljauw','herring','haring','mackerel','makreel','sardine','sardien','surimi','pollock','koolvis','tilapia','pangasius','visolie','visbouillon','vissaus','visgelatine','vispoeder','heek','plaice','forel','trout','paling'],{exact:['vis','cod','eel'],maybe:['worcestershire','worcester sauce','worcestersaus'],why:'usually made with anchovy',alias:'vis'}),
   crustaceans:G('Crustaceans','Shrimp, prawn, crab, lobster and krill',['shrimp','garnaal','garnalen','prawn','crab','krab','lobster','kreeft','langoustine','crayfish','rivierkreeft','krill','crustacean','schaaldier'],{maybe:['chitosan','glucosamine'],why:'often made from crustacean shells',alias:'schaaldieren shellfish'}),
   molluscs:G('Molluscs','Mussels, oysters, squid, octopus and snails',['mussel','mossel','oyster','oester','clam','venusschelp','squid','inktvis','calamari','octopus','scallop','sint-jakobsschelp','escargot','mollusc','weekdier','abalone','whelk','wulk','kokkel','cockle'],{maybe:['snail secretion','snail mucin','slakkenslijm'],why:'made by snails',alias:'weekdieren slakken'}),
   celery:G('Celery','Celery, celeriac and celery seed or salt',['celery','selderij','selderie','celeriac','apium graveolens'],{alias:'selderij knolselderij'}),
@@ -632,7 +634,7 @@ function spell(w){return w.replace(/sulph/g,'sulf').replace(/aluminium/g,'alumin
 const CANON={'water':'aqua','eau':'aqua','aqua/water':'aqua','water/aqua':'aqua','aqua/water/eau':'aqua','fragrance':'parfum','perfume':'parfum','parfum/fragrance':'parfum','fragrance/parfum':'parfum'};
 function parseList(raw){
   let t=String(raw||'').replace(/\r/g,' ').replace(/^\s*(ingredients|ingredienten|ingrediënten|inci|composition|samenstelling)\s*[:：]/i,'');
-  t=t.replace(/[•·|\n\[\]]/g,',');
+  t=t.replace(/[•·|\n\[\]]/g,',').replace(/\s+\.\s+/g,',').replace(/([a-z]{3,}|\))\.\s+(?=[a-z]{2}|\()/gi,'$1,');
   const out=[],seen=new Set();let depth=0,cur='';
   const push=s=>{const full=norm(s);if(!full)return;let name=/[\w-]\([^)]*\)[\w-]/.test(full)?full:norm(full.replace(/\([^)]*\)?/g,' '));name=CANON[name]||name;
     if(!name||seen.has(name))return;seen.add(name);
@@ -789,6 +791,23 @@ function avoidImpact(){const out=new Map();const put=(e,lv,p)=>{if(!e)return;con
     if(a.avoided){put(a.avoided,'bad',p);continue}
     (a.src||[]).forEach(src=>src.items.forEach(it=>{const m=src.hits.get(it.name);if(!m)return;put(avoidEntryFor(it),a.status==='bad'&&m.level==='hit'&&(src.ageM<18||src.best)?'bad':'check',p)}))}
   return out}
+// entries that should be merged into a known ingredient or split into several ("Titanium dioxide . zinc oxide")
+const listArr=L=>L==='avoid'?S.allergens:L==='safe'?S.safe:S.care;
+function exactFind(t){const I=bulkIndex(),k=norm(t);return I.m.get(k)||I.m2.get(k)||null}
+const entryFor=c=>c.kind==='group'?{id:uid(),type:'group',key:c.key}:{id:uid(),type:'term',term:c.term,alts:c.alts||[]};
+const onArr=(arr,c)=>arr.some(x=>c.kind==='group'?x.type==='group'&&x.key===c.key:x.type==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(x.term)));
+function tidyList(L){const arr=listArr(L),out=[];CAT=CAT||catalog();const ok=c=>c&&!(L==='safe'&&c.kind==='group');
+  const sameC=(c,d)=>c===d||(c.kind==='term'&&d.kind==='term'&&(c.ids||[c.term]).some(t=>(d.ids||[d.term]).some(u=>norm(u)===norm(t)))),seen=[];
+  arr.forEach(e=>{if(e.type!=='term')return;const rc=exactFind(e.term);if(rc){const f=seen.find(x=>sameC(x.c,rc));if(f){const isId=x=>CAT.some(c=>c.kind==='term'&&(c.ids||[c.term,c.label]).some(t=>norm(t)===norm(x.term)));if(isId(e)&&!isId(f.e)){out.push({kind:'dup',e:f.e,c:rc,first:e});f.e=e}else out.push({kind:'dup',e,c:rc,first:f.e});return}seen.push({c:rc,e})}
+    if(CAT.some(c=>c.kind==='term'&&(c.ids||[c.term]).some(t=>norm(t)===norm(e.term))))return;
+    const pieces=parseList(e.term);if(pieces.length>1){out.push({kind:'split',e,to:pieces.map(it=>{const c=exactFind(it.full);return ok(c)?{c,label:bulkLabel(c)}:{t:cap(it.name),label:cap(it.name)}})});return}
+    const c=exactFind(e.term);if(ok(c))out.push({kind:'merge',e,c,have:onArr(arr,c)})});return out}
+function tidyCard(L){const T=tidyList(L);if(!T.length)return'';
+  return`<div class="card tidy"><b>Tidy up ${T.length===1?'1 entry':T.length+' entries'}</b><p class="note" style="margin:4px 0 8px">These look like they should be merged or split, so they match products properly.</p><ul class="bulkl">${T.map((x,i)=>`<li><div>${x.kind==='split'?`“${esc(x.e.term)}” is ${x.to.length} ingredients → <b>${x.to.map(y=>esc(y.label)).join(', ')}</b>`:x.kind==='dup'?`“${esc(x.e.term)}” is the same ingredient as “${esc(x.first.term)}”, which is also on this list`:`“${esc(x.e.term)}” is the same as <b>${esc(bulkLabel(x.c))}</b>${x.have?' <small>already on this list</small>':''}`}</div><button class="btn quiet sm" data-act="tidy:${L}|${i}">${x.kind==='split'?'Split':x.kind==='dup'?'Remove double':'Merge'}</button></li>`).join('')}</ul>${T.length>1?`<div class="row" style="margin:10px 0 0"><button class="btn" data-act="tidyall:${L}">Tidy all</button></div>`:''}</div>`}
+function doTidy(L,which){const arr=listArr(L),T=tidyList(L),pick=which==='all'?T:[T[+which]].filter(Boolean);if(!pick.length)return;const before=arr.slice();
+  pick.forEach(x=>{const i=arr.indexOf(x.e);if(i<0)return;const add=x.kind==='split'?x.to.map(y=>y.c?(onArr(arr,y.c)?null:entryFor(y.c)):(arr.some(a=>a.type==='term'&&norm(a.term)===norm(y.t))?null:{id:uid(),type:'term',term:y.t,alts:[]})).filter(Boolean):x.kind==='dup'?[]:(onArr(arr,x.c)?[]:[entryFor(x.c)]);
+    arr.splice(i,1,...add)});
+  touch('settings');render();toast(pick.length===1?'Tidied up':'Tidied up '+pick.length+' entries',()=>{arr.splice(0,arr.length,...before);touch('settings');render()})}
 // filter chips and "which products" lines shared by the three lists
 const KIND_CHIPS=[['all','All'],['group','Groups'],['ing','Ingredients'],['enum','E & CI numbers'],['own','Your own'],['rule','Text rules'],['brand','Brands'],['product','Products']];
 function kindChips(list,cur,act,always){return`<div class="chipf" role="group" aria-label="Kind of entry" style="margin:0 0 12px">${KIND_CHIPS.map(([k,l])=>{const n=list.filter(x=>k==='all'||avoidKind(x)===k).length;return n||always.includes(k)?`<button type="button" data-act="${act}:${k}" aria-pressed="${cur===k}">${l}<b>${n}</b></button>`:''}).join('')}</div>`}
@@ -987,7 +1006,7 @@ function renderDetailInner(target){
     el.innerHTML=`<h2>Use with care</h2><p class="lead">Ingredients that are fine in small amounts but that you don't want a lot of. Ingredient lists go from most to least, so ShelfLove looks at where they are in the list:</p>
      <ul class="carehow"><li><b>Near the top or in the middle:</b> a fair amount, so the product turns <span class="ctag">orange</span>.</li><li><b>Low in the list:</b> a small amount, so it stays fine, with a note.</li><li><b>Two or more</b> of these in one product: orange too, because together they add up.</li></ul>
      ${S.care.length?'':`<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, search for it in the bar at the top and tap <b>Use with care</b> next to it, or paste a whole list below.</span><button class="btn" data-act="search">Search to add</button></div>`}
-     <h3>On your list${S.care.length?' ('+S.care.length+')':''}</h3>${S.care.length?kindChips(S.care,f,'cf',['all','ing','product']):''}
+     ${tidyCard('care')}<h3>On your list${S.care.length?' ('+S.care.length+')':''}</h3>${S.care.length?kindChips(S.care,f,'cf',['all','ing','product']):''}
      <div class="alist">${S.care.length?(list.length?'':`<p class="note" style="margin:0">${listEmpty(f)}</p>`)+list.map(e=>{const o=imp.get(e.id);return`<div class="arow care${ui.justCare===e.id?' new':''}${o&&o.big.length?' im-care':''}"><div><b>${esc(careLabel(e))}</b>${o&&(o.big.length||o.low.length)?`<small class="imp">${[o.big.length?`<span class="c">${e.type==='product'?'On your watchlist':'A fair amount in: '+prodLinks(o.big)}</span>`:'',o.low.length?`<span class="m">A little in: ${prodLinks(o.low)}</span>`:''].filter(Boolean).join(' · ')}</small>`:''}<small>${e.type==='product'?esc((e.brand?e.brand+' · ':'')+'Product · fine now and then'):esc((e.type==='group'?((GROUPS[e.key]||{}).desc||'Ingredient group'):e.type==='rule'?'Text rule · ingredients whose name '+({contains:'contains',starts:'begins with',ends:'ends with',wild:'matches'}[e.mode]||'contains')+' “'+e.text+'”':'Ingredient'+((a=>a.length?' (also as '+a.slice(0,4).join(', ')+')':'')(termAlts(e).filter(a=>!isPat(a)).slice(1))))+' · fine in small amounts')}</small></div><span class="rowbtns"><button class="btn quiet" data-act="mvavoid:${esc(e.id)}" title="Not even in small amounts">Move to avoid list</button><button class="btn quiet" data-act="rmcare:${esc(e.id)}">Remove</button></span></div>`}).join(''):'<p class="note" style="margin:0 0 8px">Nothing here yet.</p>'}</div>
      <hr class="listdiv"><div style="max-width:720px">${ruleCard('-c')}${bulkCard('care')}</div>
      <hr class="listdiv">
@@ -1008,14 +1027,14 @@ function renderDetailInner(target){
     el.innerHTML=`<h2>Your safe list</h2>
     <p style="margin:6px 0 14px;max-width:62ch">Products and ingredients you know are fine for you. Safe ingredients are never flagged, even when a group on your avoid list would catch them, and safe products always count as fine.</p>
     ${S.safe.length?'':`<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, search for it in the bar at the top and tap <b>Add to safe list</b>, tap the ✓ next to an ingredient on a product page, or paste a whole list below.</span><button class="btn" data-act="search">Search to add</button></div>`}
-    <h3>On your list${S.safe.length?' ('+S.safe.length+')':''}</h3>${S.safe.length?kindChips(S.safe,f,'sf',['all','ing','product']):''}
+    ${tidyCard('safe')}<h3>On your list${S.safe.length?' ('+S.safe.length+')':''}</h3>${S.safe.length?kindChips(S.safe,f,'sf',['all','ing','product']):''}
     <div class="alist">${S.safe.length?(list.length?'':`<p class="note" style="margin:0">${listEmpty(f)}</p>`)+list.map(x=>{const o=imp.get(x.id);return`<div class="arow safe${ui.justSafe===x.id?' new':''}"><div><b>${ic('check')}${esc(allergenLabel(x))}</b>${o&&o.length?`<small class="imp"><span class="g">${x.type==='product'?'On your watchlist':'In '+o.length+' product'+(o.length===1?'':'s')+': '}${x.type==='product'?'':prodLinks(o)}</span></small>`:''}<small>${esc(x.type==='product'?(x.brand?x.brand+' · ':'')+'Product · always counts as fine':x.type==='rule'?'Text rule · ingredients whose name '+({contains:'contains',starts:'begins with',ends:'ends with'}[x.mode]||'contains')+' “'+x.text+'” are never flagged':'Ingredient · never flagged'+((a=>a.length?' (also as '+a.slice(0,4).join(', ')+')':'')(termAlts(x).filter(a=>!isPat(a)).slice(1))))}</small></div><span class="rowbtns"><button class="btn quiet" data-act="rmsafe:${esc(x.id)}" aria-label="Remove ${esc(allergenLabel(x))}">Remove</button></span></div>`}).join(''):'<p class="note" style="margin:0">Nothing on your safe list yet.</p>'}</div>
     <hr class="listdiv"><div style="max-width:720px">${ruleCard('-s')}${bulkCard('safe')}</div>
     <h3>Good to know</h3><ul class="help" style="padding-left:20px;max-width:66ch"><li>The safe list wins over everything else: a safe ingredient is never flagged, and a safe product always counts as fine, whatever is on your avoid list.</li><li>Safe ingredients count under their other names too, but only as the exact ingredient: marking Glycerin safe doesn't make every ingredient with “glycerin” in its name safe. Use a text rule for that, and keep it narrow.</li><li>Groups can't go on the safe list; add the single ingredients you know are fine instead.</li></ul>`;return}
   if(ui.view==='avoid'){el.innerHTML=`<h2>Your avoid list</h2>
     <p style="margin:6px 0 14px;max-width:62ch">Everything you react to or want to stay away from. Every product on your watchlist, and everything you look up, is checked against this list.</p>
     ${S.allergens.length?'':`<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:720px"><span style="flex:1 1 260px">To add something, search for it in the bar at the top and tap <b>Add to avoid list</b>. That works for ingredients, but also for whole brands and single products.</span><button class="btn" data-act="search">Search to add</button></div>`}
-    <h3>On your list${S.allergens.length?' ('+S.allergens.length+')':''}</h3>${S.allergens.length?`<div class="chipf" role="group" aria-label="Kind of entry" style="margin:0 0 12px">${[['all','All'],['group','Groups'],['ing','Ingredients'],['enum','E & CI numbers'],['own','Your own'],['rule','Custom rules'],['brand','Brands'],['product','Products']].map(([k,l])=>{const n=S.allergens.filter(x=>k==='all'||avoidKind(x)===k).length;return n||['all','ing','brand','product'].includes(k)?`<button type="button" data-act="af:${k}" aria-pressed="${ui.afilt===k}">${l}<b>${n}</b></button>`:''}).join('')}</div>`:''}<div class="alist" id="al"></div>
+    ${tidyCard('avoid')}<h3>On your list${S.allergens.length?' ('+S.allergens.length+')':''}</h3>${S.allergens.length?`<div class="chipf" role="group" aria-label="Kind of entry" style="margin:0 0 12px">${[['all','All'],['group','Groups'],['ing','Ingredients'],['enum','E & CI numbers'],['own','Your own'],['rule','Custom rules'],['brand','Brands'],['product','Products']].map(([k,l])=>{const n=S.allergens.filter(x=>k==='all'||avoidKind(x)===k).length;return n||['all','ing','brand','product'].includes(k)?`<button type="button" data-act="af:${k}" aria-pressed="${ui.afilt===k}">${l}<b>${n}</b></button>`:''}).join('')}</div>`:''}<div class="alist" id="al"></div>
     <hr class="listdiv">
     ${ruleCard('')}
     ${bulkCard('avoid')}
@@ -1037,7 +1056,7 @@ function renderDetailInner(target){
     const nHit=rowsData.filter(r=>r.lv==='hr').length,nMay=rowsData.filter(r=>r.lv==='mr').length;
     const srcRows=(p.sources||[]).map(s=>{const meta=a.src.find(x=>x.id===s.id);return`<div class="srow"><div><b>${esc(s.where||KIND[s.kind]||'Source')}</b><small>${esc(KIND[s.kind]||'Source')} · ${esc(fmtD(s.date))}${meta&&meta.best?' · main source':''}</small>
       <details class="otext"><summary>Original text</summary><p>${esc(s.raw)}</p></details></div><div class="sact">${/^https:\/\//.test(s.url||'')?`<a href="${esc(s.url)}" target="_blank" rel="noopener">Open page</a>`:''}<button class="btn quiet" data-act="rms:${esc(s.id)}">Remove</button></div></div>`}).join('');
-    mx=`<details class="card ingx" data-open="ing:${esc(p.id)}" ${ui.open['ing:'+p.id]?'open':''}><summary class="xsum"><span><b>Ingredients</b> <span class="xmeta">${order.length} ingredient${order.length===1?'':'s'}${nHit?` · <span class="r">${nHit} on your list</span>`:''}${nMay?` · <span class="a">${nMay} possibly related</span>`:''} · ${a.src.length} source${a.src.length===1?'':'s'}</span></span></summary>
+    mx=`<details class="card ingx" data-open="ing:${esc(p.id)}" ${ui.open['ing:'+p.id]===false?'':'open'}><summary class="xsum"><span><b>Ingredients</b> <span class="xmeta">${order.length} ingredient${order.length===1?'':'s'}${nHit?` · <span class="r">${nHit} on your list</span>`:''}${nMay?` · <span class="a">${nMay} possibly related</span>`:''} · ${a.src.length} source${a.src.length===1?'':'s'}</span></span></summary>
       <div class="scroll" style="margin-top:10px"><table class="mx"><thead><tr><th>Ingredient</th>${a.src.map(s=>`<th><span>${esc(KIND[s.kind]||'Source')}</span>${esc(s.where||'')}<i>${esc(fmtD(s.date))}</i>${s.best?'<em>main source</em>':''}</th>`).join('')}</tr></thead><tbody>${
       rowsData.map(({n,lv,diff})=>`<tr class="${lv} ${diff?'diff':''}"><td>${(()=>{for(const s of a.src){const it=s.items.find(i=>i.name===n);if(it)return avoidBtn(it)+safeBtn(it)}return''})()}${esc(cap(n))}</td>${a.src.map(s=>{if(!s.set.has(n))return'<td aria-label="not listed">–</td>';const m=s.hits.get(n);return`<td class="${m?(m.level==='hit'?'h':'m'):'g'}" aria-label="listed">●</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="note">Green: fine · amber: possibly related · red: on your avoid list · – not listed in that source · shaded rows: the sources disagree · + adds an ingredient to your avoid list, ✓ marks it as safe for you (green ✓: on your safe list)</p>
@@ -1054,8 +1073,8 @@ function renderDetailInner(target){
     +(ui.qmsg?`<p class="note qmsg">${esc(ui.qmsg)}</p>`:'')+(p.matched&&!hasRes?sameBox(p):'')+(p.matched&&!hasRes&&p.ean&&!(SRCS&&SRCS.get(p.ean))?qnfHelp(p.ean,p):'')
     +(ui.qfound.length?`<h3>Which one is it?</h3><div class="srcs">${ui.qfound.map((x,i)=>`<div class="card src">${thumb({img:x.img,cat:x.cat,cats:x.cats,code:x.code},56)}<div style="flex:1 1 160px"><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<p>${esc(x.brand||'Unknown brand')} · ${x.ing?'has ingredient list':'no ingredient list yet'}</p></div><button class="btn quiet" data-act="qpick:${i}">This one</button></div>`).join('')}</div>`:'')
     +(hasRes?`<div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.status==='bad'?(a.dietOnly?'Doesn\'t fit your broad filter':'Not safe for you'):a.status==='ok'?'Looks fine':a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.filter(w=>!/one source|old formula|Add a fresh| is listed by /.test(w)).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>${badgeRow(p,a)}`
-      +(p.matched?`<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Ingredients · ${esc(p.sources[0].where||'')}, ${esc(fmtD(p.sources[0].date))}</summary><p class="note" style="margin:6px 0 0">Tap + to add an ingredient to your avoid list, or − to remove what flags it.</p>${ingList(p.sources[0].raw)}</details>`:''):'')
-    +(p.matched||hasRes?altBottom(p):'');
+      :'')
+    +(p.matched?`<div class="twocol"><details class="card ingq" data-open="ingq:${esc(p.id)}" ${ui.open['ingq:'+p.id]===false?'':'open'}><summary class="xsum"><b>Ingredients · ${esc(p.sources[0].where||'')}, ${esc(fmtD(p.sources[0].date))}</b></summary><p class="note" style="margin:6px 0 0">Tap + to add an ingredient to your avoid list, ✓ to mark it safe, or − to remove what flags it.</p>${ingList(p.sources[0].raw)}</details>${altBottom(p)}</div>`:(hasRes?altBottom(p):''));
     return}
   el.innerHTML=`<div class="phead">${thumb(p,120)}<div class="meta"><p class="note" style="margin:0">${esc(TYPES[typeOf(p)])}${p.ean?' · EAN '+esc(p.ean):''}</p>
     <h2>${esc(p.name)}${leafOf(p,a)}</h2><p style="margin:4px 0 0;color:var(--mut)">${esc(p.brand||'')}</p>${p.imgVar&&!p.photo?'<p class="note" style="margin:2px 0 0;font-size:12.5px">Photo: same product, other size</p>':''}
@@ -1067,7 +1086,7 @@ function renderDetailInner(target){
     </div></div>${actionBar(p)}${(p.sources||[]).length?'':sameBox(p)}${srcCard(p.ean)}${badgeRow(p,a)}${p.notFound&&p.ean?addCard(p):''}${matchCard(p)}`+rest();
   function rest(){return`
     <div class="vd s-${a.status}${anim?' anim':''}"><div class="tag">${esc(a.tag)}</div><h2>${esc(a.head)}</h2><ul>${a.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${ratingDetails(a)}</div>
-    ${mx}
+    <div class="twocol">${mx}${altBottom(p)}</div>
     ${(p.sources||[]).length?'':'<p class="note" style="margin-top:16px">No ingredient list yet. Add one below, from a shop page, the brand\'s site or the label.</p>'}
     ${p.example?'<p class="note">This is an example. Add one of your own products to start checking for real.</p>':`
     <details class="card" data-open="add:${esc(p.id)}" ${ui.open['add:'+p.id]||!(p.sources||[]).length?'open':''} style="margin-top:12px"><summary class="xsum"><b>Add an ingredient list</b></summary><div style="display:grid;gap:10px;margin-top:10px">
@@ -1079,8 +1098,7 @@ function renderDetailInner(target){
         ${sample&&imgOK?`<label class="btn ghost" style="display:inline-flex;align-items:center;color:var(--brand)">Read a label photo<input type="file" id="sp" accept="image/*" hidden></label>`:''}
         <span class="note" style="margin:0">${esc(ui.busy||ui.msg)}</span></div>
     </div></details>
-    ${p.quick&&p.sources.length?`<div class="row"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Start over</button></div>`:''}
-    ${altBottom(p)}`}`}
+    ${p.quick&&p.sources.length?`<div class="row"><input id="qn" placeholder="Product name" aria-label="Product name" style="flex:1 1 200px"><input id="qb" placeholder="Brand" aria-label="Brand" style="flex:1 1 140px"><button class="btn" data-act="qsave">Save to watchlist</button><button class="btn quiet" data-act="quick">Start over</button></div>`:''}`}`}
 }
 function render(){if(ui.view!=='quick'&&!ui.sheet&&SCAN.stream)stopScan();if(typeof saveView==='function'){queueMicrotask(saveView);queueMicrotask(syncHistory)}if(ui.view==='dash'&&ui.prevView!=='dash')ui.dashSince=Date.now();ui.prevView=ui.view;const m=document.querySelector('main');if(m)m.classList.toggle('wide',['dash','settings','avoid','safe','diet','quick','care','missing'].includes(ui.view));renderList();renderDetail();renderSide();renderBell();renderAllergens();wireImgs($('#detail'))}
 
@@ -1549,7 +1567,7 @@ function altPanel(p){const m=ui.alt2[p.id];if(!m&&!ui.alts)return'';let h='';
       (m.items.length?`<div class="srcs">${m.items.map((r,i)=>`<div class="card src" style="background:var(--bg)">${thumb({img:r.x.img,cat:r.x.cat,cats:r.x.cats,code:r.x.code},56)}<div style="flex:1 1 160px">${r.v?'<span class="altvar">Same product, other size</span>':''}<b style="display:block">${esc(r.x.name)}</b><p>${esc([r.x.brand,r.x.qty,r.x.us?'US product data':''].filter(Boolean).join(' · '))} · ${({ok:'looks fine',check:'needs a look',care:'use with care',bad:'not safe for you'})[r.st]||'no verdict'}</p>${shopLinks(r.x,'mini')}</div><div class="row" style="margin:0;flex-direction:column;align-items:stretch"><button class="btn quiet" data-act="altv:${i}">View</button>${r.v&&!(p.sources||[]).length?`<button class="btn" data-act="altuse:${i}">Use this list</button>`:''}</div></div>`).join('')}</div>`:'')}
   if(sample)h+=`<div class="row"><button class="btn ghost" data-act="alt" ${ui.busy?'disabled':''}>Ask Claude for more ideas</button></div>`;
   if(ui.alts)h+=`<div class="alts">${ui.alts.length?ui.alts.map((x,i)=>`<div class="card src"><div><b>${esc(x.name)}</b> · ${esc(x.brand)}<p>${esc(x.why)}</p>${shopLinks({name:x.name,brand:x.brand,cat:p.cat},'mini')}</div><button class="btn quiet" data-act="watch:${i}">Watch and check</button></div>`).join(''):'<p class="note">No suggestions came back.</p>'}<p class="note">Ideas from Claude's general knowledge, which can be out of date. Check each one before buying.</p></div>`;
-  return`<div class="card" style="margin-top:14px"><b>Alternatives</b>${h}</div>`}
+  return`<details class="card altd" data-open="alt:${esc(p.id)}" ${ui.open['alt:'+p.id]===false?'':'open'}><summary class="xsum"><b>Alternatives</b></summary>${h}</details>`}
 function openPreview(x){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:'',name:'',ean:''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;clearDraft();ui.draft.kind='label';ui.fromSearch=true;try{runQuick(x)}finally{ui.fromSearch=false}toDetail()}
 function openLookup(L){ui.view='quick';ui.quick=newQuick();ui.qlook={brand:L.brand||'',name:L.name||'',ean:L.ean||''};ui.qfound=[];ui.qmsg='';ui.qpaste=false;clearDraft();ui.draft.kind='label';render();toDetail();quickLookup()}
 function saveQuick(name,brand){const p=ui.quick;if(!p)return;guardWatch({name,brand,code:p.ean||''},()=>saveQuick2(name,brand,p))}
@@ -1576,8 +1594,12 @@ function knownIng(){if(!KNOWN){KNOWN=new Set();CAT=CAT||catalog();CAT.forEach(c=
 // how well an ingredient's own name (not its description) matches the search
 function ingScore(c,q){const l=norm(c.label);if(l===q||plainAlts(c.alts).some(a=>norm(a)===q))return 5;if(l.startsWith(q))return 4;if(new RegExp('(^|[^a-z0-9])'+esc_re(q)).test(l))return 3;if(l.includes(q))return 2;
   return[c.term,...(c.alts||[])].some(a=>a&&norm(a).includes(q))?1:0}
+// label junk that is not an ingredient: importer lines, addresses, batch codes, broken characters
+const ING_NOT=/(\bs\.\s?a\b|\bs\.\s?r\.\s?l\b|\bltd\b|\bgmbh\b|\binc\b|\bllc\b|\bb\.\s?v\b|\bco\.|\bruc\b|\blegajo\b|\belaborado\b|\bimportad|\bfabricado|\bdistribu|\bmade in\b|\bmanufactur|\bproduced\b|\bpara\s|\bpor\s|\bespana\b|\bargentina\b|\bperu\b|\bcolombia\b|\blote\b|\bbatch\b|\bavenue\b|\bstreet\b|\bcalle\b|\bpvt\b|\s(sa|s a|ltda)$|\u00ef\u00bf\u00bd|\ufffd|n\.\u00b0|\bwww\b|@)/i;
+let BNS=null,BNS_SRC=null;
+function brandNames(){const l=brandList();if(l!==BNS_SRC){BNS_SRC=l;BNS=new Set(l.map(b=>norm(b.label)))}return BNS}
 function iidxSearch(q,max=4){const ks=idxKeys(q);if(!ks.length)return[];const pool=new Map();ks.forEach(k=>{const l=iidxLoad(k);if(l)l.forEach(x=>pool.set(x.h,x))});
-  const ws=q.split(' ').filter(Boolean),kn=knownIng(),cq=compact(q),all=[...pool.values()].filter(x=>!kn.has(x.h));
+  const ws=q.split(' ').filter(Boolean),kn=knownIng(),cq=compact(q),bn=brandNames(),all=[...pool.values()].filter(x=>!kn.has(x.h)&&!ING_NOT.test(x.n)&&!bn.has(x.h));
   let r=all.filter(x=>ws.every(w=>x.h.includes(w))||(cq.length>=12&&compact(x.h).includes(cq)));if(!r.length)r=all.filter(x=>fuzzyCost(x.h,q)>=0);
   return r.sort((a,b)=>(b.h.startsWith(q)-a.h.startsWith(q))||(b.c-a.c)).slice(0,max)}
 function idxSearch(q){const ks=idxKeys(q);if(!ks.length)return[];const pool=new Map();
@@ -2075,6 +2097,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='safe'){ui.view='safe';render();toDetail();return}
   if(act==='sf'){ui.sfilt=arg;renderDetail();return}
   if(act==='cf'){ui.cfilt=arg;renderDetail();return}
+  if(act==='tidy'){const[L,i]=String(arg).split('|');if(BL[L])doTidy(L,i);return}
+  if(act==='tidyall'&&BL[arg]){doTidy(arg,'all');return}
   if(act==='rmsafe'){pullSafe(S.safe.find(x=>x.id===arg));return}
   if(act==='sfaddi'){addSafeIng({kind:'term',term:cap(arg),label:cap(arg),alts:[]},true);return}
   if(act==='settings'){if(ui.view!=='settings')ui.setFrom=ui.view;ui.view='settings';render();toDetail();return}
@@ -2391,7 +2415,7 @@ function tourPlace(){if(!tour.els)return;const st=TOUR[tour.i];const{h,c}=tour.e
     for(let i=0;i<9;i++){const h=document.createElement('span');h.className='lheart';h.innerHTML=H;const sz=10+Math.random()*12;
       h.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px;--sz:${sz}px;--dx:${(Math.random()-.5)*120}px;--dy:${-90-Math.random()*130}px;--rot:${(Math.random()-.5)*50}deg;--dur:${1.4+Math.random()*.9}s;animation-delay:${i*70}ms;opacity:0`;
       if(i%3===1)h.style.color='var(--bad)';document.body.appendChild(h);h.addEventListener('animationend',()=>h.remove())}})})();
-window.ShelfLoveDebug={bulkFind,bulkLabel,altHit,hitStr,parseList,dietCheck,DIETS,veganState,analyze,catalog,knownIng,norm,termAlts,GROUPS,ENUMS,E2CI};
+window.ShelfLoveDebug={badges,bulkFind,bulkLabel,altHit,hitStr,parseList,dietCheck,DIETS,veganState,analyze,catalog,knownIng,norm,termAlts,GROUPS,ENUMS,E2CI};
 /* stay on the same page after a refresh or pull-down (per tab, so a fresh visit still opens the dashboard) */
 const VIEWKEY='safeshelf-view',VIEWS=['dash','product','diet','avoid','care','safe','quick','settings','backup','help','missing','results'];
 function saveView(){try{sessionStorage.setItem(VIEWKEY,JSON.stringify({view:ui.view,rq:ui.rq,filter:ui.filter,cat:ui.cat,sel:S.sel,setTab:ui.setTab,afilt:ui.afilt,sfilt:ui.sfilt,cfilt:ui.cfilt,y:Math.round(scrollY)}))}catch(e){}}

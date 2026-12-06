@@ -1021,7 +1021,7 @@ function renderDetailInner(target){
     const nBad=S.diet.length?S.products.filter(p=>{const a=analyze(p);return a.diet&&a.diet.hard.length}).length:0,nChk=S.diet.length?S.products.filter(p=>{const a=analyze(p);return a.diet&&!a.diet.hard.length&&a.diet.soft.length}).length:0;
     el.innerHTML=`<h2>Broad filter</h2><p class="lead">Filter out everything you don't eat or use in one go, instead of adding every ingredient yourself. Products that clearly don't fit are marked <b>Not safe</b>; products that might not fit get <b>Needs a look</b>.</p>
      ${S.diet.length&&S.products.length?`<p class="note dsum">On your watchlist: ${nBad} product${nBad===1?" doesn't":"s don't"} fit${nChk?`, ${nChk} to check`:''}.</p>`:''}
-     <h3>I am… <span class="hint">pick one, or none</span></h3><div class="drows" role="radiogroup" aria-label="Diet">${['vegan','vegetarian','lacto','ovo','pesca'].map(row).join('')}</div>
+     <h3>I am… <span class="hint">pick one, or none</span></h3><div class="drows" role="radiogroup" aria-label="Diet">${['vegan','vegetarian','lacto','ovo','pesca'].map(row).join('')}<label class="drow main${mainDiet()?'':' on'}"><input type="radio" name="dmain" data-act="dnone" ${mainDiet()?'':'checked'}><span class="dbox">${ic('check')}</span><span><b>None of the above</b><small>No diet applies to me. Everything below still works.</small></span></label></div>
      <h3>I don't eat or drink… <span class="hint">tick any</span></h3><div class="drows">${['lactose','nopork','nobeef','noalcohol'].map(row).join('')}</div>
      <p class="note">Halal and kosher depend on certification, which an ingredient list can't show. ShelfLove shows those labels when a product has them, and <b>No pork</b> and <b>No alcohol</b> check the ingredients.</p>
      <h3>I'm allergic to…</h3><p class="note" style="margin-top:0">The 14 allergens that food labels in the EU must show. Tapping one adds it to your avoid list, or takes it off.</p>
@@ -2124,6 +2124,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(act==='scanstop'){stopScan();renderDetail();return}
   if(act==='wltog'){ui.wlOpen=ui.wlOpen===false;try{localStorage.setItem('safeshelf-wl',ui.wlOpen?'1':'0')}catch(e){}render();return}
   if(act==='dtog'){toggleDiet(arg);return}
+  if(act==='dnone'){const m=mainDiet();if(m)toggleDiet(m);return}
   if(act==='diet'){ui.view='diet';render();toDetail();return}
   if(act==='care'){ui.view='care';render();toDetail();return}
   if(act==='rmcare'){dropCare(S.care.find(x=>x.id===arg));return}

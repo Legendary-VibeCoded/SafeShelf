@@ -324,3 +324,4 @@ Search and flagging use **different code paths**, so a term can easily be findab
 - [x] Missing info: every product page shown without an ingredient list, or with a very short one (under 3 ingredients), is added automatically (not only products found via search)
 - [x] .shelf backup now holds lists, watchlist, broad filter, missing info (products, dismissed, unrecognised ingredients), preferences incl. USDA key and last search, recent scans, search scope; older backups still load
 - [x] OCR label scanning tried and removed again: manual corrections took longer than reading the label by eye.
+- [x] Broad filter: "None of the above" option under the diet choices (clears vegan/vegetarian/etc.; the tick-any list below needs none, since unticking everything already means nothing applies).
